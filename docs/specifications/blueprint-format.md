@@ -18,7 +18,7 @@ Preserve the original positions even when an edit removes a block from the guide
 
 ## Selection semantics
 
-Bounds describe the saved crop. The active build can be smaller. Show both the crop size during editing and the selected structure's occupied dimensions in the viewer. Include gaps between occupied extremes. An empty selection has no occupied bounds.
+Bounds describe the saved crop. The active build can be smaller. Show both the crop size during editing and the selected structure's occupied dimensions in the library. Include gaps between occupied extremes. An empty selection has no occupied bounds.
 
 - A manual decision takes precedence over the detector. Outside the rough footprint, positions start excluded and remain recoverable within the crop.
 - The active build uses all included positions. Named parts are deferred by [D13](../decisions/README.md#d13-defer-named-parts). Leave room for them in a later format version.

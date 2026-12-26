@@ -66,5 +66,6 @@ The [verification commands](../../README.md#verify) passed with 14 Rust tests, f
 > - Observed layer stepping in B and C, view switching in A and C, and the material scope switch in A and B updating the views and totals together.
 > - The product owner chose [layout C](../specifications/user-interface.md#viewer-layout) and dropped the 2D grid. See [D10 and D11](../decisions/README.md#d10-inspect-layers-in-3d-only). The aligned 2D layer in the M00.3 probe predates this decision.
 > - Applied the product owner's first Figma comments, recorded in [D12 to D14](../decisions/README.md#d12-keep-the-original-position-and-orientation). Checked name editing, the Materials panel and its scope, a layer step and the complete model again in the prototype player.
+> - Applied the second round of comments, recorded in D14. Checked Previous, Next, slider clicks on layers 2 and 6 and the return from the complete model to layers.
 > - Remaining: the missing asset and incomplete plan states, walkthroughs 1, 2 and 4, and the extractor and library prototypes. Walkthrough 3 works except for camera rotation, which needs the running app.
 > - Next task and first action: prototype the raw resources view for walkthrough 4.

@@ -14,7 +14,7 @@ Read the same construction as a full model or a horizontal 3D cutaway. Preserve 
 
 - [ ] **M03.1** Import vanilla assets from a local client JAR. Adapt Deepslate's relevant model resolution logic in Rust. Cache required resources outside Git and report missing models.
 - [ ] **M03.2** Resolve geometry and textures by block state. Cover directional blocks, partial shapes, transparency, fluids and supported decorative elements.
-- [ ] **M03.3** Implement layer stepping, direct jumps, optional dimming below the active layer and correct surfaces at cuts. Add the simplified color view.
+- [ ] **M03.3** Implement layer stepping, a layer slider, optional dimming below the active layer and correct surfaces at cuts. Add the simplified color view.
 
 M03.4, the 2D grid, was withdrawn by [D10](../decisions/README.md#d10-inspect-layers-in-3d-only).
 

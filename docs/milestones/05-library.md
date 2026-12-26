@@ -13,7 +13,7 @@ Reopen, rename and refine saved structures without the source world.
 ## Tasks
 
 - [ ] **M05.1** Let the player exclude and restore individual blocks. Save the entire crop, including excluded blocks, properties, decorations, origin and selection decisions in the versioned compressed format.
-- [ ] **M05.2** Track metadata in SQLite with SQLx. Generate thumbnails and implement browsing, searching, reopening and managing library entries. Let the player rename a build here and in the viewer.
+- [ ] **M05.2** Track metadata in SQLite with SQLx. Generate thumbnails, show build dimensions and implement browsing, searching, reopening and managing library entries. Let the player rename a build here and in the viewer.
 
 M05.3 and M05.4, named substructures and their materials, are deferred by [D13](../decisions/README.md#d13-defer-named-parts).
 

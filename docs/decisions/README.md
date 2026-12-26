@@ -58,5 +58,7 @@ Leave named substructures out of this release. The product owner did not like ho
 
 - The inspected block shows its name and identifier.
 - Each material shows a 3D block icon, its name and one total. There are no stack breakdowns or block count summaries.
-- The layer control shows the layer number without its Y coordinate.
+- A slider with Previous and Next buttons changes the layer, because a build can have too many layers for numbered buttons.
+- The current layer number sits in its own block at the bottom right, without its Y coordinate.
+- There is no compass, view caption or build size. The library shows the build size.
 - The build name is editable in the top bar, with a pencil icon as the cue.

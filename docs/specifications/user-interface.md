@@ -31,16 +31,16 @@ The desktop app has three workspaces. This is an interaction brief for the M00 F
 
 The [viewer prototype](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=5-2694) uses one large canvas, as recorded in [D11](../decisions/README.md#d11-use-one-large-canvas-for-the-viewer). The grays and the Inter font are placeholders.
 
-- The build fills the window. A bar at the top switches between the complete model and layers. A bar at the bottom steps through layers.
+- The build fills the window. A bar at the top switches between the complete model and layers. A bar at the bottom changes the layer with a slider and Previous and Next buttons. The current layer number has its own block at the bottom right.
 - The inspected block is outlined and labeled beside it with its name and identifier. The label disappears when the block is above the current layer.
 - Materials start closed and open from the left. They cover the current layer or the whole build. Each row has a 3D block icon, a name and a total.
 - The build name in the top bar has a pencil icon. Hovering highlights the name. Clicking it opens a text field with Save and Cancel.
 
 The sample structure, Harbor Gate, has two towers of 80 blocks sharing a 12-block wall, for 148 blocks in total. The inspected block is an upside-down stair on layer 4.
 
-The layer controls, view switch, material scope, Materials panel and name editing states respond to clicks. Figma cannot accept typed text, so the name itself does not change. Block picking, camera rotation, Measure and Library do not respond.
+The layer controls, view switch, material scope, Materials panel and name editing states respond to clicks. Clicking along the slider jumps to a layer, but dragging it does not work in the prototype. Figma cannot accept typed text, so the name itself does not change. Block picking, camera rotation, Measure and Library do not respond.
 
-The first comment review removed selected parts, placement controls, the layer's Y coordinate, stack breakdowns and most block details. The reasons are in [D12, D13 and D14](../decisions/README.md#d12-keep-the-original-position-and-orientation).
+The first comment review removed selected parts, placement controls, the layer's Y coordinate, stack breakdowns and most block details. The second replaced the numbered layer buttons with the slider and removed the build size, compass and view caption. See [D12, D13 and D14](../decisions/README.md#d12-keep-the-original-position-and-orientation).
 
 The product owner reviews the prototype through comments pinned in the Figma file.
 

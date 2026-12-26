@@ -6,14 +6,14 @@ Leptos owns the desktop controls. Rust compiled to WebAssembly drives [wgpu](htt
 
 ## Shared behavior
 
-Keep one active [selection](extraction.md), horizontal layer and inspected block across both views. Preserve these when switching views. Show dimensions and offer measurements in blocks. Camera movement must never rotate the planned build.
+Keep one active [selection](extraction.md), horizontal layer and inspected block across both views. Preserve these when switching views. Offer measurements in blocks. Camera movement must never rotate the planned build.
 
 | View | What the player sees |
 |---|---|
 | Complete model | All included blocks and decorations with orbit, pan and zoom |
 | 3D layers | Current layer, nothing above, lower layers shown normally, dimmed or hidden |
 
-Support stepping, jumping and scrubbing through layers without marking anything built. Make the current layer distinct from its context. There is no 2D grid, as recorded in [D10](../decisions/README.md#d10-inspect-layers-in-3d-only). Offer vanilla textures and a simplified color view. Draw true block shapes in both, so orbiting shows which way stairs face and whether a slab occupies the upper or lower half. Add no direction marks.
+Support stepping through layers and scrubbing with a slider without marking anything built. Keep both usable for builds with hundreds of layers. Make the current layer distinct from its context. There is no 2D grid, as recorded in [D10](../decisions/README.md#d10-inspect-layers-in-3d-only). Offer vanilla textures and a simplified color view. Draw true block shapes in both, so orbiting shows which way stairs face and whether a slab occupies the upper or lower half. Add no direction marks.
 
 Picking must resolve the visible shape under the pointer, including non-cubic geometry. Return the block identifier, readable name, full properties and source position. The viewer shows [only the name and identifier](../decisions/README.md#d14-show-only-what-the-player-needs-in-the-viewer). Hide that label when the block is above the current layer, and restore it when the block is visible again. Respect clipping and selection so hidden blocks cannot intercept picks.
 
