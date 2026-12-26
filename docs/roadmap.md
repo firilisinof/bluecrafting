@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Next task** [M00.2, choose a viewer layout and continue the prototypes](milestones/00-foundation.md). M00.1, the local Rust workspace, is independent and has not started.
+**Next task** [M00.2, complete the Figma prototypes](milestones/00-foundation.md). The local workspace, WebGPU probe and terrain experiment are verified. M01 remains planned until all three workspace prototypes and their interaction decisions are linked.
 
 Start with the [agent guide](README.md). Each row links to the checklist, acceptance criteria and verification evidence for one milestone. The dependencies below express the agreed delivery order. A focused experiment in M00 can inform later work without closing a later milestone.
 

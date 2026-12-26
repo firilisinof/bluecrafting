@@ -12,10 +12,10 @@ Establish a local Rust application and test the assumptions most likely to affec
 
 ## Tasks
 
-- [ ] **M00.1** Create the Cargo workspace. Serve a Leptos WebAssembly client and Axum API on loopback with one startup command. Connect SQLx to a local SQLite database. Keep local state, assets and build outputs out of Git.
+- [x] **M00.1** Create the Cargo workspace. Serve a Leptos WebAssembly client and Axum API on loopback with one startup command. Connect SQLx to a local SQLite database. Keep local state, assets and build outputs out of Git.
 - [ ] **M00.2** Use Figma MCP to prototype the library, extractor and viewer with synthetic examples. Link the resulting frames and record interaction decisions in the interface specification.
-- [ ] **M00.3** Draw a small voxel scene and an aligned 2D layer using `wgpu` and WGSL. Probe picking, clipping and an unavailable WebGPU device.
-- [ ] **M00.4** Read a scratch Java 1.21 region using the planned Rust libraries. Compare a candidate terrain estimate with labeled examples of a cliff, stone foundation and basement.
+- [x] **M00.3** Draw a small voxel scene and an aligned 2D layer using `wgpu` and WGSL. Probe picking, clipping and an unavailable WebGPU device.
+- [x] **M00.4** Read a scratch Java 1.21 region using the planned Rust libraries. Compare a candidate terrain estimate with labeled examples of a cliff, stone foundation and basement.
 
 ## Acceptance criteria
 
@@ -26,6 +26,39 @@ The app starts offline after setup. All listeners bind to loopback. All three wo
 Restart from a fresh data directory, inspect listeners and browser requests, and compare picked positions against fixture coordinates. Record missed foundation blocks and retained terrain separately. Document actual setup and test commands.
 
 ## Evidence
+
+### M00.1 · 2026-12-26 · 095fb88 and 80f1c89
+
+Follow the [setup and checks](../../README.md). Tested on an Apple Silicon Mac with Rust 1.99.0 and wasm-bindgen CLI 0.2.131. Started twice with `CARGO_NET_OFFLINE=true BLUEPRINTS_DATA_DIR="$scratch" ./run.sh` using the same initially empty directory. A SQLite user-version marker survived restart and integrity checks passed.
+
+- `lsof -nP -iTCP:4317 -sTCP:LISTEN` found only `127.0.0.1:4317`. Chrome requested the page, local JS, Wasm and `/api/status` from that origin. The header displayed SQLite 3.54.1. A simulated HTTP 503 left the viewport usable.
+- The server tests cover persistence, invalid paths, a malformed database, private files, missing assets and rejected hosts and origins. Only the two required build outputs are served under `/pkg`. The current API is a connection check. M01 still needs a read-only world input path.
+
+### M00.3 · 2026-12-26 · 72e4be5 and 80f1c89
+
+In Chrome 159 on Apple Metal, the fixed watchtower projection and grid produced matching picks and pixel colors for stone (10, 9, 9) and the newly exposed copper (6, 7, 5). Picking a lower face changed the cut to its Y. Empty cells cleared selection. Repeat checks at 1280 × 840 and 900 × 700 used the canvas bounds to translate clicks.
+
+Simulated missing WebGPU, no adapter, rejected device creation and device loss. Each showed a short diagnostic, hid the canvas and disabled the slider. Database status stayed visible. See the [browser checks](../verification.md#desktop-probe-checks). The probe uses synthetic colors and rebuilds a small buffer on interaction. M02 needs movable camera picking. M03 must verify chunk seams, partial blocks and real models.
+
+### M00.4 · 2026-12-26 · 75b2da6 and 4cf5de1
+
+`cargo run --locked --offline -p minecraft --bin terrain_probe` generated a synthetic in-memory Anvil region and read it through fastanvil and fastnbt. The [Java 1.21 data version](https://raw.githubusercontent.com/misode/mcmeta/1.21-summary/version.json) was 3953. Chunk (0, 0), section -1 preserved the top-half, north-facing stair at (6, -5, 4). This exercise covers one section. M01 still needs to check an actual world and its data versions.
+
+The estimator kept uncertain stone above a gap or masonry, or touching masonry. The comparison used hand-labeled cells and excluded air.
+
+| Label | Error measured | Errors / labeled | Uncertain and kept |
+| --- | --- | --- | --- |
+| Foundation | Missed construction | 0 / 72 | 72 |
+| Basement | Missed construction | 16 / 96 | 20 |
+| Wall | Missed construction | 0 / 66 | 0 |
+| Cliff | Retained terrain | 37 / 768 | 37 |
+| Ground | Retained terrain | 54 / 1,008 | 54 |
+
+The center of the buried floor looked like continuous natural stone. M06 should compare floor continuity across neighboring columns and section boundaries, retain manual corrections and rerun these counts. These numbers describe the fixture alone.
+
+### Integrated checks · 2026-12-26
+
+The [verification commands](../../README.md#verify) passed with 14 Rust tests, formatting and native and Wasm Clippy checks. The remaining M00 task is the design handoff below.
 
 > **M00.2 · 2026-12-26 · partial**
 >

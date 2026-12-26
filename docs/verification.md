@@ -19,6 +19,28 @@ Build synthetic fixtures during development. Keep expected outcomes independent 
 | Persistence | Save a crop, remove source access, restore a block, interrupt a later save | Original states and last good revision survive |
 | Placement | Known asymmetric offset and directional decoration | [Worked rotation](specifications/blueprint-format.md) matches in every view, item totals are invariant |
 
+## Desktop probe checks
+
+Follow the [setup instructions](../README.md). Use a new directory for the first run, then reuse it after stopping the server. Keep an existing library out of this check.
+
+```sh
+scratch="$(mktemp -d)"
+BLUEPRINTS_DATA_DIR="$scratch" CARGO_NET_OFFLINE=true ./run.sh
+```
+
+In another terminal, run `lsof -nP -iTCP:4317 -sTCP:LISTEN` and `curl --fail http://127.0.0.1:4317/api/status`. Check for a single loopback listener and the same SQLite version as the page header. Use a fresh browser context with requests outside that origin blocked. The page, JS, Wasm and API must all succeed.
+
+The watchtower uses a 1000 × 480 logical canvas. Scale these test points to the displayed canvas bounds. The two view labels should sit above the canvas without covering the tower.
+
+| Cut | Model point | Grid point | Expected in both views |
+| --- | --- | --- | --- |
+| Y 9 | (258, 180) | (884, 368) | Stone at (10, 9, 9) |
+| Y 7 | (258, 146) | (756, 240) | Copper at (6, 7, 5) |
+
+Click each point independently. Check the name, coordinates and matching highlight. At Y 9, the grid center clears selection. At Y 0, check all four grid corners. Resize the window and repeat. Clicking a lower exposed face should change the cut height and highlight the matching cell.
+
+For failure tests, use a fresh, isolated browser page per case. Install the override before client initialization, for example with Playwright's `page.addInitScript`. Hide `navigator.gpu`, return no adapter from `requestAdapter`, reject `requestDevice` with a multiline error, or destroy the created device after the first frame. Expect a short message with no stack trace, a disabled slider, a hidden canvas and a working database status. Separately return HTTP 503 for `/api/status` and verify that picking still works.
+
 ## Real-world benchmark
 
 Use a private copy of [Ryuunin's Raya Lucaria Academy](https://www.planetminecraft.com/project/raya-lucaria-academy-inspired-build/). The page lists `elden_ring_v1_1.zip` and describes a Java 1.21 build. The archive contents, block count, dimensions and import performance are unverified. Check them directly when the importer exists.
