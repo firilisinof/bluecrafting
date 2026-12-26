@@ -6,16 +6,16 @@ Leptos owns the desktop controls. Rust compiled to WebAssembly drives [wgpu](htt
 
 ## Shared behavior
 
-Keep one active [selection](extraction.md), horizontal layer, inspected block and [placement transform](blueprint-format.md) across both views. Preserve these when switching views. Show dimensions and offer measurements in blocks. Camera movement must never rotate the planned build.
+Keep one active [selection](extraction.md), horizontal layer and inspected block across both views. Preserve these when switching views. Show dimensions and offer measurements in blocks. Camera movement must never rotate the planned build.
 
 | View | What the player sees |
 |---|---|
 | Complete model | All included blocks and decorations with orbit, pan and zoom |
 | 3D layers | Current layer, nothing above, lower layers shown normally, dimmed or hidden |
 
-Support stepping, jumping and scrubbing through layers without marking anything built. Make the current layer distinct from its context. There is no 2D grid, as recorded in [D10](../decisions/README.md#d10-inspect-layers-in-3d-only). Offer vanilla textures and a simplified color view. Preserve orientation and vertical placement cues in both, including which way stairs face and whether a slab occupies the upper or lower half.
+Support stepping, jumping and scrubbing through layers without marking anything built. Make the current layer distinct from its context. There is no 2D grid, as recorded in [D10](../decisions/README.md#d10-inspect-layers-in-3d-only). Offer vanilla textures and a simplified color view. Draw true block shapes in both, so orbiting shows which way stairs face and whether a slab occupies the upper or lower half. Add no direction marks.
 
-Picking must resolve the visible shape under the pointer, including non-cubic geometry. Return the block identifier, readable name, full properties, position relative to the structure and destination coordinates when anchored. Match the rotated facing to the destination. Keep source coordinates available for extraction. Respect clipping and selection so hidden blocks cannot intercept picks.
+Picking must resolve the visible shape under the pointer, including non-cubic geometry. Return the block identifier, readable name, full properties and source position. The viewer shows [only the name and identifier](../decisions/README.md#d14-show-only-what-the-player-needs-in-the-viewer). Hide that label when the block is above the current layer, and restore it when the block is visible again. Respect clipping and selection so hidden blocks cannot intercept picks.
 
 ## Fidelity
 
@@ -31,7 +31,7 @@ Flag missing models visibly and retain their identifiers and coordinates. A rend
 
 ## Verification
 
-1. Slice a solid column at each height. Its new top face must be visible and selectable. Repeat across chunk boundaries and with a substructure hidden.
-2. Place an upside-down corner stair, bottom slab, pane, fence, waterlogged block and two-block door in a fixture. Compare the model, cutaway and inspection details with the vanilla reference. Pick through a stair's empty corner.
-3. Rotate a placed selection four quarter turns. Confirm the anchor stays fixed and all original positions and facings return. Check that the inspected block stays selected when switching between the complete model and its layer.
+1. Slice a solid column at each height. Its new top face must be visible and selectable. Repeat across chunk boundaries.
+2. Place an upside-down corner stair, bottom slab, pane, fence, waterlogged block and two-block door in a fixture. Compare the model and cutaway with the vanilla reference from several camera angles. Pick through a stair's empty corner.
+3. Orbit a full turn and confirm that block positions and facings do not change. Check that the inspected block stays selected when switching between the complete model and its layer.
 4. Measure desktop navigation against **60 FPS** and loaded-layer switching against **under 100 ms**. Use Raya Lucaria and a controlled scene with millions of blocks. Record device, browser, viewport, block count, camera path, memory and timing distribution. Time from input to the first correct frame. Report cold loading separately. These are targets awaiting measurement.

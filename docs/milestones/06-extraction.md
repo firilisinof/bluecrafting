@@ -8,7 +8,7 @@
 
 ## Objective
 
-Help the player separate construction from terrain, inspect ambiguous areas and recover from mistakes. Keep all named substructures under manual control.
+Help the player separate construction from terrain, inspect ambiguous areas and recover from mistakes.
 
 ## Tasks
 

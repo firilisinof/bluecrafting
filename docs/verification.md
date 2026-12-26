@@ -14,10 +14,8 @@ Build synthetic fixtures during development. Keep expected outcomes independent 
 | Reader | One save as folder and nested ZIP, blocks crossing X = -1 and X = 0, signed Y, missing chunk | Same metadata and states, explicit missing data, unchanged source files |
 | Visibility | Solid column across a section seam, enclosed room, partial blocks and decorations | Cut exposes the new top face, the pointer identifies the block at that position |
 | Selection | Stone cliff touching a foundation, buried room and planted courtyard | Review uncertain areas, correct the proposal, rerun and cancel without losing overrides |
-| Overlap | Two 40-brick parts sharing 10 bricks and a common item frame | 70 bricks plus a single frame in the union, independent counts when viewed alone |
 | Supplies | Door, double slab and nine stone brick stairs | [Item totals, recipe yields and leftovers](specifications/materials.md) match hand calculations |
-| Persistence | Save a crop, remove source access, restore a block, interrupt a later save | Original states and last good revision survive |
-| Placement | Known asymmetric offset and directional decoration | [Worked rotation](specifications/blueprint-format.md) matches in every view, item totals are invariant |
+| Persistence | Save a crop, remove source access, restore a block, rename the build, interrupt a later save | Original states, the new name and last good revision survive |
 
 ## Desktop probe checks
 
@@ -47,8 +45,8 @@ Use a private copy of [Ryuunin's Raya Lucaria Academy](https://www.planetminecra
 
 1. In M01, record source label, actual data version, spawn and academy coordinates, time to first map, memory and decoding warnings. Confirm that the source was unchanged.
 2. In M02 to M04, choose a repeatable crop around a recognizable building and a second crop covering the full complex. Record the bounds. Inspect a roof, a foundation and an interior. Audit a small layer by hand.
-3. In M05 to M07, reopen the saved academy without the world. Select the Grand Library by hand. Check a shared boundary, compare suggestions with a labeled sample, restore excluded terrain and explain a recipe total.
-4. In M08, move the anchor and rotate the saved structure. Verify positions at both ends of the build. Repeat a complete import-to-placement run offline.
+3. In M05 to M07, reopen the saved academy without the world. Compare suggestions with a labeled sample, restore excluded terrain and explain a recipe total.
+4. In M08, repeat a complete run offline, from import to material planning.
 
 If the download is missing or incompatible, record that limitation against the relevant check. Continue with controlled cases. An alternative world cannot establish that the academy works.
 

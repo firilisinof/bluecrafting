@@ -2,7 +2,7 @@
 
 [Project guide](../README.md) / [Roadmap](../roadmap.md) / [World import](world-import.md)
 
-The player locates the build, reviews a suggested selection in 3D and corrects it. Only the player defines named substructures.
+The player locates the build, reviews a suggested selection in 3D and corrects it.
 
 ## Review a crop
 
@@ -39,7 +39,7 @@ The wand starts at a clicked block. Support directional constraints and a block 
 
 ## Named parts
 
-Allow users to select and name parts after reopening a saved structure. Keep each part in the parent coordinate system. Support overlapping parts and inspecting one or several together. Compute their union before [counting materials](materials.md). Two towers of 80 blocks sharing a 12-block wall cover 148 positions. Each tower viewed alone still includes its entire wall.
+Deferred by [D13](../decisions/README.md#d13-defer-named-parts). A player who wants a smaller build extracts it separately.
 
 ## Verification cases
 

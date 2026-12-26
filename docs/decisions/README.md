@@ -24,7 +24,7 @@ Use a compressed, versioned blueprint file alongside SQLite metadata. Preserve o
 
 ## D06. Give the player final control
 
-Propose the main structure using heuristics. Include ambiguous areas by default and highlight them for review. Only the player creates substructures. Permit overlaps and count shared blocks once when combined. A player may reposition a guide without changing its source coordinates.
+Propose the main structure using heuristics. Include ambiguous areas by default and highlight them for review. [D12](#d12-keep-the-original-position-and-orientation) withdraws repositioning and [D13](#d13-defer-named-parts) defers substructures, both originally part of this decision.
 
 ## D07. Count supplies for survival
 
@@ -40,8 +40,23 @@ Use the [agent guide](../README.md), roadmap, specifications and individual mile
 
 ## D10. Inspect layers in 3D only
 
-Drop the 2D layer grid from the viewer. After comparing prototypes, the product owner found that it adds little to the 3D cutaway. The viewer keeps two views, the complete model and 3D layers. This supersedes the grid in D03 and withdraws M03.4. The top-down map for finding a build is unaffected. Orientation and coordinates now depend on the 3D view and the inspected block's details.
+Drop the 2D layer grid from the viewer. After comparing prototypes, the product owner found that it adds little to the 3D cutaway. The viewer keeps two views, the complete model and 3D layers. This supersedes the grid in D03 and withdraws M03.4. The top-down map for finding a build is unaffected. The player reads orientation by rotating the camera, so the model needs no extra direction marks.
 
 ## D11. Use one large canvas for the viewer
 
-The build fills the window. Block details appear beside the inspected block. Parts and materials open on demand. The product owner chose this over fixed side panels and a split 3D and grid view. See the [viewer layout](../specifications/user-interface.md#viewer-layout).
+The build fills the window. The inspected block is labeled in place. Materials open on demand. The product owner chose this over fixed side panels and a split 3D and grid view. See the [viewer layout](../specifications/user-interface.md#viewer-layout).
+
+## D12. Keep the original position and orientation
+
+A saved build keeps the position and orientation it had in the source world. The player cannot choose an anchor, enter destination coordinates or rotate the plan, and the viewer shows no coordinates. The camera still orbits freely. This supersedes repositioning in D06 and withdraws M08.1 and M08.2. Source coordinates remain stored, and the map and crop tools still use them.
+
+## D13. Defer named parts
+
+Leave named substructures out of this release. The product owner did not like how the prototype represented them and may return to the idea with a different design. This defers M05.3 and M05.4 and the substructures in D06. Until then, a smaller build needs its own extraction. Shared walls between parts no longer affect material totals.
+
+## D14. Show only what the player needs in the viewer
+
+- The inspected block shows its name and identifier.
+- Each material shows a 3D block icon, its name and one total. There are no stack breakdowns or block count summaries.
+- The layer control shows the layer number without its Y coordinate.
+- The build name is editable in the top bar, with a pencil icon as the cue.

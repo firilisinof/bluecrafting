@@ -8,7 +8,7 @@
 
 ## Objective
 
-Turn a placement list into a reproducible gathering and crafting plan. Explain how recipe choices, batches and leftovers change the totals.
+Turn the building materials into a reproducible gathering and crafting plan. Explain how recipe choices, batches and leftovers change the totals.
 
 ## Tasks
 
@@ -23,7 +23,7 @@ Starting from stone with no stock, nine stone brick stairs require nine stone at
 
 ## Verification
 
-Test both routes against the linked recipe examples. Expand stone to cobblestone plus fuel and collapse it again. Exercise shared ingredients, reciprocal conversions and overlapping parts. Compare a small academy region with a hand calculation for that region. Compare a plan for the full academy with the sum of plans for all its layers. Explain differences due to batch rounding and reused surplus.
+Test both routes against the linked recipe examples. Expand stone to cobblestone plus fuel and collapse it again. Exercise shared ingredients and reciprocal conversions. Compare a small academy region with a hand calculation for that region. Compare a plan for the full academy with the sum of plans for all its layers. Explain differences due to batch rounding and reused surplus.
 
 ## Evidence
 

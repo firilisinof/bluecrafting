@@ -18,7 +18,7 @@ Start here when picking up work. This repository plans a desktop web app for tur
 | Boundaries between Rust components | [Architecture](architecture.md) |
 | World files, resources and map discovery | [World import](specifications/world-import.md) |
 | Selection tools, terrain and corrections | [Extraction](specifications/extraction.md) |
-| Saved volume, substructures and coordinates | [Blueprint format](specifications/blueprint-format.md) |
+| Saved volume, selection and coordinates | [Blueprint format](specifications/blueprint-format.md) |
 | GPU views, cuts, picking and performance | [Rendering](specifications/rendering.md) |
 | Item counts, recipes and gathering | [Materials](specifications/materials.md) |
 | Product interactions and future design work | [User interface](specifications/user-interface.md) |

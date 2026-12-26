@@ -20,11 +20,11 @@ M03.4, the 2D grid, was withdrawn by [D10](../decisions/README.md#d10-inspect-la
 
 ## Acceptance criteria
 
-Hiding higher layers exposes the underlying surfaces without holes. Inspection identifies a block's position and orientation unambiguously. Switching modes preserves the active layer and selected block when visible.
+Hiding higher layers exposes the underlying surfaces without holes. Orbiting the camera makes a block's orientation clear, and inspection names the block. Switching modes preserves the active layer and selected block when visible.
 
 ## Verification
 
-Use a solid column, enclosed room, upside-down stairs, connected fences, water and decorations. Compare against known states from multiple angles and verify picking through a cut. Reopen offline. Measure frame times and loaded layer changes on the academy for comparison with [M08](08-placement.md).
+Use a solid column, enclosed room, upside-down stairs, connected fences, water and decorations. Compare against known states from multiple angles and verify picking through a cut. Reopen offline. Measure frame times and loaded layer changes on the academy for comparison with [M08](08-performance.md).
 
 ## Evidence
 

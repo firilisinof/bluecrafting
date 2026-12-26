@@ -65,5 +65,6 @@ The [verification commands](../../README.md#verify) passed with 14 Rust tests, f
 > - Checked three viewer layouts in Figma's prototype player in Chrome, using a synthetic 148-block structure. Layouts A and B and the 2D grid were later removed. They remain in the Figma version history as "Before pruning".
 > - Observed layer stepping in B and C, view switching in A and C, and the material scope switch in A and B updating the views and totals together.
 > - The product owner chose [layout C](../specifications/user-interface.md#viewer-layout) and dropped the 2D grid. See [D10 and D11](../decisions/README.md#d10-inspect-layers-in-3d-only). The aligned 2D layer in the M00.3 probe predates this decision.
-> - Remaining: the viewer states and walkthroughs, and the extractor and library prototypes.
-> - Next task and first action: apply the product owner's Figma comments, then prototype walkthrough 3.
+> - Applied the product owner's first Figma comments, recorded in [D12 to D14](../decisions/README.md#d12-keep-the-original-position-and-orientation). Checked name editing, the Materials panel and its scope, a layer step and the complete model again in the prototype player.
+> - Remaining: the missing asset and incomplete plan states, walkthroughs 1, 2 and 4, and the extractor and library prototypes. Walkthrough 3 works except for camera rotation, which needs the running app.
+> - Next task and first action: prototype the raw resources view for walkthrough 4.

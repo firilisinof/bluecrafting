@@ -11,10 +11,10 @@ Start with the [agent guide](README.md). Each row links to the checklist, accept
 | [M02 Region selection](milestones/02-region-selection.md) | Planned | M01 | Select exact bounds and inspect the volume in 3D |
 | [M03 Textured models and layers](milestones/03-rendering.md) | Planned | M02 | View a complete model and a 3D cutaway at any layer |
 | [M04 Building materials](milestones/04-materials.md) | Planned | M03 | Identify blocks and count items for a selection or layer |
-| [M05 Library and substructures](milestones/05-library.md) | Planned | M04 | Reopen the saved volume and combine overlapping parts |
+| [M05 Library](milestones/05-library.md) | Planned | M04 | Reopen, rename and correct a saved build without its world |
 | [M06 Assisted extraction](milestones/06-extraction.md) | Planned | M05 | Refine a terrain proposal and recover excluded blocks |
 | [M07 Raw materials and crafting](milestones/07-crafting.md) | Planned | M06 | Explain gathering totals, recipe choices, fuel and surplus |
-| [M08 Placement and performance](milestones/08-placement.md) | Planned | M07 | Rebuild at new coordinates and measure the full workflow |
+| [M08 Performance and full workflow](milestones/08-performance.md) | Planned | M07 | Measure and verify the full workflow offline |
 
 ## Verification across milestones
 

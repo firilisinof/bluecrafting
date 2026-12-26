@@ -6,15 +6,15 @@ Answer two questions separately. What should the player bring to the build? What
 
 ## Building materials
 
-Support the entire structure, any combination of named substructures, and a single horizontal layer within either scope. Use the union of included block coordinates and distinct decorative entity identities. Count shared walls and decorations once. Include hidden interior blocks. Excluded terrain, inventory contents and transient previews contribute nothing.
+Support the whole build and a single horizontal layer. Use the included block coordinates and distinct decorative entity identities. Count each position and decoration once. Include hidden interior blocks. Excluded terrain, inventory contents and transient previews contribute nothing.
 
-Keep occupied positions, placeable items and raw resources separate. Group items by what the player must carry. Two stairs with different orientations use the same item. Preserve their orientations for [inspection](rendering.md). Show each quantity as an item count and as full stacks plus remainder using the item's own stack limit.
+Keep occupied positions, placeable items and raw resources separate. Group items by what the player must carry. Two stairs with different orientations use the same item. Preserve their orientations for [rendering](rendering.md). Show a small 3D block icon, the name and one total for each item, without a stack breakdown or a summary count, as recorded in [D14](../decisions/README.md#d14-show-only-what-the-player-needs-in-the-viewer).
 
 ### Proposed counting rules
 
 Resolve multipart objects in the full extraction before filtering by layer. The [Litematica counting rules](https://github.com/sakura-ryoko/litematica/blob/ea362150b4962d87e55483bfb634e7bccc79bbc4/src/main/java/fi/dy/masa/litematica/materials/MaterialCache.java#L468-L529) illustrate the distinction.
 
-- Attribute one door to its lower half and one bed to its foot. Show both parts. On the upper door layer, reference the placement below. Warn when a crop or named selection splits an object.
+- Attribute one door to its lower half and one bed to its foot. Show both parts. On the upper door layer, reference the placement below. Warn when a crop splits an object.
 - Charge two slabs for a double slab and the actual count for stacked candles. Count an item frame separately from its displayed item.
 - Identify fluid sources, flowing cells and waterlogged blocks separately. Show source placements without guessing how many reusable buckets the player owns.
 - Report unknown mappings, missing chunks and items unavailable in survival with their locations. Mark affected totals incomplete. Never substitute air, a generic block or a zero cost.
@@ -36,7 +36,7 @@ Show an expandable tree connecting each finished item to its ingredients, method
 | Input | Expected result |
 |---|---|
 | One complete door and one double slab | Three occupied positions, one door and two slabs |
-| Two parts each containing 40 stone bricks, sharing 10 | 70 bricks, one stack of 64 plus six |
+| A build with 70 stone bricks across two layers | 70 for the whole build, and each layer counted alone |
 | Nine stone brick stairs, stonecutter | Nine stone, no surplus |
 | Same demand, crafting table | 20 stone, two spare bricks and three spare stairs |
 | Add two placed bricks to the crafting table case | Still 20 stone, zero spare bricks |
