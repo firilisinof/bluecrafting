@@ -32,7 +32,7 @@ The desktop app has three workspaces. This is an interaction brief for the M00 F
 The [viewer prototype](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=5-2694) uses one large canvas, as recorded in [D11](../decisions/README.md#d11-use-one-large-canvas-for-the-viewer). The grays and the Inter font are placeholders.
 
 - The build fills the window. A bar at the top switches between the complete model and layers. A bar at the bottom changes the layer with a slider and Previous and Next buttons. The current layer number has its own block at the bottom right.
-- The inspected block is outlined and labeled beside it with its name and identifier. The label disappears when the block is above the current layer.
+- The inspected block is outlined and labeled beside it with its name. The label disappears when the block is above the current layer.
 - Materials start closed and open from the left. They cover the current layer or the whole build. Each row has a 3D block icon, a name and a total.
 - The build name in the top bar has a pencil icon. Hovering highlights the name. Clicking it opens a text field with Save and Cancel.
 

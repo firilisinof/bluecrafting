@@ -56,7 +56,7 @@ Leave named substructures out of this release. The product owner did not like ho
 
 ## D14. Show only what the player needs in the viewer
 
-- The inspected block shows its name and identifier.
+- The inspected block shows only its name. The app keeps the Minecraft identifier internally.
 - Each material shows a 3D block icon, its name and one total. There are no stack breakdowns or block count summaries.
 - A slider with Previous and Next buttons changes the layer, because a build can have too many layers for numbered buttons.
 - The current layer number sits in its own block at the bottom right, without its Y coordinate.

@@ -12,7 +12,7 @@ Tell the player what each block is and how many finished items to bring for a la
 
 ## Tasks
 
-- [ ] **M04.1** Show the inspected block's name and identifier beside it. Support measuring between blocks.
+- [ ] **M04.1** Show the inspected block's name beside it. Support measuring between blocks.
 - [ ] **M04.2** Convert selected block positions into placeable items on the backend. Account for multipart objects, multiple items in one cell and supported decorative elements.
 - [ ] **M04.3** Show a 3D block icon, name and total for each item in the whole build and the active layer. Keep block states available when grouping variants.
 - [ ] **M04.4** Distinguish unknown conversions and survival limitations from known requirements. Report affected positions.

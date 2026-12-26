@@ -15,7 +15,7 @@ Keep one active [selection](extraction.md), horizontal layer and inspected block
 
 Support stepping through layers and scrubbing with a slider without marking anything built. Keep both usable for builds with hundreds of layers. Make the current layer distinct from its context. There is no 2D grid, as recorded in [D10](../decisions/README.md#d10-inspect-layers-in-3d-only). Offer vanilla textures and a simplified color view. Draw true block shapes in both, so orbiting shows which way stairs face and whether a slab occupies the upper or lower half. Add no direction marks.
 
-Picking must resolve the visible shape under the pointer, including non-cubic geometry. Return the block identifier, readable name, full properties and source position. The viewer shows [only the name and identifier](../decisions/README.md#d14-show-only-what-the-player-needs-in-the-viewer). Hide that label when the block is above the current layer, and restore it when the block is visible again. Respect clipping and selection so hidden blocks cannot intercept picks.
+Picking must resolve the visible shape under the pointer, including non-cubic geometry. Return the block identifier, readable name, full properties and source position. The viewer shows [only the name](../decisions/README.md#d14-show-only-what-the-player-needs-in-the-viewer). Hide that label when the block is above the current layer, and restore it when the block is visible again. Respect clipping and selection so hidden blocks cannot intercept picks.
 
 ## Fidelity
 
