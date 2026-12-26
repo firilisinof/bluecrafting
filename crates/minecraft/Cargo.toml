@@ -1,0 +1,10 @@
+[package]
+name = "minecraft"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+fastanvil = { version = "0.32", default-features = false }
+fastnbt = "2.6"
+serde = { version = "1", features = ["derive"] }

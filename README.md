@@ -26,6 +26,14 @@ Local files live in `data/` by default. To use a fresh database and require offl
 BLUEPRINTS_DATA_DIR="$(mktemp -d)" CARGO_NET_OFFLINE=true ./run.sh
 ```
 
+## Run the terrain experiment
+
+```sh
+cargo run --locked -p minecraft --bin terrain_probe
+```
+
+This command writes a synthetic Java 1.21 region to memory, reads it back and compares a tentative terrain rule with hand-labeled blocks. It reports missed construction and retained terrain separately. It needs no game files. World import is planned for [M01](docs/milestones/01-world-import.md).
+
 ## Verify
 
 ```sh
