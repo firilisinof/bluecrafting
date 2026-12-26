@@ -47,13 +47,14 @@ The product owner reviews the prototype through comments pinned in the Figma fil
 
 ## Library and extractor layout
 
-The [first launch](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-590), [map](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-592), [extractor](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-593) and [library](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-594) screens are proposals awaiting the product owner's review. They follow the minimal approach of the viewer.
+The [first launch](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-590), [map](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-592), [extractor](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-593) and [library](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-594) screens follow the minimal approach of the viewer. The product owner reviewed them on 2026-12-26 and asked for button icons and build sizes.
 
 - First launch shows one button, Open a world. Opening a world shows a progress bar and Cancel, which returns to the previous screen.
 - The map fills the window. A field accepts X and Z coordinates. Outlining a footprint reveals the bottom and top layers and Continue.
 - The extractor shows the suggested build. Uncertain blocks have a hatched outline. The bar at the top offers Wand, Brush and Box, then Add or Remove, then Undo and Redo. A Terrain button shows the excluded blocks dimmed without changing the selection.
 - Save opens the build in the viewer. It is disabled when nothing is selected.
-- The library shows a thumbnail and a name for each build. A menu offers Edit, which reopens the extractor without the world, and Delete, which asks for confirmation. A damaged file keeps its card and says so.
+- The library shows a thumbnail and a name for each build, with its size below the name in smaller, muted text. The size is the occupied extent in blocks along X, Z and Y, such as 7 × 6 × 6. A damaged file has no size. A menu offers Edit, which reopens the extractor without the world, and Delete, which asks for confirmation. A damaged file keeps its card and says so.
+- Open a world, the extractor tools, Terrain and the viewer's view and tool buttons have an icon before the label. The placeholder icons follow the style of the [Lucide](https://lucide.dev) set.
 
 | Error | What the player sees |
 | --- | --- |
@@ -65,10 +66,7 @@ The [first launch](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft
 
 Any click on the map outlines the same footprint. The wand responds on the leftover cliff and the hatched foundation. Undo and Redo cover one step. Only the Harbor Gate card opens or has a working menu. Brush, Box, the coordinate field and the layer fields do not respond.
 
-Open points for the review:
-
-- The library cards leave out the build size, although [D14](../decisions/README.md#d14-show-only-what-the-player-needs-in-the-viewer) says the library shows it.
-- The [wand modes](extraction.md#selection-tools), block limit, polygon footprints, material filters and cross sections are specified but not drawn.
+The [wand modes](extraction.md#selection-tools), block limit, polygon footprints, material filters and cross sections are specified but not drawn.
 
 ## Design handoff
 
