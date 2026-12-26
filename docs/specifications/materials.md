@@ -21,7 +21,7 @@ Resolve multipart objects in the full extraction before filtering by layer. The 
 
 ## Raw materials and crafting breakdown
 
-Show an expandable tree connecting each finished item to its ingredients, method, batch count, fuel and surplus. Prefer efficient recipes by default. Let the player change methods, select interchangeable ingredients and stop expansion at a resource they gather directly. Show the chosen assumptions alongside totals.
+Show each crafted item with its ingredients, method and any surplus, in the order to make them. The [viewer prototype](user-interface.md#viewer-layout) proposes a flat list of steps instead of a tree. Keep batch counts available to the calculation and show fuel with the raw resources. Prefer efficient recipes by default. Let the player change methods, select interchangeable ingredients and stop expansion at a resource they gather directly. Show the chosen assumptions alongside totals.
 
 ### Proposed calculation policy
 
@@ -37,6 +37,8 @@ Show an expandable tree connecting each finished item to its ingredients, method
 |---|---|
 | One complete door and one double slab | Three occupied positions, one door and two slabs |
 | A build with 70 stone bricks across two layers | 70 for the whole build, and each layer counted alone |
+| Harbor Gate sample, all stonecutter | 127 cobblestone, 9 sand, 2 oak logs and 15 coal |
+| Harbor Gate sample, stairs at a crafting table and other stone items at a stonecutter | 136 cobblestone, 9 sand, 2 oak logs, 16 coal and 3 spare stairs |
 | Nine stone brick stairs, stonecutter | Nine stone, no surplus |
 | Same demand, crafting table | 20 stone, two spare bricks and three spare stairs |
 | Add two placed bricks to the crafting table case | Still 20 stone, zero spare bricks |

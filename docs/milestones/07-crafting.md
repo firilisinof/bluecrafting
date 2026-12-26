@@ -15,7 +15,7 @@ Turn the building materials into a reproducible gathering and crafting plan. Exp
 - [ ] **M07.1** Read vanilla Java 1.21 recipes and ingredient alternatives from local game data. Detect cycles and missing conversions.
 - [ ] **M07.2** Prefer resource-efficient methods. Let players change recipes, choose interchangeable ingredients and stop at directly gathered materials.
 - [ ] **M07.3** Combine demand across the selected scope, round up to whole batches, reuse surplus and report fuel separately.
-- [ ] **M07.4** Present finished items, raw resources and expandable crafting steps. Recalculate after changes to the selection, layer or recipe choices.
+- [ ] **M07.4** Present finished items, raw resources and crafting steps that open on demand. Recalculate after changes to the selection, layer or recipe choices.
 
 ## Acceptance criteria
 

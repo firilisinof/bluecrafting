@@ -34,11 +34,12 @@ The [viewer prototype](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minec
 - The build fills the window. A bar at the top switches between the complete model and layers. A bar at the bottom changes the layer with a slider and Previous and Next buttons. The current layer number has its own block at the bottom right.
 - The inspected block is outlined and labeled beside it with its name. The label disappears when the block is above the current layer.
 - Materials start closed and open from the left. They cover the current layer or the whole build. Each row has a 3D block icon, a name and a total.
+- A Raw resources tab in the same panel lists what to gather, with fuel labeled. Crafting steps start closed. Opened, they list each item in the order to make it, with its method and ingredients. A step with alternatives lets the player change the recipe, shows any leftovers and updates the totals. This tab is a proposal awaiting the product owner's review.
 - The build name in the top bar has a pencil icon. Hovering highlights the name. Clicking it opens a text field with Save and Cancel.
 
-The sample structure, Harbor Gate, has two towers of 80 blocks sharing a 12-block wall, for 148 blocks in total. The inspected block is an upside-down stair on layer 4.
+The sample structure, Harbor Gate, has two towers of 80 blocks sharing a 12-block wall, for 148 blocks in total. It uses 92 stone bricks, 22 cobblestone, 9 stone brick stairs, 9 glass, 8 oak planks and 8 stone brick slabs. The inspected block is an upside-down stair on layer 4.
 
-The layer controls, view switch, material scope, Materials panel and name editing states respond to clicks. Clicking along the slider jumps to a layer, but dragging it does not work in the prototype. Figma cannot accept typed text, so the name itself does not change. Block picking, camera rotation, Measure and Library do not respond.
+The layer controls, view switch, material scope, Materials panel, raw resources and name editing states respond to clicks. Clicking along the slider jumps to a layer, but dragging it does not work in the prototype. Figma cannot accept typed text, so the name itself does not change. Only the stairs offer a recipe choice, although stone bricks and slabs also have two recipes. Block picking, camera rotation, Measure and Library do not respond.
 
 The first comment review removed selected parts, placement controls, the layer's Y coordinate, stack breakdowns and most block details. The second replaced the numbered layer buttons with the slider and removed the build size, compass and view caption. See [D12, D13 and D14](../decisions/README.md#d12-keep-the-original-position-and-orientation).
 
