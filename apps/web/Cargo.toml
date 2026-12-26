@@ -1,0 +1,13 @@
+[package]
+name = "blueprints-web"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+gloo-net = { version = "0.8", default-features = false, features = ["http"] }
+leptos = { version = "0.8", features = ["csr"] }
+wasm-bindgen = "0.2.131"

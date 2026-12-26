@@ -1,0 +1,219 @@
+use std::{
+    env, fs,
+    net::{Ipv4Addr, SocketAddrV4},
+    path::{Path, PathBuf},
+    process::ExitCode,
+};
+
+use anyhow::{Context, Result, ensure};
+use axum::{
+    Router,
+    extract::{Request, State},
+    http::{StatusCode, header},
+    middleware::{self, Next},
+    response::{Html, Response},
+    routing::get,
+};
+use serde_json::json;
+use sqlx::{
+    SqlitePool,
+    sqlite::{SqliteConnectOptions, SqliteJournalMode},
+};
+use tokio::net::TcpListener;
+use tower_http::services::ServeFile;
+
+const ADDRESS: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::LOCALHOST, 4317);
+const ASSETS: [&str; 2] = ["blueprints_web.js", "blueprints_web_bg.wasm"];
+
+#[tokio::main]
+async fn main() -> ExitCode {
+    if let Err(error) = run().await {
+        eprintln!(
+            "{}",
+            json!({"event": "startup_failed", "error": format!("{error:#}")})
+        );
+        return ExitCode::FAILURE;
+    }
+    ExitCode::SUCCESS
+}
+
+async fn run() -> Result<()> {
+    let dir =
+        env::var_os("BLUEPRINTS_DATA_DIR").map_or_else(|| PathBuf::from("data"), PathBuf::from);
+    let app = app(open_database(&dir).await?, Path::new("target/web"))?;
+    let listener = TcpListener::bind(ADDRESS)
+        .await
+        .with_context(|| format!("Cannot bind {ADDRESS}"))?;
+    println!("Open http://{ADDRESS}");
+    axum::serve(listener, app).await?;
+    Ok(())
+}
+
+async fn open_database(dir: &Path) -> Result<SqlitePool> {
+    ensure!(
+        !dir.as_os_str().is_empty(),
+        "BLUEPRINTS_DATA_DIR must be a nonempty directory path"
+    );
+    fs::create_dir_all(dir)
+        .with_context(|| format!("Cannot create directory {}", dir.display()))?;
+    let file = dir.join("library.sqlite");
+    let options = SqliteConnectOptions::new()
+        .filename(&file)
+        .journal_mode(SqliteJournalMode::Wal)
+        .create_if_missing(true);
+    SqlitePool::connect_with(options)
+        .await
+        .with_context(|| format!("Cannot open {}", file.display()))
+}
+
+fn app(pool: SqlitePool, assets: &Path) -> Result<Router> {
+    let mut router = Router::new()
+        .route(
+            "/",
+            get(async || Html(include_str!("../../web/index.html"))),
+        )
+        .route("/api/status", get(status));
+
+    for name in ASSETS {
+        let path = assets.join(name);
+        ensure!(
+            path.is_file(),
+            "Missing {}. Start the app with ./run.sh",
+            path.display()
+        );
+        router = router.route_service(&format!("/pkg/{name}"), ServeFile::new(path));
+    }
+    Ok(router
+        .layer(middleware::from_fn(local_only))
+        .with_state(pool))
+}
+
+async fn local_only(request: Request, next: Next) -> Result<Response, StatusCode> {
+    let headers = request.headers();
+    let host = headers
+        .get(header::HOST)
+        .and_then(|value| value.to_str().ok())
+        .ok_or(StatusCode::FORBIDDEN)?;
+    if (host != ADDRESS.to_string() && host != format!("localhost:{}", ADDRESS.port()))
+        || headers
+            .get(header::ORIGIN)
+            .is_some_and(|origin| *origin != format!("http://{host}"))
+    {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    Ok(next.run(request).await)
+}
+
+async fn status(State(pool): State<SqlitePool>) -> Result<String, StatusCode> {
+    sqlx::query_scalar("SELECT sqlite_version()")
+        .fetch_one(&pool)
+        .await
+        .map_err(|error| {
+            eprintln!(
+                "{}",
+                json!({"event": "database_error", "error": error.to_string()})
+            );
+            StatusCode::SERVICE_UNAVAILABLE
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::{Body, to_bytes};
+    use tower::ServiceExt;
+
+    fn test_app(pool: SqlitePool, dir: &Path) -> Router {
+        for name in ASSETS {
+            fs::write(dir.join(name), "fixture").unwrap();
+        }
+        app(pool, dir).unwrap()
+    }
+
+    fn get_local(uri: &str) -> Request {
+        Request::get(uri)
+            .header(header::HOST, ADDRESS.to_string())
+            .body(Body::empty())
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn database_survives_restart_and_reports_invalid_paths() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path().join("fresh");
+        let pool = open_database(&dir).await.unwrap();
+        sqlx::query("PRAGMA user_version = 12")
+            .execute(&pool)
+            .await
+            .unwrap();
+        pool.close().await;
+
+        let reopened = open_database(&dir).await.unwrap();
+        let version: i64 = sqlx::query_scalar("PRAGMA user_version")
+            .fetch_one(&reopened)
+            .await
+            .unwrap();
+        assert_eq!(version, 12);
+        assert!(open_database(&dir.join("library.sqlite")).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn reject_malformed_databases_without_overwriting_them() {
+        let temp = tempfile::tempdir().unwrap();
+        let db_path = temp.path().join("library.sqlite");
+        let fixture = b"cannot be opened as an SQLite database";
+        fs::write(&db_path, fixture).unwrap();
+        assert!(open_database(temp.path()).await.is_err());
+        assert_eq!(fs::read(db_path).unwrap(), fixture);
+    }
+
+    #[tokio::test]
+    async fn local_routes_read_the_live_database_and_limit_file_access() {
+        let temp = tempfile::tempdir().unwrap();
+        let pool = open_database(temp.path()).await.unwrap();
+        assert!(app(pool.clone(), temp.path()).is_err());
+        let router = test_app(pool.clone(), temp.path());
+
+        let index = router.clone().oneshot(get_local("/")).await.unwrap();
+        assert_eq!(index.status(), StatusCode::OK);
+        let response = router
+            .clone()
+            .oneshot(get_local("/api/status"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let version = to_bytes(response.into_body(), 100).await.unwrap();
+        assert!(version.starts_with(b"3."));
+        let wasm = router
+            .clone()
+            .oneshot(get_local("/pkg/blueprints_web_bg.wasm"))
+            .await
+            .unwrap();
+        assert_eq!(wasm.headers()[header::CONTENT_TYPE], "application/wasm");
+        for uri in ["/data/library.sqlite", "/pkg/library.sqlite"] {
+            let private = router.clone().oneshot(get_local(uri)).await.unwrap();
+            assert_eq!(private.status(), StatusCode::NOT_FOUND);
+        }
+
+        pool.close().await;
+        let unavailable = router.oneshot(get_local("/api/status")).await.unwrap();
+        assert_eq!(unavailable.status(), StatusCode::SERVICE_UNAVAILABLE);
+    }
+
+    #[tokio::test]
+    async fn reject_unexpected_hosts_and_origins() {
+        assert!(ADDRESS.ip().is_loopback());
+        let pool = SqlitePool::connect_lazy("sqlite::memory:").unwrap();
+        let temp = tempfile::tempdir().unwrap();
+        let router = test_app(pool, temp.path());
+        for (header, value) in [
+            (header::HOST, "other.test:4317"),
+            (header::ORIGIN, "https://other.test"),
+        ] {
+            let mut request = get_local("/");
+            request.headers_mut().insert(header, value.parse().unwrap());
+            let response = router.clone().oneshot(request).await.unwrap();
+            assert_eq!(response.status(), StatusCode::FORBIDDEN);
+        }
+    }
+}

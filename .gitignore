@@ -1,0 +1,13 @@
+/target/
+/data/
+/assets/
+/worlds/
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*.mca
+*.mcc
+*.jar
+*.zip
+.DS_Store
