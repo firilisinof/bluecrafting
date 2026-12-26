@@ -39,11 +39,36 @@ The [viewer prototype](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minec
 
 The sample structure, Harbor Gate, has two towers of 80 blocks sharing a 12-block wall, for 148 blocks in total. It uses 92 stone bricks, 22 cobblestone, 9 stone brick stairs, 9 glass, 8 oak planks and 8 stone brick slabs. The inspected block is an upside-down stair on layer 4.
 
-The layer controls, view switch, material scope, Materials panel, raw resources and name editing states respond to clicks. Clicking along the slider jumps to a layer, but dragging it does not work in the prototype. Figma cannot accept typed text, so the name itself does not change. Block picking, camera rotation, Measure and Library do not respond.
+The layer controls, view switch, material scope, Materials panel, raw resources and name editing states respond to clicks. Clicking along the slider jumps to a layer, but dragging it does not work in the prototype. Figma cannot accept typed text, so the name itself does not change. Block picking, camera rotation and Measure do not respond.
 
 The first comment review removed selected parts, placement controls, the layer's Y coordinate, stack breakdowns and most block details. The second replaced the numbered layer buttons with the slider and removed the build size, compass and view caption. The third reduced raw resources to a plain list. See [D12, D13, D14 and D15](../decisions/README.md#d12-keep-the-original-position-and-orientation).
 
 The product owner reviews the prototype through comments pinned in the Figma file.
+
+## Library and extractor layout
+
+The [first launch](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-590), [map](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-592), [extractor](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-593) and [library](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-594) screens are proposals awaiting the product owner's review. They follow the minimal approach of the viewer.
+
+- First launch shows one button, Open a world. Opening a world shows a progress bar and Cancel, which returns to the previous screen.
+- The map fills the window. A field accepts X and Z coordinates. Outlining a footprint reveals the bottom and top layers and Continue.
+- The extractor shows the suggested build. Uncertain blocks have a hatched outline. The bar at the top offers Wand, Brush and Box, then Add or Remove, then Undo and Redo. A Terrain button shows the excluded blocks dimmed without changing the selection.
+- Save opens the build in the viewer. It is disabled when nothing is selected.
+- The library shows a thumbnail and a name for each build. A menu offers Edit, which reopens the extractor without the world, and Delete, which asks for confirmation. A damaged file keeps its card and says so.
+
+| Error | What the player sees |
+| --- | --- |
+| Damaged world | The failed chunk and a button to choose another world |
+| Minecraft 1.21 not found | A button to choose its file |
+| No WebGPU | A message that the browser cannot show 3D and a way back to the library |
+| Block without a model | A crossed white block that can still be inspected by name |
+| Item without a known recipe | A question mark instead of its total in Raw resources |
+
+Any click on the map outlines the same footprint. The wand responds on the leftover cliff and the hatched foundation. Undo and Redo cover one step. Only the Harbor Gate card opens or has a working menu. Brush, Box, the coordinate field and the layer fields do not respond.
+
+Open points for the review:
+
+- The library cards leave out the build size, although [D14](../decisions/README.md#d14-show-only-what-the-player-needs-in-the-viewer) says the library shows it.
+- The [wand modes](extraction.md#selection-tools), block limit, polygon footprints, material filters and cross sections are specified but not drawn.
 
 ## Design handoff
 
