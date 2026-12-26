@@ -1,6 +1,6 @@
 # M00 Foundation and prototypes
 
-**Status** In progress
+**Status** Done
 
 **Depends on** None
 
@@ -13,7 +13,7 @@ Establish a local Rust application and test the assumptions most likely to affec
 ## Tasks
 
 - [x] **M00.1** Create the Cargo workspace. Serve a Leptos WebAssembly client and Axum API on loopback with one startup command. Connect SQLx to a local SQLite database. Keep local state, assets and build outputs out of Git.
-- [ ] **M00.2** Use Figma MCP to prototype the library, extractor and viewer with synthetic examples. Link the resulting frames and record interaction decisions in the interface specification.
+- [x] **M00.2** Use Figma MCP to prototype the library, extractor and viewer with synthetic examples. Link the resulting frames and record interaction decisions in the interface specification.
 - [x] **M00.3** Draw a small voxel scene and an aligned 2D layer using `wgpu` and WGSL. Probe picking, clipping and an unavailable WebGPU device.
 - [x] **M00.4** Read a scratch Java 1.21 region using the planned Rust libraries. Compare a candidate terrain estimate with labeled examples of a cliff, stone foundation and basement.
 
@@ -58,9 +58,9 @@ The center of the buried floor looked like continuous natural stone. M06 should 
 
 ### Integrated checks · 2026-12-26
 
-The [verification commands](../../README.md#verify) passed with 14 Rust tests, formatting and native and Wasm Clippy checks. The remaining M00 task is the design handoff below.
+The [verification commands](../../README.md#verify) passed with 14 Rust tests, formatting and native and Wasm Clippy checks. Formatting and the 14 tests passed again when the milestone closed on 2026-12-27, with no code changes in between.
 
-> **M00.2 · 2026-12-26 · partial**
+> **M00.2 · 2026-12-26 to 2026-12-27 · complete**
 >
 > - Checked three viewer layouts in Figma's prototype player in Chrome, using a synthetic 148-block structure. Layouts A and B and the 2D grid were later removed. They remain in the Figma version history as "Before pruning".
 > - Observed layer stepping in B and C, view switching in A and C, and the material scope switch in A and B updating the views and totals together.
@@ -71,5 +71,5 @@ The [verification commands](../../README.md#verify) passed with 14 Rust tests, f
 > - Prototyped the [library, extractor and error states](../specifications/user-interface.md#library-and-extractor-layout). Checked walkthrough 1 from first launch to a saved build, including canceling the import, removing the cliff, undoing and redoing a mistake, showing terrain and restoring the foundation. Checked reopening, editing and deleting a build from the library. The error states were checked as images only.
 > - Limits: Figma cannot accept typed text or rotate the camera, so the new name in walkthrough 2 and the orbit in walkthrough 3 need the running app.
 > - Applied the fourth round of comments: icons on the requested buttons and build sizes in the library. Checked the card menu, Add, Terrain, Back and the complete model again in the prototype player.
-> - Remaining: the product owner's confirmation that the prototype is ready for development.
-> - Next task and first action: ask the product owner whether M00.2 can close.
+> - The product owner approved the prototype and closed the milestone on 2026-12-27.
+> - Next task and first action: start M01.1 by opening a scratch world from a folder and from a nested ZIP.

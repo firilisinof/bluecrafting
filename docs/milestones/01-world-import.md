@@ -1,6 +1,6 @@
 # M01 World import and map
 
-**Status** Planned
+**Status** Ready
 
 **Depends on** [M00](00-foundation.md)
 

@@ -2,7 +2,7 @@
 
 [Product](../product.md) · [M00 prototypes](../milestones/00-foundation.md) · [Decision record](../decisions/README.md)
 
-The desktop app has three workspaces. This is an interaction brief for the M00 Figma prototype. The visual language, theme, controls, shortcuts, layouts and transitions remain open until that design work.
+The desktop app has three workspaces. The product owner approved the M00 Figma prototype described below on 2026-12-27. Its layouts and controls are the starting point for development. The visual language, theme, shortcuts and transitions remain open.
 
 ## Workflows to prototype with the Figma MCP
 

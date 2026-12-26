@@ -1,13 +1,13 @@
 # Implementation roadmap
 
-**Next task** [M00.2, complete the Figma prototypes](milestones/00-foundation.md). The local workspace, WebGPU probe and terrain experiment are verified. M01 remains planned until all three workspace prototypes and their interaction decisions are linked.
+**Next task** [M01.1, open a world from a folder or ZIP](milestones/01-world-import.md). M00 is done. The workspace, WebGPU probe and terrain experiment are verified, and the product owner approved the [prototypes](specifications/user-interface.md).
 
 Start with the [agent guide](README.md). Each row links to the checklist, acceptance criteria and verification evidence for one milestone. The dependencies below express the agreed delivery order. A focused experiment in M00 can inform later work without closing a later milestone.
 
 | Milestone | Status | Depends on | Result to demonstrate |
 | --- | --- | --- | --- |
-| [M00 Foundation and prototypes](milestones/00-foundation.md) | In progress | None | Run locally, link Figma prototypes, test graphics and terrain assumptions |
-| [M01 World import and map](milestones/01-world-import.md) | Planned | M00 | Find the academy in an unmodified folder or ZIP |
+| [M00 Foundation and prototypes](milestones/00-foundation.md) | Done | None | Run locally, link Figma prototypes, test graphics and terrain assumptions |
+| [M01 World import and map](milestones/01-world-import.md) | Ready | M00 | Find the academy in an unmodified folder or ZIP |
 | [M02 Region selection](milestones/02-region-selection.md) | Planned | M01 | Select exact bounds and inspect the volume in 3D |
 | [M03 Textured models and layers](milestones/03-rendering.md) | Planned | M02 | View a complete model and a 3D cutaway at any layer |
 | [M04 Building materials](milestones/04-materials.md) | Planned | M03 | Identify blocks and count items for a selection or layer |
