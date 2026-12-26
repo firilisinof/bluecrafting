@@ -8,22 +8,22 @@
 
 ## Objective
 
-Turn the building materials into a reproducible gathering and crafting plan. Explain how recipe choices, batches and leftovers change the totals.
+Turn the building materials into one reproducible list of what to gather.
 
 ## Tasks
 
-- [ ] **M07.1** Read vanilla Java 1.21 recipes and ingredient alternatives from local game data. Detect cycles and missing conversions.
-- [ ] **M07.2** Prefer resource-efficient methods. Let players change recipes, choose interchangeable ingredients and stop at directly gathered materials.
-- [ ] **M07.3** Combine demand across the selected scope, round up to whole batches, reuse surplus and report fuel separately.
-- [ ] **M07.4** Present finished items, raw resources and crafting steps that open on demand. Recalculate after changes to the selection, layer or recipe choices.
+- [ ] **M07.1** Read vanilla Java 1.21 recipes from local game data. Detect cycles and missing conversions.
+- [ ] **M07.2** Choose one default recipe per item with the [D15](../decisions/README.md#d15-show-raw-totals-from-default-recipes) rule. Record a default for items the rule leaves ambiguous, including interchangeable ingredients.
+- [ ] **M07.3** Combine demand across the selected scope, round up to whole batches, reuse surplus and include coal for smelting.
+- [ ] **M07.4** Present raw resources as a plain list with icons and totals. Recalculate after changes to the selection or layer. Mark items without a known recipe.
 
 ## Acceptance criteria
 
-Starting from stone with no stock, nine stone brick stairs require nine stone at a stonecutter or 20 stone through crafting tables. The table route leaves two bricks and three stairs. Adding two brick placements consumes the spare bricks without increasing stone demand.
+Starting with no stock, nine stone brick stairs require 20 stone. Adding two brick placements does not increase stone demand. The list shows no recipes, steps, leftovers or fuel labels.
 
 ## Verification
 
-Test both routes against the linked recipe examples. Expand stone to cobblestone plus fuel and collapse it again. Exercise shared ingredients and reciprocal conversions. Compare a small academy region with a hand calculation for that region. Compare a plan for the full academy with the sum of plans for all its layers. Explain differences due to batch rounding and reused surplus.
+Test the linked recipe examples and the Harbor Gate totals. Expand stone to cobblestone plus coal. Exercise shared ingredients and reciprocal conversions. Compare a small academy region with a hand calculation for that region. Compare a plan for the full academy with the sum of plans for all its layers. Explain differences due to batch rounding and reused surplus.
 
 ## Evidence
 

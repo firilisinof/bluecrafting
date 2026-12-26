@@ -12,7 +12,7 @@ A player wants to rebuild a structure from a downloaded Minecraft world in survi
 
 1. **Find the build.** Open an unmodified vanilla Java 1.21 world folder or ZIP on the Mac. Explore the top-down map from spawn, or jump to known coordinates. Draw a rough boundary around the academy.
 2. **Inspect the extraction.** Review the suggested structure in 3D. Hide the cliff, restore a misclassified basement and keep an intentional courtyard garden. Compare the result with the original crop. Save the academy.
-3. **Plan supplies.** Read item quantities for the current layer or the whole build. Inspect the raw resources, intermediate recipes, production batches, fuel and leftovers. Change the crafting method and check the new total.
+3. **Plan supplies.** Read item quantities for the current layer or the whole build. Switch to raw resources to see what to gather.
 4. **Build by hand.** Inspect the whole model and step through its layers. Rotate the camera to see how a stair is placed. Pick it to read its name. Measure the gap between walls.
 5. **Return later.** Reopen the academy from the library with the original world no longer attached. Rename it, recover excluded blocks inside the retained crop and revise selections without relying on the original world. The source world remains unchanged.
 
@@ -30,6 +30,6 @@ The [benchmark world](https://www.planetminecraft.com/project/raya-lucaria-acade
 
 ## Success criteria
 
-A player can reconstruct a build with the correct blocks, orientations and relative positions, gather the right materials and revise an erroneous extraction. A large build must remain navigable when zoomed in or sliced. A missing chunk, unsupported model or unresolved crafting route must be visible to the player. The [verification plan](verification.md) describes how to test these claims.
+A player can reconstruct a build with the correct blocks, orientations and relative positions, gather the right materials and revise an erroneous extraction. A large build must remain navigable when zoomed in or sliced. A missing chunk, unsupported model or item without a known recipe must be visible to the player. The [verification plan](verification.md) describes how to test these claims.
 
 See the [roadmap](roadmap.md) for implementation order and [decision record](decisions/README.md) for scope changes.

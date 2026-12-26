@@ -28,7 +28,7 @@ Propose the main structure using heuristics. Include ambiguous areas by default 
 
 ## D07. Count supplies for survival
 
-Show placed items and configurable raw gathering requirements. Respect recipe yields, batch rounding, intermediate leftovers and fuel. Do not track player progress or simulate gameplay. Keep the recipe assumptions inspectable.
+Show placed items and raw gathering requirements. Respect recipe yields, batch rounding, intermediate leftovers and fuel. Do not track player progress or simulate gameplay. [D15](#d15-show-raw-totals-from-default-recipes) supersedes configurable recipes and inspectable assumptions.
 
 ## D08. Prototype the interface in Figma during development
 
@@ -62,3 +62,9 @@ Leave named substructures out of this release. The product owner did not like ho
 - The current layer number sits in its own block at the bottom right, without its Y coordinate.
 - There is no compass, view caption or build size. The library shows the build size.
 - The build name is editable in the top bar, with a pencil icon as the cue.
+
+## D15. Show raw totals from default recipes
+
+The Raw resources tab lists each resource with an icon, a name and a total. The app calculates with the most commonly used recipe, even when another costs less, and does not show or offer recipes, steps, leftovers or fuel labels. The product owner wants the app to give the answer without explaining it. This supersedes the configurable recipes and inspectable assumptions in D07.
+
+As a working rule, prefer the crafting table over the stonecutter and use the furnace where an item needs smelting. The rule keeps the choice predictable, since the game data does not record which recipe is most used.

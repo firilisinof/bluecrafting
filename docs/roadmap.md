@@ -13,7 +13,7 @@ Start with the [agent guide](README.md). Each row links to the checklist, accept
 | [M04 Building materials](milestones/04-materials.md) | Planned | M03 | Identify blocks and count items for a selection or layer |
 | [M05 Library](milestones/05-library.md) | Planned | M04 | Reopen, rename and correct a saved build without its world |
 | [M06 Assisted extraction](milestones/06-extraction.md) | Planned | M05 | Refine a terrain proposal and recover excluded blocks |
-| [M07 Raw materials and crafting](milestones/07-crafting.md) | Planned | M06 | Explain gathering totals, recipe choices, fuel and surplus |
+| [M07 Raw materials and crafting](milestones/07-crafting.md) | Planned | M06 | Show what to gather for a layer or the whole build |
 | [M08 Performance and full workflow](milestones/08-performance.md) | Planned | M07 | Measure and verify the full workflow offline |
 
 ## Verification across milestones
@@ -29,6 +29,6 @@ Use [controlled examples and the academy](verification.md) for different purpose
 | M00 and M06 | Which terrain signals preserve construction? | Labeled sample, missed building blocks, retained terrain and user corrections |
 | M03 and M08 | How much geometry fits the working set? | Frame times, layer latency, memory use and details of the tested scene |
 | M05 | Which file layout and compression suit the retained crop? | Saved size, reopen time and interrupted-write recovery |
-| M07 | How should competing recipes with dissimilar costs be ranked? | Example plans, visible assumptions, choice overrides and reproducible totals |
+| M07 | Which recipe should be the default when an item has several? | Items the working rule leaves ambiguous, chosen defaults and reproducible totals |
 
 Use the [decision record](decisions/README.md) for changes to scope. Keep implementation discoveries with the relevant task and update the specification if behavior changes.

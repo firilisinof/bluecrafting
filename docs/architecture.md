@@ -26,7 +26,7 @@ Use one Cargo workspace. Start with the smallest useful crates and split further
 | `crates/blueprint/` | Coordinates, block identities, volume bounds, selection sets and shared messages |
 | `crates/minecraft/` | Version-specific world decoding, JAR resource resolution and normalized game data |
 | `crates/extraction/` | Membership rules, editing operations, connectivity and terrain heuristics |
-| `crates/materials/` | Item mapping, alternatives, batching, fuel and leftovers |
+| `crates/materials/` | Item mapping, default recipes, batching, fuel and leftovers |
 | `crates/renderer/` | [wgpu](https://wgpu.rs/) resources, geometry, map drawing, picking and WGSL shaders |
 | `docs/` | Agent instructions, specifications, decisions and progress |
 
@@ -49,7 +49,7 @@ Build the client and serve its assets and the API from the same Axum origin. Pro
 
 - Give expensive work an ID, input revision, progress, cancellation and explicit terminal result. Keep CPU-heavy jobs off the async request loop. Bound concurrency and memory. Cancel obsolete work or ignore results for superseded inputs.
 - Index and decode incrementally. Send compact world sections or tiles on demand. Avoid allocating an object or issuing a draw call for every block in the world.
-- Identify a count request by selection revision, layer scope, recipe configuration and game data version. A stale result cannot replace a newer selection's counts.
+- Identify a count request by selection revision, layer scope and game data version. A stale result cannot replace a newer selection's counts.
 - Atomically publish complete saves. Rebuild derived caches when their inputs or format change. Missing data must be distinguishable from air.
 
 The exact crate split, transfer encoding, chunk cache budget and job protocol are implementation choices. Record measured trade-offs during the [milestones](roadmap.md).
