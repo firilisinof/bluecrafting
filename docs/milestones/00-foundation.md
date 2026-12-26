@@ -1,6 +1,6 @@
 # M00 Foundation and prototypes
 
-**Status** Ready
+**Status** In progress
 
 **Depends on** None
 
@@ -27,4 +27,9 @@ Restart from a fresh data directory, inspect listeners and browser requests, and
 
 ## Evidence
 
-None yet.
+> **M00.2 · 2026-12-26 · partial**
+>
+> - Checked three viewer layouts in Figma's prototype player in Chrome, using a synthetic 148-block structure. See the [layout candidates](../specifications/user-interface.md#viewer-layout-candidates).
+> - Observed layer stepping in B and C, view switching in A and C, and the material scope switch in A and B updating the views and totals together.
+> - Remaining: the viewer layout choice, the viewer states and walkthroughs, and the extractor and library prototypes.
+> - Next task and first action: record the chosen layout, then prototype walkthrough 3 in it.

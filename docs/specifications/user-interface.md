@@ -27,6 +27,20 @@ The desktop app has three workspaces. This is an interaction brief for the M00 F
 - Make long operations cancelable and failures actionable. Distinguish unsupported WebGPU, missing game assets, unreadable world data and unavailable recipes.
 - Keep all runtime workflows on the same computer. Prototype with synthetic content. Keep the private world and extracted game resources out of design files.
 
+## Viewer layout candidates
+
+The [Minecraft Blueprints Figma file](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=0-1) holds three grayscale layouts of the viewer. The product owner has not chosen one yet. The grays and the Inter font are placeholders.
+
+| Layout | Arrangement | Main cost |
+| --- | --- | --- |
+| [A. Side panels](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=5-1988) | One canvas switches between 3D and grid. Parts sit on the left. Block details and materials stay open on the right. | The grid and the model are never visible together. |
+| [B. 3D and grid side by side](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=5-2285) | Both views share one layer control. Details sit in a strip along the bottom. | Each view gets less than half the window. |
+| [C. One large canvas](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=5-2694) | The build fills the window. Details appear beside the inspected block. Parts and materials open on demand. | Material totals start hidden, and cards can cover the build. |
+
+All three show the same synthetic structure, Harbor Gate. It has two towers of 80 blocks sharing a 12-block wall, for 148 blocks in total. The inspected block is an upside-down stair on layer 4.
+
+The layer controls, view switches, material scope and layout C's panels respond to clicks. Block picking, part checkboxes, Measure, Change placement and Library do not.
+
 ## Design handoff
 
 During M00, create prototypes through the Figma MCP and link the file and relevant frames here. Walk through the four tasks above, record any unresolved interactions and explain what changed. Update related specifications when a design changes behavior. Link the review evidence from the milestone. Preserve decisions in text so future agents can work without opening Figma for every question.

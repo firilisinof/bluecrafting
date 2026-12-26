@@ -1,12 +1,12 @@
 # Implementation roadmap
 
-**Next task** [M00.1, create the local Rust workspace](milestones/00-foundation.md). No development tasks have started. The planning documents precede M00.
+**Next task** [M00.2, choose a viewer layout and continue the prototypes](milestones/00-foundation.md). M00.1, the local Rust workspace, is independent and has not started.
 
 Start with the [agent guide](README.md). Each row links to the checklist, acceptance criteria and verification evidence for one milestone. The dependencies below express the agreed delivery order. A focused experiment in M00 can inform later work without closing a later milestone.
 
 | Milestone | Status | Depends on | Result to demonstrate |
 | --- | --- | --- | --- |
-| [M00 Foundation and prototypes](milestones/00-foundation.md) | Ready | None | Run locally, link Figma prototypes, test graphics and terrain assumptions |
+| [M00 Foundation and prototypes](milestones/00-foundation.md) | In progress | None | Run locally, link Figma prototypes, test graphics and terrain assumptions |
 | [M01 World import and map](milestones/01-world-import.md) | Planned | M00 | Find the academy in an unmodified folder or ZIP |
 | [M02 Region selection](milestones/02-region-selection.md) | Planned | M01 | Select exact bounds and inspect the volume in 3D |
 | [M03 Textured models and layers](milestones/03-rendering.md) | Planned | M02 | View a complete model, cutaway and single-layer grid |
