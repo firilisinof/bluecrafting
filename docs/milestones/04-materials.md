@@ -23,7 +23,7 @@ One door spanning two layers requires one door item. One double slab requires tw
 
 ## Verification
 
-Compare an unsaved, hand-counted crop with the totals in all three views. Check both door halves, stack boundaries, differently oriented stairs and an unsupported item. Verify dimensions and a measured span against known coordinates. Manually audit a small academy layer before recording its totals.
+Compare an unsaved, hand-counted crop with the totals in the complete model and layer views. Check both door halves, stack boundaries, differently oriented stairs and an unsupported item. Verify dimensions and a measured span against known coordinates. Manually audit a small academy layer before recording its totals.
 
 ## Evidence
 

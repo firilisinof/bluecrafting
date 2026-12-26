@@ -9,7 +9,7 @@ Start with the [agent guide](README.md). Each row links to the checklist, accept
 | [M00 Foundation and prototypes](milestones/00-foundation.md) | In progress | None | Run locally, link Figma prototypes, test graphics and terrain assumptions |
 | [M01 World import and map](milestones/01-world-import.md) | Planned | M00 | Find the academy in an unmodified folder or ZIP |
 | [M02 Region selection](milestones/02-region-selection.md) | Planned | M01 | Select exact bounds and inspect the volume in 3D |
-| [M03 Textured models and layers](milestones/03-rendering.md) | Planned | M02 | View a complete model, cutaway and single-layer grid |
+| [M03 Textured models and layers](milestones/03-rendering.md) | Planned | M02 | View a complete model and a 3D cutaway at any layer |
 | [M04 Building materials](milestones/04-materials.md) | Planned | M03 | Identify blocks and count items for a selection or layer |
 | [M05 Library and substructures](milestones/05-library.md) | Planned | M04 | Reopen the saved volume and combine overlapping parts |
 | [M06 Assisted extraction](milestones/06-extraction.md) | Planned | M05 | Refine a terrain proposal and recover excluded blocks |

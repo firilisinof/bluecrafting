@@ -12,7 +12,7 @@ Build synthetic fixtures during development. Keep expected outcomes independent 
 | --- | --- | --- |
 | Local runtime | Fresh data directory and an offline restart after setup | All listeners on loopback, no remote browser requests, same application and library available |
 | Reader | One save as folder and nested ZIP, blocks crossing X = -1 and X = 0, signed Y, missing chunk | Same metadata and states, explicit missing data, unchanged source files |
-| Visibility | Solid column across a section seam, enclosed room, partial blocks and decorations | Cut exposes the new top face, grid and pointer identify the same position |
+| Visibility | Solid column across a section seam, enclosed room, partial blocks and decorations | Cut exposes the new top face, the pointer identifies the block at that position |
 | Selection | Stone cliff touching a foundation, buried room and planted courtyard | Review uncertain areas, correct the proposal, rerun and cancel without losing overrides |
 | Overlap | Two 40-brick parts sharing 10 bricks and a common item frame | 70 bricks plus a single frame in the union, independent counts when viewed alone |
 | Supplies | Door, double slab and nine stone brick stairs | [Item totals, recipe yields and leftovers](specifications/materials.md) match hand calculations |

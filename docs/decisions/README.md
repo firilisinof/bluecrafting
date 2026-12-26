@@ -12,7 +12,7 @@ Compile Leptos to WebAssembly for the browser. Use Axum for local file access, p
 
 ## D03. Use wgpu directly
 
-Render both the 2D grid and 3D geometry with wgpu and WGSL. The views can share textures, selection state and coordinates. The team takes responsibility for camera controls, picking, mesh generation and invalidation. No Bevy, Vello or separate WebGL fallback is planned. Confirm device support and performance during development.
+Render the map and 3D geometry with wgpu and WGSL. [D10](#d10-inspect-layers-in-3d-only) supersedes the original 2D layer grid. The views can share textures, selection state and coordinates. The team takes responsibility for camera controls, picking, mesh generation and invalidation. No Bevy, Vello or separate WebGL fallback is planned. Confirm device support and performance during development.
 
 ## D04. Start with vanilla Java 1.21
 
@@ -37,3 +37,11 @@ The library, extractor and viewer are agreed responsibilities. Use the Figma MCP
 ## D09. Track work in the repository
 
 Use the [agent guide](../README.md), roadmap, specifications and individual milestone records. Keep tasks, acceptance criteria and verification evidence together so the next agent can resume from the working tree. Treat the academy as a private benchmark throughout development.
+
+## D10. Inspect layers in 3D only
+
+Drop the 2D layer grid from the viewer. After comparing prototypes, the product owner found that it adds little to the 3D cutaway. The viewer keeps two views, the complete model and 3D layers. This supersedes the grid in D03 and withdraws M03.4. The top-down map for finding a build is unaffected. Orientation and coordinates now depend on the 3D view and the inspected block's details.
+
+## D11. Use one large canvas for the viewer
+
+The build fills the window. Block details appear beside the inspected block. Parts and materials open on demand. The product owner chose this over fixed side panels and a split 3D and grid view. See the [viewer layout](../specifications/user-interface.md#viewer-layout).

@@ -62,7 +62,8 @@ The [verification commands](../../README.md#verify) passed with 14 Rust tests, f
 
 > **M00.2 · 2026-12-26 · partial**
 >
-> - Checked three viewer layouts in Figma's prototype player in Chrome, using a synthetic 148-block structure. See the [layout candidates](../specifications/user-interface.md#viewer-layout-candidates).
+> - Checked three viewer layouts in Figma's prototype player in Chrome, using a synthetic 148-block structure. Layouts A and B and the 2D grid were later removed. They remain in the Figma version history as "Before pruning".
 > - Observed layer stepping in B and C, view switching in A and C, and the material scope switch in A and B updating the views and totals together.
-> - Remaining: the viewer layout choice, the viewer states and walkthroughs, and the extractor and library prototypes.
-> - Next task and first action: record the chosen layout, then prototype walkthrough 3 in it.
+> - The product owner chose [layout C](../specifications/user-interface.md#viewer-layout) and dropped the 2D grid. See [D10 and D11](../decisions/README.md#d10-inspect-layers-in-3d-only). The aligned 2D layer in the M00.3 probe predates this decision.
+> - Remaining: the viewer states and walkthroughs, and the extractor and library prototypes.
+> - Next task and first action: apply the product owner's Figma comments, then prototype walkthrough 3.

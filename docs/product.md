@@ -14,7 +14,7 @@ A player wants to rebuild a structure from a downloaded Minecraft world in survi
 2. **Inspect the extraction.** Review the suggested structure in 3D. Hide the cliff, restore a misclassified basement and keep an intentional courtyard garden. Compare the result with the original crop. Save the academy.
 3. **Choose a smaller build.** With the original world no longer attached, open the saved academy. Define the Grand Library and a neighboring tower by hand. Inspect each part separately or combine them. A shared wall appears once in the combined selection.
 4. **Plan supplies.** Read dimensions and item quantities for the selected building. Inspect the raw resources, intermediate recipes, production batches, fuel and leftovers. Change the crafting method and check the new total.
-5. **Build by hand.** Choose an entrance block as the anchor, enter destination coordinates and rotate the plan. Inspect the whole model, step through cutaways and switch to a one-block-per-cell grid. Pick a stair to see its material, destination and orientation. Measure the gap between walls.
+5. **Build by hand.** Choose an entrance block as the anchor, enter destination coordinates and rotate the plan. Inspect the whole model and step through cutaways. Pick a stair to see its material, destination and orientation. Measure the gap between walls.
 6. **Return later.** Reopen the library, recover excluded blocks inside the retained crop and revise selections without relying on the original world. The source world remains unchanged.
 
 ## Delivery boundaries
@@ -25,7 +25,7 @@ A player wants to rebuild a structure from a downloaded Minecraft world in survi
 | Vanilla Java 1.21 Overworld folder and ZIP input | URL imports, Bedrock, modded content, custom dimensions, newer save formats and schematic interchange |
 | Structural blocks, interiors, hidden geometry, fluids, signs, banners, paintings, frames and armor stands | Container inventories, creatures, command execution and redstone simulation |
 | User-directed extraction and manually named substructures | Automatic subdivision, changing the source world and building in game |
-| 3D model, cutaways, grid, measurements and survival material planning | Multiplayer integration, player accounts, task checkoffs for players and inventory monitoring |
+| 3D model, cutaways, measurements and survival material planning | Multiplayer integration, player accounts, task checkoffs for players and inventory monitoring |
 
 The [benchmark world](https://www.planetminecraft.com/project/raya-lucaria-academy-inspired-build/) is Ryuunin's Raya Lucaria Academy. The listing describes a Java 1.21 build set in a world containing a cliff, swamp and neighboring buildings. These make selection quality as important as frame rate. Use a private copy for evaluation. Keep it outside the repository.
 

@@ -7,7 +7,7 @@ One local application serves a desktop browser. The accepted stack is recorded i
 | Component | Owns | Receives or returns |
 | --- | --- | --- |
 | Leptos client, compiled to WebAssembly | Navigation, tools, camera, visible layer, preview, undo and redo | User intent, view state and bounded requests |
-| wgpu and WGSL | Map drawing, 2D grid, 3D surfaces, highlights and picking | Visible sections, textures and selection state |
+| wgpu and WGSL | Map drawing, 3D surfaces, highlights and picking | Visible sections, textures and selection state |
 | Axum, native Rust | Local assets, API, source handles, jobs and library writes | Validated inputs, progress, diagnostics and results |
 | Native workers | Region decoding, terrain estimates, material totals and crafting | Cancelable work on a particular selection revision |
 | SQLx and SQLite | Searchable library metadata and references to saved revisions | Short local reads, writes and migrations |
@@ -27,7 +27,7 @@ Use one Cargo workspace. Start with the smallest useful crates and split further
 | `crates/minecraft/` | Version-specific world decoding, JAR resource resolution and normalized game data |
 | `crates/extraction/` | Membership rules, editing operations, connectivity and terrain heuristics |
 | `crates/materials/` | Item mapping, alternatives, batching, fuel and leftovers |
-| `crates/renderer/` | [wgpu](https://wgpu.rs/) resources, geometry, 2D passes, picking and WGSL shaders |
+| `crates/renderer/` | [wgpu](https://wgpu.rs/) resources, geometry, map drawing, picking and WGSL shaders |
 | `docs/` | Agent instructions, specifications, decisions and progress |
 
 Keep shared data and math independent of the browser, filesystem, graphics device and database. Keep SQLx, native file access and archive decoding out of the browser build. Share selection semantics across the preview and saved result. Use the same coordinate transforms in inspection and rendering.

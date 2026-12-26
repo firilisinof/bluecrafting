@@ -16,7 +16,7 @@ The desktop app has three workspaces. This is an interaction brief for the M00 F
 
 1. **Find and isolate.** Start with a local ZIP. Find an academy on a top-down map. Select a building and part of a cliff. Inspect uncertain blocks, subtract cliff terrain with the wand, restore the foundation and undo one mistake. Check that temporarily showing excluded blocks never changes the saved selection.
 2. **Revisit a saved guide.** Open a saved building with no world attached. Define two named parts sharing a wall. Inspect both separately and together. Verify the combined count and the relationship to the parent.
-3. **Place an awkward block.** Find an upside-down stair inside the structure. Step down to its layer. Switch between the full model, dimmed cutaway and 2D grid. Verify its facing, height and position after moving the destination anchor and rotating the plan.
+3. **Place an awkward block.** Find an upside-down stair inside the structure. Step down to its layer. Switch between the full model and dimmed cutaway. Verify its facing, height and position after moving the destination anchor and rotating the plan.
 4. **Plan a gathering trip.** Compare the current layer with the full selection. Switch between placeable items and raw resources. Change a recipe, inspect fuel and leftovers and identify an unresolved item. No player completion checklist is needed.
 
 ## Interaction constraints
@@ -27,19 +27,21 @@ The desktop app has three workspaces. This is an interaction brief for the M00 F
 - Make long operations cancelable and failures actionable. Distinguish unsupported WebGPU, missing game assets, unreadable world data and unavailable recipes.
 - Keep all runtime workflows on the same computer. Prototype with synthetic content. Keep the private world and extracted game resources out of design files.
 
-## Viewer layout candidates
+## Viewer layout
 
-The [Minecraft Blueprints Figma file](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=0-1) holds three grayscale layouts of the viewer. The product owner has not chosen one yet. The grays and the Inter font are placeholders.
+The [viewer prototype](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=5-2694) uses one large canvas, as recorded in [D11](../decisions/README.md#d11-use-one-large-canvas-for-the-viewer). The grays and the Inter font are placeholders.
 
-| Layout | Arrangement | Main cost |
-| --- | --- | --- |
-| [A. Side panels](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=5-1988) | One canvas switches between 3D and grid. Parts sit on the left. Block details and materials stay open on the right. | The grid and the model are never visible together. |
-| [B. 3D and grid side by side](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=5-2285) | Both views share one layer control. Details sit in a strip along the bottom. | Each view gets less than half the window. |
-| [C. One large canvas](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=5-2694) | The build fills the window. Details appear beside the inspected block. Parts and materials open on demand. | Material totals start hidden, and cards can cover the build. |
+- The build fills the window. A bar at the top switches between the complete model and layers. A bar at the bottom steps through layers.
+- Block details appear in a card beside the inspected block, joined by a line when the block is visible.
+- Parts and materials start closed and open from the left. Materials count the current layer or the whole selection.
 
-All three show the same synthetic structure, Harbor Gate. It has two towers of 80 blocks sharing a 12-block wall, for 148 blocks in total. The inspected block is an upside-down stair on layer 4.
+The sample structure, Harbor Gate, has two towers of 80 blocks sharing a 12-block wall, for 148 blocks in total. The inspected block is an upside-down stair on layer 4.
 
-The layer controls, view switches, material scope and layout C's panels respond to clicks. Block picking, part checkboxes, Measure, Change placement and Library do not.
+The layer controls, view switch, material scope and panels respond to clicks. Block picking, part checkboxes, Measure, Change placement and Library do not.
+
+**Open question.** From above, an upside-down stair on the current layer looks like a full block. Decide how the 3D view shows orientation before a block is inspected.
+
+The product owner reviews the prototype through comments pinned in the Figma file.
 
 ## Design handoff
 
