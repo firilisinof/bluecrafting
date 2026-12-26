@@ -2,6 +2,7 @@
 
 use gloo_net::http::Request;
 use leptos::prelude::*;
+use renderer::Probe;
 use wasm_bindgen::prelude::wasm_bindgen;
 
 #[wasm_bindgen(start)]
@@ -36,6 +37,7 @@ fn App() -> impl IntoView {
                 <h1>"Minecraft Blueprints"</h1>
                 <span role="status">{status}</span>
             </header>
+            <Probe/>
         </main>
     }
 }

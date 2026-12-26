@@ -8,7 +8,7 @@ Use Rust stable with Cargo, a C compiler and a browser with WebGPU support. The 
 
 ```sh
 rustup target add wasm32-unknown-unknown
-cargo install wasm-bindgen-cli --version 0.2.131 --locked
+cargo install wasm-bindgen-cli --version '=0.2.131' --bin wasm-bindgen --locked
 cargo fetch --locked
 ```
 
@@ -26,6 +26,15 @@ Local files live in `data/` by default. To use a fresh database and require offl
 BLUEPRINTS_DATA_DIR="$(mktemp -d)" CARGO_NET_OFFLINE=true ./run.sh
 ```
 
+## Try the graphics experiment
+
+The current app shows a synthetic watchtower. Its fixed camera and solid colors are for checking the renderer. The production interface is still in design.
+
+- Pick a stone on the tower or in the grid. The same block should light up in both views. The grid's bottom-right occupied cell on Y 9 is stone at (10, 9, 9).
+- Lower the cut to Y 7. The center of the newly exposed roof and the center grid cell both select copper at (6, 7, 5).
+- Pick an exposed block below the cut. The slider follows its height. An empty cell clears the selection.
+- If WebGPU is unavailable, the page displays the problem and disables the slider. The local database status remains available.
+
 ## Run the terrain experiment
 
 ```sh
@@ -40,7 +49,7 @@ This command writes a synthetic Java 1.21 region to memory, reads it back and co
 cargo fmt --all -- --check
 cargo test --locked --workspace
 cargo clippy --locked --workspace --all-targets -- -D warnings
-cargo clippy --locked --target wasm32-unknown-unknown -p blueprints-web -- -D warnings
+cargo clippy --locked --target wasm32-unknown-unknown -p blueprints-web -p renderer -- -D warnings
 ```
 
 With the app running, `curl --fail http://127.0.0.1:4317/api/status` should return a version number. Check the browser network panel for local requests only. See [verification](docs/verification.md) for the full plan.
