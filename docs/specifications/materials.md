@@ -6,7 +6,7 @@ Answer two questions separately. What should the player bring to the build? What
 
 ## Building materials
 
-Support the whole build and a single horizontal layer. Use the included block coordinates and distinct decorative entity identities. Count each position and decoration once. Include hidden interior blocks. Excluded terrain, inventory contents and transient previews contribute nothing.
+The [Materials panel](user-interface.md#viewer-layout) starts closed and opens from the left. Blocks and Raw resources share the same scope, either the whole build or the current layer. Use included block coordinates and distinct decorative entity identities. Count each position and decoration once. Include hidden interior blocks. Excluded terrain, inventory contents and transient previews contribute nothing.
 
 Keep occupied positions, placeable items and raw resources separate. Group items by what the player must carry. Two stairs with different orientations use the same item. Preserve their orientations for [rendering](rendering.md). Show a small 3D block icon, the name and one total for each item, without a stack breakdown or a summary count, as recorded in [D14](../decisions/README.md#d14-show-only-what-the-player-needs-in-the-viewer).
 
@@ -17,11 +17,11 @@ Resolve multipart objects in the full extraction before filtering by layer. The 
 - Attribute one door to its lower half and one bed to its foot. Show both parts. On the upper door layer, reference the placement below. Warn when a crop splits an object.
 - Charge two slabs for a double slab and the actual count for stacked candles. Count an item frame separately from its displayed item.
 - Identify fluid sources, flowing cells and waterlogged blocks separately. Show source placements without guessing how many reusable buckets the player owns.
-- Report unknown mappings, missing chunks and items unavailable in survival with their locations. Mark affected totals incomplete. Never substitute air, a generic block or a zero cost.
+- Report unknown mappings, missing chunks and items unavailable in survival. Keep positions for diagnostics and identify affected blocks visually without displaying coordinates in the viewer. Mark affected totals incomplete. Never substitute air, a generic block or a zero cost.
 
 ## Raw materials
 
-Show one list of resources to gather, each with an icon, a name and a total. Calculate with default recipes. Do not show recipes, steps, leftovers or fuel labels, as recorded in [D15](../decisions/README.md#d15-show-raw-totals-from-default-recipes). Mark an item without a known recipe, because its total would otherwise be wrong.
+Show one list of resources to gather, each with a 3D icon, a name and a total. Calculate with default recipes. Do not show recipes, steps, leftovers or fuel labels, as recorded in [D15](../decisions/README.md#d15-show-raw-totals-from-default-recipes). Show `?` in place of the total for an item without a known recipe.
 
 ### Proposed calculation policy
 
@@ -37,9 +37,23 @@ Show one list of resources to gather, each with an icon, a name and a total. Cal
 |---|---|
 | One complete door and one double slab | Three occupied positions, one door and two slabs |
 | A build with 70 stone bricks across two layers | 70 for the whole build, and each layer counted alone |
-| Harbor Gate sample, whole build | 138 cobblestone, 9 sand, 2 oak logs and 16 coal |
-| Harbor Gate sample, layer 4 | 32 cobblestone and 4 coal |
 | Nine stone brick stairs | 20 stone, with two bricks and three stairs left over internally |
 | Add two placed bricks to the previous case | Still 20 stone, zero spare bricks |
 
 Check the last two cases against the 1.21 [brick](https://raw.githubusercontent.com/misode/mcmeta/1.21-data/data/minecraft/recipe/stone_bricks.json) and [stair](https://raw.githubusercontent.com/misode/mcmeta/1.21-data/data/minecraft/recipe/stone_brick_stairs.json) recipes. Five batches of four bricks supply three batches of four stairs at six bricks per batch. Expanding the [smelting step](https://raw.githubusercontent.com/misode/mcmeta/1.21-data/data/minecraft/recipe/stone.json) replaces 20 stone with 20 cobblestone plus fuel.
+
+### Harbor Gate
+
+Use the approved [Blocks](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=4-1038) rows in M04 and [Raw resources](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=36-3675) rows in M07. Each row is an independent request starting with no stock.
+
+| Scope | Blocks | Raw resources |
+| --- | --- | --- |
+| Layer 1 | 22 cobblestone, 8 oak planks | 22 cobblestone, 2 oak logs |
+| Layer 2 | 22 stone bricks | 24 cobblestone, 3 coal |
+| Layer 3 | 13 stone bricks, 9 glass | 16 cobblestone, 9 sand, 4 coal |
+| Layer 4 | 13 stone bricks, 9 stone brick stairs | 32 cobblestone, 4 coal |
+| Layer 5 | 22 stone bricks | 24 cobblestone, 3 coal |
+| Layer 6 | 22 stone bricks, 8 stone brick slabs | 28 cobblestone, 4 coal |
+| Whole build | 92 stone bricks, 22 cobblestone, 9 stone brick stairs, 9 glass, 8 oak planks, 8 stone brick slabs | 138 cobblestone, 9 sand, 2 oak logs, 16 coal |
+
+The six layers contain 148 blocks. Separate gathering trips use 146 cobblestone and 18 coal in total. Planning the build together uses 116 stone for bricks, stairs and slabs, plus 22 cobblestone placed directly. Smelting the stone and 9 glass takes 16 coal. Keep this calculation in tests, outside the viewer.

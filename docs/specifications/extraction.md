@@ -8,15 +8,15 @@ The player locates the build, reviews a suggested selection in 3D and corrects i
 
 1. Retain the full rectangular volume enclosing the footprint and height range. Use inclusive block endpoints in the editor. Keep the source blocks immutable.
 2. Start with the player’s rough selection. Apply suggestions only within it. Retain the rest of the crop for explicit additions. Run terrain detection on the backend with progress and cancellation. Keep manual selection usable when detection fails or the player skips it.
-3. Preview the result in the [renderer](rendering.md). Let the player inspect cross sections, reveal excluded terrain and compare the proposal with the original. A visibility toggle never changes membership or material counts.
+3. Preview the result in the [renderer](rendering.md). In the [extractor](user-interface.md#library-and-extractor-layout), Terrain reveals excluded blocks dimmed for comparison. Support cross sections. A visibility toggle never changes membership or material counts.
 4. Record manual inclusion and exclusion separately. An explicit decision wins over a later detection pass. Clearing it restores the underlying suggestion. Canceling a pass leaves the previous selection intact.
-5. Save the [complete crop and decisions](blueprint-format.md). A player can recover a mistakenly excluded basement after deleting the original download. Expanding beyond the saved bounds requires the source again.
+5. Disable Save when the selection is empty. Saving the [complete crop and decisions](blueprint-format.md) opens the viewer. Edit from the library reopens the extractor so the player can recover a basement after deleting the download. Expanding beyond the saved bounds requires the source again.
 
 | Suggested class | Initial membership | Review behavior |
 | --- | --- | --- |
 | Construction | Include | Show normally |
 | Terrain | Exclude | Allow inspection and recovery |
-| Uncertain | Include | Highlight for review |
+| Uncertain | Include | Mark with a hatched outline for review |
 
 ### Candidate heuristic to test
 

@@ -40,7 +40,7 @@ Build the client and serve its assets and the API from the same Axum origin. Pro
 
 ## Data flow
 
-1. **Setup and discovery.** Read a local client JAR as data. Cache the relevant vanilla resources by version. Open a folder or ZIP and return world metadata plus a handle. Stream [map tiles](specifications/world-import.md) around the requested location.
+1. **Discovery.** [Open a world](specifications/user-interface.md#library-and-extractor-layout) from a local folder or ZIP. Return world metadata plus a handle. Stream [map tiles](specifications/world-import.md) around the requested location. World discovery works without a client JAR. When models or recipes are needed, read a matching local JAR as data and cache resources by version.
 2. **Crop and edit.** Decode intersecting sections, retain full block states and return bounded data for the viewport. Compute [suggestions](specifications/extraction.md) separately. Edits update membership without rewriting the source. Keep undoable changes distinct from transient visibility.
 3. **Save and reopen.** Store the [versioned blueprint](specifications/blueprint-format.md) and library record. A project must reopen without the input world. Keep game resources in a separate local cache.
 4. **Inspect and count.** The [renderer](specifications/rendering.md) uses only the necessary working set. The [material engine](specifications/materials.md) uses the full requested selection. Clipping, zoom and camera movement do not change quantities. Choosing a layer as the counting scope does.

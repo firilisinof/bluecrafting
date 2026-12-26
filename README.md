@@ -28,7 +28,7 @@ BLUEPRINTS_DATA_DIR="$(mktemp -d)" CARGO_NET_OFFLINE=true ./run.sh
 
 ## Try the graphics experiment
 
-The current app shows a synthetic watchtower. Its fixed camera and solid colors are for checking the renderer. The production interface is still in design.
+The current app shows the M00 watchtower experiment. Its fixed camera, grid and coordinates help check the renderer. The [approved viewer](docs/specifications/user-interface.md#viewer-layout) uses one 3D canvas for the complete model and layers.
 
 - Pick a stone on the tower or in the grid. The same block should light up in both views. The grid's bottom-right occupied cell on Y 9 is stone at (10, 9, 9).
 - Lower the cut to Y 7. The center of the newly exposed roof and the center grid cell both select copper at (6, 7, 5).

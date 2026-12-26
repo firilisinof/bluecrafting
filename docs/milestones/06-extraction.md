@@ -4,7 +4,7 @@
 
 **Depends on** [M05](05-library.md)
 
-[Roadmap](../roadmap.md) · [Extraction](../specifications/extraction.md) · [Blueprint format](../specifications/blueprint-format.md)
+[Roadmap](../roadmap.md) · [Extractor layout](../specifications/user-interface.md#library-and-extractor-layout) · [Extraction](../specifications/extraction.md) · [Blueprint format](../specifications/blueprint-format.md)
 
 ## Objective
 
@@ -12,18 +12,20 @@ Help the player separate construction from terrain, inspect ambiguous areas and 
 
 ## Tasks
 
-- [ ] **M06.1** Run the terrain heuristic on the backend within the rough selection. Report progress and allow cancellation without losing the previous result.
-- [ ] **M06.2** Include construction and uncertain blocks. Highlight uncertainty and let the player reveal excluded terrain and inspect cross sections.
-- [ ] **M06.3** Add polygon selection, material filters, a brush and a bounded magic wand with direction controls and all four matching modes.
-- [ ] **M06.4** Support additions, subtractions, undo and redo. Retain manual corrections during repeated detection and after saving.
+- [ ] **M06.1** Run terrain detection on the backend within the footprint. Test floor continuity across neighboring columns and section boundaries. Report progress, allow cancellation and keep manual selection usable if detection fails or is skipped.
+- [ ] **M06.2** Include construction and uncertain blocks. Mark uncertainty with hatched outlines. Terrain toggles a dimmed view of excluded blocks. Support cross sections.
+- [ ] **M06.3** Add Wand, Brush and Box, plus polygon footprints and material filters. Implement all four [wand modes](../specifications/extraction.md#selection-tools), directional constraints, bounded preview and a visible limit warning.
+- [ ] **M06.4** Follow the tools with Add or Remove, then Undo and Redo. Put icons before tool, mode, history and Terrain labels. Group each stroke or operation into one edit. Allow clearing an override and preserve remaining corrections across detection and saves.
 
 ## Acceptance criteria
 
-Changing visibility leaves material counts intact. The wand respects bounds, reports limits and distinguishes block type from exact state. Manual decisions take precedence over automatic suggestions. A player can restore a basement block from the saved volume.
+Terrain and cuts leave membership and material totals unchanged. The wand respects bounds and distinguishes block type from exact state. Manual decisions override suggestions. Clearing a decision restores the suggestion. A player can restore a basement block from the saved volume.
 
 ## Verification
 
-Exercise a stone foundation touching a cliff, a grass courtyard and a buried room. Compare missed construction and retained terrain against M00's labeled cases. Audit a section of the academy, record corrections and verify identical selections after reopening. Cancel a running pass and confirm the prior state survives.
+1. Compare missed construction and retained terrain with [M00.4](00-foundation.md#evidence), including its 16 missed basement blocks out of 96. Exercise a grass courtyard, cliff and buried room.
+2. Remove cliff blocks, show Terrain, restore the foundation and undo and redo several edits. Use Brush and Box outside the prototype's fixed targets. Check wand limits and opposite stair facings. Clear an override, rerun detection, then cancel another pass and check the prior result.
+3. Audit a section of the academy, record corrections and verify identical selections after reopening without the source.
 
 ## Evidence
 

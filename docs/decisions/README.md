@@ -20,7 +20,7 @@ Open the academy's original world directly. Adapt the relevant Deepslate concept
 
 ## D05. Preserve the selected volume
 
-Use a compressed, versioned blueprint file alongside SQLite metadata. Preserve original data inside the selected volume, including excluded terrain. Store suggestions, manual corrections and named selections separately. This costs disk space but allows corrections after the original world is gone. Render meshes and computed counts are replaceable.
+Use a compressed, versioned blueprint file alongside SQLite metadata. Preserve original data inside the selected volume, including excluded terrain. This costs disk space but allows corrections after the original world is gone. Store suggestions and manual corrections separately. [D13](#d13-defer-named-parts) defers the original plan for named selections. Render meshes and computed counts are replaceable.
 
 ## D06. Give the player final control
 
@@ -32,7 +32,7 @@ Show placed items and raw gathering requirements. Respect recipe yields, batch r
 
 ## D08. Prototype the interface in Figma during development
 
-The library, extractor and viewer are agreed responsibilities. Use the Figma MCP for their prototypes in M00. The earlier wireframes, theme suggestions and control layouts are exploratory. The [interaction brief](../specifications/user-interface.md) leaves visual decisions open.
+The product owner approved the [library, extractor and viewer layouts](../specifications/user-interface.md) from the M00 Figma MCP work on 2026-12-27. Use the reviewed controls and flows. Earlier layouts were exploratory. Styling, theme, shortcuts and transitions remain open.
 
 ## D09. Track work in the repository
 
@@ -59,7 +59,7 @@ Leave named substructures out of this release. The product owner did not like ho
 - The inspected block shows only its name. The app keeps the Minecraft identifier internally.
 - Each material shows a 3D block icon, its name and one total. There are no stack breakdowns or block count summaries.
 - A slider with Previous and Next buttons changes the layer, because a build can have too many layers for numbered buttons.
-- The current layer number sits in its own block at the bottom right, without its Y coordinate.
+- The current layer and total sit in their own block at the bottom right, as in "Layer 4 of 6", without a Y coordinate.
 - There is no compass, view caption or build size. The library shows the build size.
 - The build name is editable in the top bar, with a pencil icon as the cue.
 
@@ -68,3 +68,9 @@ Leave named substructures out of this release. The product owner did not like ho
 The Raw resources tab lists each resource with an icon, a name and a total. The app calculates with the most commonly used recipe, even when another costs less, and does not show or offer recipes, steps, leftovers or fuel labels. The product owner wants the app to give the answer without explaining it. This supersedes the configurable recipes and inspectable assumptions in D07.
 
 As a working rule, prefer the crafting table over the stonecutter and use the furnace where an item needs smelting. The rule keeps the choice predictable, since the game data does not record which recipe is most used.
+
+## D16. Open, extract and revisit a build
+
+The [approved flow](../specifications/user-interface.md#library-and-extractor-layout) starts with one action, Open a world. Cancel returns to the previous screen. The player chooses a footprint and heights on the map, then reviews the selection in 3D. Hatching marks uncertainty. Terrain reveals excluded blocks without adding them. Saving a nonempty selection opens the viewer.
+
+Keep the viewer focused on building. Put occupied dimensions in the library in X × Z × Y order. Opening a card goes to the viewer. Edit returns to the extractor with the saved crop, even without the source. Delete needs confirmation. Use leading icons on Open a world, the extractor tools, Terrain and the viewer's view and tool buttons.

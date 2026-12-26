@@ -17,7 +17,22 @@ Build synthetic fixtures during development. Keep expected outcomes independent 
 | Supplies | Door, double slab and nine stone brick stairs | [Item and raw resource totals](specifications/materials.md) match hand calculations |
 | Persistence | Save a crop, remove source access, restore a block, rename the build, interrupt a later save | Original states, the new name and last good revision survive |
 
+## Approved workflows
+
+Test each interaction as its milestone lands. In [M08](milestones/08-performance.md), repeat all four [walkthroughs](specifications/user-interface.md#walkthroughs) offline. Use the approved frames for layout and exercise the inputs and transitions that Figma simulated or omitted.
+
+| Walkthrough | First checks | What to verify in the app |
+| --- | --- | --- |
+| Find and isolate | M01, M02, M05, M06 | Cancel an import and retry. Type X and Z, draw different footprints and edit both heights. Go back and revise the crop. Remove cliff blocks, reveal Terrain, restore the foundation and undo several edits. Empty selection disables Save. Saving opens the viewer. |
+| Revisit a guide | M05 | Restart without the world. Check the card's occupied X × Z × Y size. Open by name or thumbnail. Type a rename, cancel it, then save a new name. Edit from the card and test both outcomes of Delete. |
+| Place an awkward block | M03, M04 | Orbit the layer 4 stair. Switch views, drag and click the slider, step below the stair and return. Check the outline and name disappear and return. Measure a known span. |
+| Plan supplies | M04, M07 | Open Materials, switch tabs and compare [Harbor Gate](specifications/materials.md#harbor-gate) at both scopes. Change the layer, camera and dimming independently. Only the requested scope and membership determine totals. |
+
+Exercise every [recovery case](specifications/user-interface.md#recovery-in-the-running-app) and a damaged library card. Check that the player can continue or return to the library without losing a valid save. Record observed behavior and any gaps in the owning milestone.
+
 ## Desktop probe checks
+
+These checks reproduce the [M00 watchtower experiment](milestones/00-foundation.md#evidence). Its grid, coordinates, fixed camera and database status belong to the probe. For the production viewer use the [approved workflows](#approved-workflows) above.
 
 Follow the [setup instructions](../README.md). Use a new directory for the first run, then reuse it after stopping the server. Keep an existing library out of this check.
 

@@ -1,11 +1,11 @@
 # Minecraft Blueprints
 
-Start here when picking up work. This repository plans a desktop web app for turning a local Minecraft Java world into a guide for building by hand. The [roadmap](roadmap.md) tells you what is ready. The [product brief](product.md) defines what success looks like.
+Start here when picking up work on the local desktop app for turning a Minecraft Java world into a guide for building by hand. The [roadmap](roadmap.md) tells you what is ready. The [product brief](product.md) defines what success looks like.
 
 ## Pick up a task
 
 1. Read the [roadmap](roadmap.md), then open the linked milestone and its dependencies. Check the working tree and recent commits for changes since the last handoff.
-2. Read the relevant [decisions](decisions/README.md), [architecture](architecture.md) and specifications below. Check the milestone evidence before relying on an earlier result.
+2. Read the relevant [decisions](decisions/README.md), [architecture](architecture.md) and specifications below. For a user-facing task, follow the [approved layouts and controls](specifications/user-interface.md) and check which interactions still need testing in the app. The M00 probes and Figma demos cover only the cases in their [evidence](milestones/00-foundation.md#evidence).
 3. Take the first unfinished task whose prerequisites are met. Use its ID in your handoff. If another task is in progress, continue it or choose independent work.
 4. Work within the current request. The plan describes future development. A planning request alone does not authorize implementing milestones.
 
@@ -21,7 +21,7 @@ Start here when picking up work. This repository plans a desktop web app for tur
 | Saved volume, selection and coordinates | [Blueprint format](specifications/blueprint-format.md) |
 | GPU views, cuts, picking and performance | [Rendering](specifications/rendering.md) |
 | Item counts, recipes and gathering | [Materials](specifications/materials.md) |
-| Product interactions and future design work | [User interface](specifications/user-interface.md) |
+| Approved flows, Figma frames and prototype limitations | [User interface](specifications/user-interface.md) |
 | Test cases, real-world checks and evidence | [Verification](verification.md) |
 
 ## Maintain progress

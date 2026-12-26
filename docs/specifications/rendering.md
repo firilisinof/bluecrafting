@@ -6,7 +6,7 @@ Leptos owns the desktop controls. Rust compiled to WebAssembly drives [wgpu](htt
 
 ## Shared behavior
 
-Keep one active [selection](extraction.md), horizontal layer and inspected block across both views. Preserve these when switching views. Offer measurements in blocks. Camera movement must never rotate the planned build.
+Use one [viewer canvas](user-interface.md#viewer-layout) for both views. Preserve the active [selection](extraction.md), horizontal layer and inspected block when switching views. Offer measurements in blocks. Camera movement must never rotate the planned build.
 
 | View | What the player sees |
 |---|---|
@@ -21,7 +21,7 @@ Picking must resolve the visible shape under the pointer, including non-cubic ge
 
 Resolve models from locally imported Java 1.21 block states, geometry and textures. For example, [stone brick stairs](https://raw.githubusercontent.com/misode/mcmeta/1.21-assets/assets/minecraft/blockstates/stone_brick_stairs.json) use facing, half and shape together. Preserve connections, transparent surfaces, fluid levels and waterlogging. Render the supported decorations and block details listed in [world import](world-import.md). Show stored redstone states without simulating updates.
 
-Flag missing models visibly and retain their identifiers and coordinates. A rendering failure must never remove a block from [material counts](materials.md).
+Draw a crossed white block for a missing model. Keep it pickable by name and retain its identifier and coordinates internally. A rendering failure must never remove a block from [material counts](materials.md).
 
 ## Proposed rendering strategy
 

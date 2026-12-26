@@ -1,12 +1,12 @@
-# Interface brief for development
+# Approved interface and implementation handoff
 
 [Product](../product.md) · [M00 prototypes](../milestones/00-foundation.md) · [Decision record](../decisions/README.md)
 
 The desktop app has three workspaces. The product owner approved the M00 Figma prototype described below on 2026-12-27. Its layouts and controls are the starting point for development. The visual language, theme, shortcuts and transitions remain open.
 
-## Workflows to prototype with the Figma MCP
+## Workspaces
 
-| Workspace | What the player should be able to do | States to demonstrate |
+| Workspace | What the player should be able to do | States to verify in the app |
 | --- | --- | --- |
 | Library | Start an import, find a saved structure, inspect its thumbnail and dimensions, reopen or manage it | First launch, populated library, source no longer attached, unreadable file |
 | Extractor | Find a build on the map, bound it in three dimensions, compare terrain suggestions with the original, refine and save | Importing, canceled job, ambiguous terrain, manual override, recovery, empty selection |
@@ -31,43 +31,46 @@ The desktop app has three workspaces. The product owner approved the M00 Figma p
 
 The [viewer prototype](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=5-2694) uses one large canvas, as recorded in [D11](../decisions/README.md#d11-use-one-large-canvas-for-the-viewer). The grays and the Inter font are placeholders.
 
-- The build fills the window. A bar at the top switches between the complete model and layers. A bar at the bottom changes the layer with a slider and Previous and Next buttons. The current layer number has its own block at the bottom right.
+- The build fills the window. A bar at the top switches between Complete model and Layers and offers Inspect and Measure. A bar at the bottom changes the layer with a slider and Previous and Next buttons. A separate block at the bottom right reads "Layer 4 of 6" for the example below. Keep coordinates, compass, view caption and dimensions out of the viewer.
 - The inspected block is outlined and labeled beside it with its name. The label disappears when the block is above the current layer.
-- Materials start closed and open from the left. They cover the current layer or the whole build. Each row has a 3D block icon, a name and a total.
+- The Materials panel starts closed and opens from the left. The scope buttons are This layer and Whole build. Each row of the Blocks tab has a 3D block icon, a name and one total. Omit stacks and summary counts.
 - A Raw resources tab in the same panel lists what to gather, in the same row style. It has no crafting steps, recipe choices or extra labels, as recorded in [D15](../decisions/README.md#d15-show-raw-totals-from-default-recipes).
 - The build name in the top bar has a pencil icon. Hovering highlights the name. Clicking it opens a text field with Save and Cancel.
 
-The sample structure, Harbor Gate, has two towers of 80 blocks sharing a 12-block wall, for 148 blocks in total. It uses 92 stone bricks, 22 cobblestone, 9 stone brick stairs, 9 glass, 8 oak planks and 8 stone brick slabs. The inspected block is an upside-down stair on layer 4.
+The sample structure, Harbor Gate, has two towers of 80 blocks sharing a 12-block wall, for 148 blocks in total. Use the [six layers and expected totals](materials.md#harbor-gate) as one build. The inspected block is an upside-down stair on layer 4.
 
 The layer controls, view switch, material scope, Materials panel, raw resources and name editing states respond to clicks. Clicking along the slider jumps to a layer, but dragging it does not work in the prototype. Figma cannot accept typed text, so the name itself does not change. Block picking, camera rotation and Measure do not respond.
 
 The first comment review removed selected parts, placement controls, the layer's Y coordinate, stack breakdowns and most block details. The second replaced the numbered layer buttons with the slider and removed the build size, compass and view caption. The third reduced raw resources to a plain list. See [D12, D13, D14 and D15](../decisions/README.md#d12-keep-the-original-position-and-orientation).
 
-The product owner reviews the prototype through comments pinned in the Figma file.
-
 ## Library and extractor layout
 
 The [first launch](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-590), [map](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-592), [extractor](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-593) and [library](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-594) screens follow the minimal approach of the viewer. The product owner reviewed them on 2026-12-26 and asked for button icons and build sizes.
 
-- First launch shows one button, Open a world. Opening a world shows a progress bar and Cancel, which returns to the previous screen.
-- The map fills the window. A field accepts X and Z coordinates. Outlining a footprint reveals the bottom and top layers and Continue.
+- First launch shows one button, Open a world. [Importing](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-591) shows a progress bar and Cancel, which returns to the previous screen.
+- The map fills the window. A field accepts X and Z coordinates. Outlining a footprint reveals Bottom, Top and Continue. Continue opens the extractor. Back returns to the previous screen.
 - The extractor shows the suggested build. Uncertain blocks have a hatched outline. The bar at the top offers Wand, Brush and Box, then Add or Remove, then Undo and Redo. A Terrain button shows the excluded blocks dimmed without changing the selection.
-- Save opens the build in the viewer. It is disabled when nothing is selected.
-- The library shows a thumbnail and a name for each build, with its size below the name in smaller, muted text. The size is the occupied extent in blocks along X, Z and Y, such as 7 × 6 × 6. A damaged file has no size. A menu offers Edit, which reopens the extractor without the world, and Delete, which asks for confirmation. A damaged file keeps its card and says so.
+- The extractor and viewer share the editable build name. Save in the extractor opens the build in the viewer. It is disabled when [nothing is selected](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=45-1451).
+- The library shows a thumbnail and name for each build. Clicking either opens the viewer. The size appears beneath the name in smaller, muted text. It is the occupied extent in blocks along X, Z and Y, such as 7 × 6 × 6. A damaged file keeps its card with a warning and no size. The menu offers Edit, which reopens the extractor without the world, and Delete, which asks for confirmation.
+- The Library button on the viewer or map returns to the library. The populated library offers the same Open a world action as first launch.
 - Open a world, the extractor tools, Terrain and the viewer's view and tool buttons have an icon before the label. The placeholder icons follow the style of the [Lucide](https://lucide.dev) set.
 
-| Error | What the player sees |
-| --- | --- |
-| Damaged world | The failed chunk and a button to choose another world |
-| Minecraft 1.21 not found | A button to choose its file |
-| No WebGPU | A message that the browser cannot show 3D and a way back to the library |
-| Block without a model | A crossed white block that can still be inspected by name |
-| Item without a known recipe | A question mark instead of its total in Raw resources |
+In the prototype, any click on the map outlines the same footprint. The wand responds on the leftover cliff and the hatched foundation. Undo and Redo cover one step. Only the Harbor Gate card opens or has a working menu. Brush, Box, the coordinate field and the layer fields do not respond.
 
-Any click on the map outlines the same footprint. The wand responds on the leftover cliff and the hatched foundation. Undo and Redo cover one step. Only the Harbor Gate card opens or has a working menu. Brush, Box, the coordinate field and the layer fields do not respond.
+The [wand modes](extraction.md#selection-tools), block limit, polygon footprints, material filters and cross sections are specified but not drawn. Library search and rename are planned in M05.2 and M05.5. Their controls in the library remain open.
 
-The [wand modes](extraction.md#selection-tools), block limit, polygon footprints, material filters and cross sections are specified but not drawn.
+## Recovery in the running app
+
+M00 reviewed these frames as images. Exercise each failure and recovery in the owning task.
+
+| Figma reference | What the player sees | Task |
+| --- | --- | --- |
+| [Damaged world](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=45-1429) | The failed chunk and a button to choose another world | [M01.4](../milestones/01-world-import.md#tasks) |
+| [Minecraft 1.21 not found](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=45-1437) | A button to choose the local client JAR | [M03.1](../milestones/03-rendering.md#tasks) |
+| [No WebGPU](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=45-1444) | A message that the browser cannot show 3D and a way back to the library, including its empty state | [M01.3](../milestones/01-world-import.md#tasks), [M05.2](../milestones/05-library.md#tasks) |
+| [Block without a model](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=45-2230) | A crossed white block that can still be inspected by name | [M03.2](../milestones/03-rendering.md#tasks), [M04.1](../milestones/04-materials.md#tasks) |
+| [Item without a known recipe](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=45-2230) | A question mark instead of its total in Raw resources | [M07.4](../milestones/07-crafting.md#tasks) |
 
 ## Design handoff
 
-During M00, create prototypes through the Figma MCP and link the file and relevant frames here. Walk through the four tasks above, record any unresolved interactions and explain what changed. Update related specifications when a design changes behavior. Link the review evidence from the milestone. Preserve decisions in text so future agents can work without opening Figma for every question.
+Use the reviewed frames for layout and the linked specifications for behavior beyond the demo. Test with real inputs as each control lands. Repeat the [four walkthroughs](#walkthroughs) together in [M08](../milestones/08-performance.md). Record results in the owning milestone. Keep accepted design changes in the [decision record](../decisions/README.md) and update affected tasks and checks together.
