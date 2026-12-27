@@ -1638,12 +1638,14 @@ dependencies = [
 name = "minecraft"
 version = "0.1.0"
 dependencies = [
+ "adler2",
  "anyhow",
  "blueprint",
  "cap-std",
  "fastanvil",
  "fastnbt",
  "flate2",
+ "lz4-java-wrc",
  "serde",
  "serde_json",
  "tempfile",

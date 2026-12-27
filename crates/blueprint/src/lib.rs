@@ -45,3 +45,23 @@ pub enum Opening {
     Failed(String),
     Cancelled,
 }
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Decoration {
+    pub id: String,
+    pub kind: String,
+    pub position: [f64; 3],
+    pub anchor: [i32; 3],
+    pub rotation: [f32; 2],
+    // visual properties only, encoded as inert JSON
+    pub details: BTreeMap<String, String>,
+}
+
+impl Decoration {
+    pub fn attached(&self) -> bool {
+        matches!(
+            self.kind.as_str(),
+            "minecraft:sign" | "minecraft:hanging_sign" | "minecraft:banner"
+        )
+    }
+}

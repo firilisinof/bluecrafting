@@ -161,6 +161,7 @@ pub enum RegionKind {
 }
 
 pub struct Source {
+    pub(crate) cache: crate::region::Cache,
     input: Input,
     files: BTreeSet<PathBuf>,
     worlds: Vec<WorldInfo>,
@@ -253,6 +254,7 @@ impl Source {
         ensure!(!worlds.is_empty(), "{}", failures.join(" · "));
         progress(100)?;
         Ok(Self {
+            cache: Default::default(),
             input,
             files: index.files,
             worlds,
@@ -312,5 +314,34 @@ impl Source {
             .read(&path, max)
             .with_context(|| format!("Cannot read {relative}"))
             .map(Some)
+    }
+}
+
+impl Source {
+    pub fn terrain_regions(&self, world: usize) -> Result<Vec<[i32; 2]>> {
+        let dir = Path::new(&self.worlds.get(world).context("unknown world")?.root).join("region");
+        let mut regions = vec![];
+        for path in self
+            .files
+            .iter()
+            .filter(|p| p.parent() == Some(dir.as_path()))
+        {
+            let Some(name) = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .and_then(|s| s.strip_prefix("r."))
+                .and_then(|s| s.strip_suffix(".mca"))
+            else {
+                continue;
+            };
+            let (x, z) = name.split_once('.').context("invalid region coordinates")?;
+            let [x, z] = [x.parse::<i32>()?, z.parse::<i32>()?];
+            ensure!(
+                x.unsigned_abs() <= 60000 && z.unsigned_abs() <= 60000,
+                "region outside world bounds"
+            );
+            regions.push([x, z]);
+        }
+        Ok(regions)
     }
 }
