@@ -115,6 +115,7 @@ pub fn router() -> Router {
         .route("/api/worlds", post(start))
         .route("/api/worlds/{id}", get(status).delete(cancel))
         .route("/api/worlds/{id}/{index}/tiles/{tx}/{tz}", get(tile))
+        .route("/api/worlds/{id}/{index}/refresh", post(refresh))
         .with_state(jobs)
 }
 
@@ -205,4 +206,21 @@ async fn tile(
         Ok(bytes) => bytes.into_response(),
         Err(reason) => (StatusCode::UNPROCESSABLE_ENTITY, format!("{reason:#}")).into_response(),
     })
+}
+
+async fn refresh(
+    State(jobs): State<Jobs>,
+    Path((id, index)): Path<(String, usize)>,
+) -> Result<StatusCode, StatusCode> {
+    let source = lookup(&jobs, &id)?
+        .source
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or(StatusCode::CONFLICT)?;
+    spawn_blocking(move || source.invalidate_regions(index))
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(StatusCode::NO_CONTENT)
 }

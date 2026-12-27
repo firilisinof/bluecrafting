@@ -66,3 +66,9 @@ The same world opens from a folder and a nested ZIP with matching metadata and b
 
 - Repeatedly opened the private ZIP, jumped to both world limits and (635, 1225) and returned to the library. On Chrome 159 after 18 opens, server RSS rose to 419 MiB. A separate 24-cycle API check showed 546 MiB of empty large allocations in vmmap with only 290 KiB live in the default heap.
 - Read each capped file or ZIP member into one buffer of its advertised size and share that buffer with fastanvil. The same browser sequence ended at 46 MiB RSS, with Y 290 at the main academy roof on each completed visit. The API sequence ended at 32 MiB RSS. All source hashes and reader tests passed.
+
+### M01.4 follow-up · 2026-12-27 · first review
+
+- Opus 5.6 requested changes on 8bdb0f2..7d72aff. The original cancel path discarded a previous map, and Retry could reuse a damaged region. The importer now keeps active and pending handles separate, preserves the underlying page and evicts cached region data on a user retry.
+- `node tests/browser/import.cjs` canceled Choose another on a damaged map and on a version error. The map retained the same handle, returned HTTP 200 on that handle, and kept X 12, Z 9. The version error reappeared on the other cancel. The test repaired a cached invalid length inside a correctly framed region, clicked Retry and observed Y 15 on the replacement stone layer, then navigated to fresh tiles.
+- A damaged chunk marks its whole 64 × 64 map tile unreadable. The rest of the map remains usable. Reopen a ZIP if the archive itself has been replaced.

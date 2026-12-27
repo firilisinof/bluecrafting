@@ -170,6 +170,26 @@ impl Map {
         }
     }
 
+    fn retry(self) {
+        let path = self.path.with_value(|path| format!("{path}/refresh"));
+        spawn_local(async move {
+            match send(Request::post(&path)).await {
+                Ok(_) => {
+                    if self
+                        .tiles
+                        .try_update_value(|tiles| tiles.failed.clear())
+                        .is_some()
+                    {
+                        self.refresh();
+                    }
+                }
+                Err(message) => {
+                    self.warning.try_set(Some(message));
+                }
+            }
+        });
+    }
+
     fn zoom(self, point: [f64; 2], factor: f64) {
         self.view.update(|v| v.zoom(point, factor));
         self.refresh();
@@ -222,11 +242,18 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
             .world(cursor.get().unwrap_or(camera.midpoint()))
             .map(|n| n.floor() as i32);
         map.remaining.track();
-        let suffix = match map.tiles.with_value(|t| t.height(pos)) {
-            Some(UNGENERATED) => " · Ungenerated".into(),
-            Some(EMPTY) => " · Empty".into(),
-            Some(y) => format!(" · Y {y}"),
-            None => String::new(),
+        let suffix = if map
+            .tiles
+            .with_value(|t| t.failed.contains_key(&pos.map(|n| n.div_euclid(TILE))))
+        {
+            " · Unreadable".to_owned()
+        } else {
+            match map.tiles.with_value(|t| t.height(pos)) {
+                Some(UNGENERATED) => " · Ungenerated".into(),
+                Some(EMPTY) => " · Empty".into(),
+                Some(y) => format!(" · Y {y}"),
+                None => String::new(),
+            }
         };
         format!("X {} · Z {}{suffix}", pos[0], pos[1])
     };
@@ -317,7 +344,7 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
             </form>
             <div class="map-warning row" role="alert" hidden=move ||warning.get().is_none()>
                 <span>{move ||warning.get()}</span>
-                <button on:click=move |_|{map.tiles.update_value(|t|t.failed.clear());map.refresh();}>"Retry"</button>
+                <button on:click=move |_|map.retry()>"Retry"</button>
                 <button class="primary" on:click=move |_|ui.open()>"Choose another"</button>
             </div>
             <div class="map-nav row">

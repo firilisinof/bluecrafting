@@ -50,17 +50,24 @@ struct World {
 #[derive(Clone)]
 enum Page {
     Library,
+    Map(World),
+    NoGpu(String),
+}
+
+#[derive(Clone)]
+enum Import {
     Opening,
     Choose(Vec<WorldInfo>, Vec<String>),
-    Map(World),
     Error(String),
-    NoGpu(String),
 }
 
 #[derive(Clone, Copy)]
 struct Ui {
     page: RwSignal<Page>,
     job: RwSignal<Option<String>>,
+    pending: RwSignal<Option<String>>,
+    dialog: RwSignal<Option<Import>>,
+    prior_error: RwSignal<Option<String>>,
     epoch: RwSignal<u32>,
     progress: RwSignal<u8>,
 }
@@ -72,8 +79,26 @@ fn release(id: String) {
 }
 
 impl Ui {
-    fn close(self) {
+    fn discard_pending(self) {
         self.epoch.update(|n| *n += 1);
+        self.pending.update(|slot| {
+            if let Some(id) = slot.take() {
+                release(id);
+            }
+        });
+    }
+
+    fn cancel_import(self) {
+        self.discard_pending();
+        self.dialog
+            .set(self.prior_error.get_untracked().map(Import::Error));
+        self.prior_error.set(None);
+    }
+
+    fn close(self) {
+        self.discard_pending();
+        self.prior_error.set(None);
+        self.dialog.set(None);
         self.job.update(|slot| {
             if let Some(id) = slot.take() {
                 release(id);
@@ -86,21 +111,39 @@ impl Ui {
         self.page.set(Page::Library);
     }
 
-    fn fail(self, reason: String) {
-        self.close();
-        self.page.set(Page::Error(reason));
-    }
-
     fn open(self) {
-        self.close();
+        self.discard_pending();
+        if let Some(Import::Error(reason)) = self.dialog.get_untracked() {
+            self.prior_error.set(Some(reason));
+        }
         let epoch = self.epoch.get_untracked();
         self.progress.set(0);
-        self.page.set(Page::Opening);
+        self.dialog.set(Some(Import::Opening));
         spawn_local(async move {
             if let Err(message) = self.poll(epoch).await
                 && self.epoch.get_untracked() == epoch
             {
-                self.fail(message);
+                self.discard_pending();
+                self.prior_error.set(None);
+                self.dialog.set(Some(Import::Error(message)));
+            }
+        });
+    }
+
+    fn activate(self, world: World) {
+        let Some(id) = self.pending.try_update(Option::take).flatten() else {
+            return;
+        };
+        self.close();
+        self.job.set(Some(id.clone()));
+        self.page.set(Page::Map(world));
+        spawn_local(async move {
+            loop {
+                TimeoutFuture::new(300_000).await;
+                if self.job.try_get_untracked().flatten().as_ref() != Some(&id) {
+                    break;
+                }
+                let _ = Request::get(&format!("/api/worlds/{id}")).send().await;
             }
         });
     }
@@ -115,7 +158,7 @@ impl Ui {
             release(id);
             return Ok(());
         }
-        self.job.set(Some(id.clone()));
+        self.pending.set(Some(id.clone()));
         loop {
             let status = get::<Opening>(&format!("/api/worlds/{id}")).await?;
             if self.epoch.get_untracked() != epoch {
@@ -125,29 +168,19 @@ impl Ui {
                 Opening::Picking => {}
                 Opening::Indexing(n) => self.progress.set(n),
                 Opening::Cancelled => {
-                    self.home();
+                    self.cancel_import();
                     return Ok(());
                 }
                 Opening::Failed(reason) => return Err(reason),
                 Opening::Worlds(mut worlds, warnings) => {
                     self.progress.set(100);
-                    let url = format!("/api/worlds/{id}");
-                    spawn_local(async move {
-                        loop {
-                            TimeoutFuture::new(300_000).await;
-                            if self.epoch.try_get_untracked() != Some(epoch) {
-                                break;
-                            }
-                            let _ = Request::get(&url).send().await;
-                        }
-                    });
                     if worlds.len() == 1 && warnings.is_empty() {
-                        self.page.set(Page::Map(World {
+                        self.activate(World {
                             info: worlds.remove(0),
                             index: 0,
-                        }));
+                        });
                     } else {
-                        self.page.set(Page::Choose(worlds, warnings));
+                        self.dialog.set(Some(Import::Choose(worlds, warnings)));
                     }
                     return Ok(());
                 }
@@ -172,32 +205,17 @@ fn App() -> impl IntoView {
     let ui = Ui {
         page: RwSignal::new(Page::Library),
         job: RwSignal::new(None),
+        pending: RwSignal::new(None),
+        dialog: RwSignal::new(None),
+        prior_error: RwSignal::new(None),
         epoch: RwSignal::new(0),
         progress: RwSignal::new(0),
     };
     view! {
         <style>{include_str!("app.css")}</style>
-        <main data-world=move ||ui.job.get()>{move ||match ui.page.get() {
+        <main data-world=move ||ui.job.get() data-pending=move ||ui.pending.get()>
+        <div class="workspace" inert=move ||ui.dialog.with(Option::is_some)>{move ||match ui.page.get() {
             Page::Library => view!{<section class="center"><OpenWorld ui/></section>}.into_any(),
-            Page::Opening => view!{
-                <section class="center">
-                    <h1>"Opening world"</h1>
-                    <progress max="100" value=move ||ui.progress.get().max(2) aria-label="Opening world"></progress>
-                    <button on:click=move |_|ui.home()>"Cancel"</button>
-                </section>
-            }.into_any(),
-            Page::Choose(worlds,warnings) => view!{
-                <section class="center">
-                    <h1>"Choose a world"</h1>
-                    <div class="choices">{worlds.into_iter().enumerate().map(|(index,info)|{
-                        let detail=format!("{} · Java 1.21 · Spawn {}, {}",info.root,info.spawn[0],info.spawn[2]);
-                        let name=info.name.clone();
-                        view!{<button on:click=move |_| ui.page.set(Page::Map(World{index,info:info.clone()}))>{name}<small>{detail}</small></button>}
-                    }).collect_view()}</div>
-                    {warnings.into_iter().map(|w|view!{<p>{w}</p>}).collect_view()}
-                    <button on:click=move |_|ui.home()>"Cancel"</button>
-                </section>
-            }.into_any(),
             Page::Map(world) => view!{<map::MapScreen ui world/>}.into_any(),
             Page::NoGpu(reason) => view!{
                 <section class="center" role="alert">
@@ -205,16 +223,39 @@ fn App() -> impl IntoView {
                     <button class="primary" on:click=move |_|ui.home()>"Back to library"</button>
                 </section>
             }.into_any(),
-            Page::Error(reason) => view!{
+        }}</div>
+        {move ||ui.dialog.get().map(|dialog|view! {
+            <div class="overlay" role="dialog" aria-modal="true">{match dialog {
+            Import::Opening => view!{
+                <section class="center">
+                    <h1>"Opening world"</h1>
+                    <progress max="100" value=move ||ui.progress.get().max(2) aria-label="Opening world"></progress>
+                    <button on:click=move |_|ui.cancel_import()>"Cancel"</button>
+                </section>
+            }.into_any(),
+            Import::Choose(worlds,warnings) => view!{
+                <section class="center">
+                    <h1>"Choose a world"</h1>
+                    <div class="choices">{worlds.into_iter().enumerate().map(|(index,info)|{
+                        let detail=format!("{} · Java 1.21 · Spawn {}, {}",info.root,info.spawn[0],info.spawn[2]);
+                        let name=info.name.clone();
+                        view!{<button on:click=move |_| ui.activate(World{index,info:info.clone()})>{name}<small>{detail}</small></button>}
+                    }).collect_view()}</div>
+                    {warnings.into_iter().map(|w|view!{<p>{w}</p>}).collect_view()}
+                    <button on:click=move |_|ui.cancel_import()>"Cancel"</button>
+                </section>
+            }.into_any(),
+            Import::Error(reason) => view!{
                 <section class="center" role="alert">
                     <h1>"Cannot open this world"</h1>
                     <p>{reason}</p>
                     <div class="row">
-                        <button on:click=move |_|ui.home()>"Back to library"</button>
+                        <button on:click=move |_|ui.cancel_import()>{move ||if ui.job.get().is_some() {"Back to map"}else{"Back to library"}}</button>
                         <button class="primary" on:click=move |_|ui.open()>"Choose another"</button>
                     </div>
                 </section>
             }.into_any(),
-        }}</main>
+            }}</div>
+        })}</main>
     }
 }

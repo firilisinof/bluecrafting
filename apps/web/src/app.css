@@ -114,3 +114,6 @@ progress::-webkit-progress-value { background: var(--ink); border-radius: 4px; t
     border-left:4px solid #aa4f34;
 }
 .map-warning span { max-width:52ch; overflow-wrap:anywhere; }
+.workspace { display:flex; flex:1; min-height:0; flex-direction:column; }
+.workspace[inert] { visibility:hidden; }
+.overlay { position:fixed; display:flex; inset:0; z-index:20; background:var(--canvas); }

@@ -14,9 +14,10 @@
       const {default: init} = await import("/pkg/blueprints_web.js");
       await init();
       window.addEventListener("pagehide", event => {
-        const id = document.querySelector("main")?.dataset.world;
-        if (id && !event.persisted) {
-          fetch("/api/worlds/" + encodeURIComponent(id), {method: "DELETE", keepalive: true});
+        if (event.persisted) return;
+        const data = document.querySelector("main")?.dataset;
+        for (const id of [data?.world, data?.pending]) {
+          if (id) fetch("/api/worlds/" + encodeURIComponent(id), {method: "DELETE", keepalive: true});
         }
       });
     } catch (error) {

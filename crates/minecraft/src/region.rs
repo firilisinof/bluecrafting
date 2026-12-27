@@ -40,6 +40,15 @@ struct Indexed {
 pub(crate) struct Cache(Mutex<VecDeque<Arc<Indexed>>>);
 
 impl Source {
+    pub fn invalidate_regions(&self, world: usize) -> Result<()> {
+        self.cache
+            .0
+            .lock()
+            .map_err(|_| anyhow::anyhow!("Region cache unavailable"))?
+            .retain(|region| region.key.world != world);
+        Ok(())
+    }
+
     fn region(&self, key: Key) -> Result<Option<Arc<Indexed>>> {
         let mut cache = self
             .cache
