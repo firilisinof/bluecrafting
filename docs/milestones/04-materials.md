@@ -79,3 +79,9 @@ One door spanning two layers requires one door item. One double slab requires tw
 - In Chrome 159 checked each of the 899 pictures at both 64 and 30 px. The test requires 150 painted pixels on the original and 24 at display size with at least 12 px on the longer axis. It checks the three thin cases separately. Glass Pane now covers 86 pixels at 30 px. Orange Stained Glass Pane covers 221 and Iron Bars 151. All three span 14 × 22. The smallest were Torch and Soul Torch at 2 × 16 with 32 pixels apiece. Kelp and Seagrass occupy 256 and 208, distinct from the 452 of the water source.
 - Reviewed the entire 30 px contact sheet, the mixed selection with thin shapes and the missing-model capture. Reran the item registry audit, the catalog, models and notices scripts, all 35 Rust tests and both lint targets.
 - Next, repeat the M04 review with Claude Opus 5.6 at high effort before starting M05.
+
+### M04.4 · 2026-12-27 · Long labels in the compact viewer
+
+- Found four long names partially behind the open Materials panel at 820 × 610. Infested Chiseled Stone Bricks overlapped by 27 px. The label now uses the space beside the panel, wraps and stays 12 px inside the window. Added this case to the synthetic location check.
+- Passed the full 18-script run at `d9d8a36`. Rechecked the four long names, the counts, notice, inspection and model cases in Chrome 159 plus Wasm lint after the wrap change. Reviewed the compact screenshot.
+- Next, repeat the M04 gate.

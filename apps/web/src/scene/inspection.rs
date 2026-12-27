@@ -128,17 +128,24 @@ impl Scene {
             return "visibility:hidden".into();
         }
         let offset = radius + 42.;
-        let left = x + offset + 215. > w && x > w * 0.5;
+        // reserve the open panel and wrap a long name in the remaining space
+        let margin = if self.materials.get() {
+            if w <= 980. { 314. } else { 348. }
+        } else {
+            12.
+        };
+        let left = x + offset + 220. > w && x > (w + margin - 12.) * 0.5;
         let (edge, transform) = if left {
             (x - offset, "-100%")
         } else {
             (x + offset, "0%")
         };
         let edge = if left {
-            edge.max(220.)
+            edge.max(margin + 88.)
         } else {
-            edge.min(w - 220.)
+            edge.min(w - 100.).max(margin)
         };
+        let width_limit = (if left { edge - margin } else { w - 12. - edge }).clamp(88., 208.);
         let top = y
             .max(98.)
             .min(h - if self.cut().is_some() { 105. } else { 30. });
@@ -148,7 +155,7 @@ impl Scene {
         let width = dx.hypot(dy);
         let angle = dy.atan2(dx);
         format!(
-            "left:{edge}px;top:{top}px;transform:translate({transform},-50%);--leader:{leader};--length:{width}px;--angle:{angle}rad"
+            "left:{edge}px;top:{top}px;max-width:{width_limit}px;transform:translate({transform},-50%);--leader:{leader};--length:{width}px;--angle:{angle}rad"
         )
     }
 }
