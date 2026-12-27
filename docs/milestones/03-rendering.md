@@ -14,7 +14,7 @@ Inspect an unsaved crop as a complete model or a horizontal 3D cutaway on one la
 
 - [x] **M03.1** Offer a local file chooser if matching Minecraft 1.21 assets are missing. Read the client JAR as data, adapt Deepslate's model resolution in Rust and cache resources outside Git.
 - [x] **M03.2** Resolve geometry, textures and picking by block state. Cover directional blocks, partial shapes, transparency, fluids and supported decorations. Keep true shapes in the simplified color view. Use a pickable crossed white block for a missing model.
-- [ ] **M03.3** Put Complete model and Layers at the top with icons before labels. Put Previous, a clickable and draggable slider and Next at the bottom. Show the current layer and total at bottom right, as in "Layer 4 of 6". Expose cut surfaces and let lower layers remain visible, dimmed or hidden.
+- [x] **M03.3** Put Complete model and Layers at the top with icons before labels. Put Previous, a clickable and draggable slider and Next at the bottom. Show the current layer and total at bottom right, as in "Layer 4 of 6". Expose cut surfaces and let lower layers remain visible, dimmed or hidden.
 
 M03.4, the 2D grid, was withdrawn by [D10](../decisions/README.md#d10-inspect-layers-in-3d-only). Follow [D11, D12 and D14](../decisions/README.md#d11-use-one-large-canvas-for-the-viewer). Omit coordinates, compass, direction marks, view caption and build size. [M04.1](04-materials.md#tasks) adds the inspection label and Measure.
 
@@ -62,3 +62,34 @@ Hiding higher layers exposes selectable surfaces without holes. Orbiting reveals
 
 - Confirmed the darkest part of the old paper shared a color with the panels. Applied the revised handoff from note 18, including the initial background and renderer ink. Sampled every background pixel in Chrome 159. Worst-case contrast against the paper was 6.5 to 1 for normal text, 4.7 for muted text, 3.4 for field borders and 5.4 for focus. Kept errors on deep blue panels.
 - Recaptured the 7 first launch, opening, map, invalid bounds, setup, preview and GPU recovery screens using synthetic data.
+
+### M03.3 · 2026-12-27 · One canvas and horizontal cuts
+
+- Checked the real viewer on one canvas against the Figma layout and D17. Preview and Back preserve the camera, crop, inspection and layer. The extractor keeps the crop boundary. The viewer omits coordinates, dimensions and gesture hints. View options exposes lower layer visibility and the optional simple colors setting. The working grid occupies the base of the active layer and extends 2 cells beyond each side. Its depth-tested draw pass does not bind the pick attachment.
+- Ran `layers.cjs` with Chrome 159. Clicked cut surfaces on both sides of X 64 and Y 32. Checked a sealed room, passage through an empty level, the underside with lower layers hidden, water, fence, armor stand and upside-down corner stair. A clipped stair label returned with the same selection when switching modes and stepping back. The single-layer and 384-layer limits, native drag, clicks, keyboard, rapid reversals and late-frame check passed. The Rust mesh test checks 1,206 caps per layer at 6 heights in all 3 lower layer modes.
+- Addressed a WGSL vector type error and a Next button markup error caught in the running browser. Captured 11 synthetic screens for [visual review](../specifications/user-interface.md#visual-review) including fit at 820 × 610. Confirmed contrast, focus, recovery and no background grid. Passed workspace tests, formatting, native and Wasm lint, all 12 browser regressions and 87 source hashes.
+
+#### M03 performance baseline
+
+Ran `node tests/browser/performance.cjs` using [the repeatable protocol](../verification.md#performance-protocol) on macOS 27.3, Apple M1 Max, 32 GiB, Apple Metal 3, Chrome 159.0.8154.113 headless at 1280 × 840 and scale 1. Used the normal development build with the renderer at optimization level 3. Each case had a fresh database and game cache. The operating system could still cache disk reads. The script counts non-air cells independently of the visible meshes.
+
+| Scene | Occupied blocks | Exposed surfaces | JAR / first map / Continue to preview (ms) | Orbit median / p95 / max (ms) | Mean FPS | Peak sampled RSS server / renderers / GPU (MiB) |
+| --- | ---: | ---: | --- | --- | ---: | --- |
+| Academy ZIP, (577, 70, 1094) to (761, 319, 1299) | 1,711,461 | 960,744 | 542 / 901 / 1,317 | 16.7 / 17.7 / 24.5 | 60.01 | 91 / 433 / 115 |
+| Solid 160 × 160 × 128 | 3,276,800 | 133,120 | 564 / 209 / 333 | 16.7 / 18.4 / 18.9 | 60.02 | 36 / 394 / 111 |
+
+The 175-frame orbit moves 4 pixels per frame through a full turn while varying pitch by 34 pixels. Counts reflect verified GPU submissions at animation frame callbacks. Memory samples every 250 ms include runtime overhead and may miss transient peaks.
+
+For loaded layers, timed slider input through GPU completion and the first subsequent animation frame. The latter is a conservative presentation estimate, without a display sensor. Verified the submitted layer and counter for each input. A separate seam and visibility test checks geometry. Only the active plane is rebuilt. Lower layers reuse GPU ranges.
+
+| Scene | Input | Samples | GPU median / p95 (ms) | Next frame median / p95 / max (ms) |
+| --- | --- | ---: | --- | --- |
+| Academy | Steps | 60 | 22.2 / 26.1 | 33.3 / 33.5 / 33.6 |
+| Academy | Jumps | 40 | 22.5 / 25.7 | 33.3 / 33.9 / 35.9 |
+| Academy | Reversals | 40 | 22.9 / 27.8 | 33.3 / 33.6 / 33.7 |
+| Solid | Steps | 60 | 21.7 / 24.8 | 33.3 / 35.0 / 35.5 |
+| Solid | Jumps | 40 | 21.4 / 25.3 | 33.3 / 34.8 / 35.1 |
+| Solid | Reversals | 40 | 21.0 / 24.3 | 33.1 / 34.9 / 35.7 |
+
+- Both averages met the navigation target, with occasional frames above 16.7 ms. None of the 280 layer changes reached 100 ms. M08 repeats this check with the finished app.
+- Next, review M03 with Claude Opus 5.6 at high effort before starting M04.

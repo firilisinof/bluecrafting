@@ -4,6 +4,25 @@ pub type Instance = [u32; 2];
 pub const MAX_FACES: usize = 16_000_000;
 pub const CHUNK: [u32; 3] = [64, 32, 64];
 
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum Lower {
+    Visible,
+    Dimmed,
+    Hidden,
+}
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct Cut {
+    pub layer: u32,
+    pub lower: Lower,
+}
+
+impl Cut {
+    pub fn includes(self, y: u32) -> bool {
+        self.layer == y || (self.layer > y && self.lower != Lower::Hidden)
+    }
+}
+
 pub struct Grid {
     pub bounds: Bounds,
     pub cells: Vec<u16>,
@@ -50,9 +69,38 @@ impl Grid {
 
     // keep the starting instance at each elevation for constant-time layer ranges
     pub fn build(&self, start: [u32; 3]) -> Result<Batch, &'static str> {
+        self.region(start, None)
+    }
+
+    // only the active plane needs new neighbor tests, all other ranges stay on the GPU
+    pub fn slice(&self, cut: Cut) -> Result<Vec<Batch>, &'static str> {
+        let [w, h, d] = self.bounds.size();
+        if cut.layer >= h {
+            return Err("Layer outside the crop.");
+        }
+        let mut result = Vec::new();
+        let mut faces = 0;
+        for z in (0..d).step_by(CHUNK[2] as usize) {
+            for x in (0..w).step_by(CHUNK[0] as usize) {
+                let b = self.region([x, cut.layer, z], Some(cut))?;
+                faces += b.faces.len() + b.translucent.len();
+                if faces > MAX_FACES {
+                    return Err("This layer has too much detail to draw.");
+                }
+                result.push(b)
+            }
+        }
+        Ok(result)
+    }
+
+    fn region(&self, start: [u32; 3], cut: Option<Cut>) -> Result<Batch, &'static str> {
         let sizes = self.bounds.size();
         let [w, h, d] = sizes;
-        let end = std::array::from_fn(|i| (start[i] + CHUNK[i]).min(sizes[i]));
+        let mut end = std::array::from_fn(|i| (start[i] + CHUNK[i]).min(sizes[i]));
+        if cut.is_some() {
+            end[1] = start[1] + 1;
+        }
+        let floor = cut.is_some_and(|c| c.lower == Lower::Hidden);
         let mut batch = Batch {
             start,
             end,
@@ -76,8 +124,12 @@ impl Grid {
                     let adjacent = [
                         if x > 0 { state(key - 1) } else { outside },
                         if x + 1 < w { state(key + 1) } else { outside },
-                        if y > 0 { state(key - area) } else { outside },
-                        if y + 1 < h {
+                        if y > 0 && !floor {
+                            state(key - area)
+                        } else {
+                            outside
+                        },
+                        if y + 1 < h && cut.is_none() {
                             state(key + area)
                         } else {
                             outside
@@ -132,7 +184,8 @@ impl Grid {
                     } else {
                         &mut batch.faces
                     };
-                    buffer.push([extra.key, i]);
+                    // preserve anchor height for free decorations whose geometry spans layers
+                    buffer.push([extra.key, i | (y << 20)]);
                 }
             }
             batch.layers.push(batch.faces.len() as u32);
@@ -188,5 +241,22 @@ mod tests {
             .map(|pos| grid.build(pos).unwrap().faces.len())
             .sum();
         assert_eq!(faces, 2 * (67 * 41 + 67 * 18 + 41 * 18));
+        for layer in [0, 1, 31, 32, 39, 40] {
+            for lower in [Lower::Dimmed, Lower::Hidden, Lower::Visible] {
+                let cut = Cut { layer, lower };
+                let top = grid.slice(cut).unwrap();
+                let mut caps = vec![0; 67 * 18];
+                for [key, i] in top.into_iter().flat_map(|b| b.faces) {
+                    assert_eq!(key / (67 * 18), layer);
+                    if i == 3 {
+                        caps[key as usize % (67 * 18)] += 1;
+                    }
+                    if i == 2 {
+                        assert!(layer == 0 || lower == Lower::Hidden);
+                    }
+                }
+                assert!(caps.iter().all(|n| *n == 1));
+            }
+        }
     }
 }

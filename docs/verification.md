@@ -46,6 +46,7 @@ node tests/browser/edges.cjs
 node tests/browser/game.cjs
 node tests/browser/models.cjs
 node tests/browser/transparency.cjs
+node tests/browser/layers.cjs
 ```
 
 The map check covers missing WebGPU, adapter failure, device rejection and loss, signed input, panning, zoom, resize, spawn and returning to the library. The import check generates disposable saves for cancellation, late results, damaged chunks, invalid versions, broken archives and choosing among worlds. Test the actual native panel separately with the environment variable unset.
@@ -78,7 +79,7 @@ For failure tests, use a fresh, isolated browser page per case. Install the over
 
 ## Real-world benchmark
 
-Use a private copy of [Ryuunin's Raya Lucaria Academy](https://www.planetminecraft.com/project/raya-lucaria-academy-inspired-build/). The page lists `elden_ring_v1_1.zip` and describes a Java 1.21 build. The archive contents, block count, dimensions and import performance are unverified. Check them directly when the importer exists.
+Use a private copy of [Ryuunin's Raya Lucaria Academy](https://www.planetminecraft.com/project/raya-lucaria-academy-inspired-build/). The page lists `elden_ring_v1_1.zip` and describes a Java 1.21 build. The [world import evidence](milestones/01-world-import.md#evidence) records the verified version and scope.
 
 1. In M01, record source label, actual data version, spawn and academy coordinates, time to first map, memory and decoding warnings. Confirm that the source was unchanged.
 2. In M02 to M04, choose a repeatable crop around a recognizable building and a second crop covering the full complex. Record the bounds. Inspect a roof, a foundation and an interior. Audit a small layer by hand.
@@ -88,6 +89,8 @@ Use a private copy of [Ryuunin's Raya Lucaria Academy](https://www.planetminecra
 If the download is missing or incompatible, record that limitation against the relevant check. Continue with controlled cases. An alternative world cannot establish that the academy works.
 
 ## Performance protocol
+
+Run `node tests/browser/performance.cjs` with the same environment as the browser checks and the academy ZIP. It measures a complete turn in 175 four-pixel steps, varying the pitch sinusoidally by 34 pixels. It then steps 60 times from 35% of the height, jumps 40 times in strides of 71 and reverses between the extremes 40 times. The benchmark checks GPU submission, completion and the layer displayed by the next frame. Run `layers.cjs` first to check the picks on exposed faces.
 
 Use the same desktop, browser, viewport, camera path, layer sequence and crop for baseline and follow-up measurements. Record browser and GPU details, build configuration, selected volume, occupied block count, peak memory and cache state. Use a separate synthetic scene with millions of occupied blocks to avoid assuming the academy's size.
 

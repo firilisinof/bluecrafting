@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use web_sys::HtmlCanvasElement;
 use wgpu::{util::DeviceExt, *};
 
-use crate::{Batch, Camera, MAX_FACES, Models, gpu::Gpu};
+use crate::{Batch, Camera, Cut, Grid, Lower, MAX_FACES, Models, gpu::Gpu};
 use blueprint::ATLAS_WIDTH;
 
 #[derive(Clone, Copy)]
@@ -21,6 +21,9 @@ pub struct SceneGpu {
     frame: Buffer,
     lines: RenderPipeline,
     line_group: BindGroup,
+    paper: RenderPipeline,
+    paper_group: BindGroup,
+    cut: Option<Cut>,
     depth: Texture,
     ids: Texture,
     chunks: Vec<Chunk>,
@@ -34,8 +37,32 @@ struct Chunk {
     buffer: Buffer,
     start: [u32; 3],
     count: u32,
+    layers: Vec<u32>,
+    slice: bool,
     blend: Vec<crate::Instance>,
     order: Option<[bool; 3]>,
+}
+
+impl Chunk {
+    fn range(&self, cut: Option<Cut>) -> std::ops::Range<u32> {
+        if self.slice {
+            return 0..self.count;
+        }
+        let Some(cut) = cut else { return 0..self.count };
+        if cut.lower == Lower::Hidden || cut.layer <= self.start[1] {
+            return 0..0;
+        }
+        let end = self
+            .layers
+            .get((cut.layer - self.start[1]) as usize)
+            .copied()
+            .unwrap_or(self.count);
+        if self.order.is_some_and(|o| o[1]) {
+            self.count - end..self.count
+        } else {
+            0..end
+        }
+    }
 }
 
 fn attachment(gpu: &Gpu, format: TextureFormat) -> Texture {
@@ -56,7 +83,21 @@ fn attachment(gpu: &Gpu, format: TextureFormat) -> Texture {
     })
 }
 
-fn pipeline(gpu: &Gpu, shader: &ShaderModule, overlay: bool) -> RenderPipeline {
+#[derive(PartialEq)]
+enum Pass {
+    Surfaces,
+    Lines,
+    Grid,
+}
+
+fn pipeline(gpu: &Gpu, shader: &ShaderModule, pass: Pass) -> RenderPipeline {
+    let overlay = pass == Pass::Lines;
+    let surfaces = pass == Pass::Surfaces;
+    let (label, vertex, fragment) = match pass {
+        Pass::Surfaces => ("block surfaces", "surface", "paint"),
+        Pass::Lines => ("bounds and highlights", "line", "stroke"),
+        Pass::Grid => ("active layer grid", "plane", "rule"),
+    };
     let color = ColorTargetState {
         format: gpu.config.format,
         blend: Some(BlendState::ALPHA_BLENDING),
@@ -72,36 +113,41 @@ fn pipeline(gpu: &Gpu, shader: &ShaderModule, overlay: bool) -> RenderPipeline {
             &vertex_attr_array![0=>Uint32x2]
         },
     };
+    let vertex_buffers = [Some(vertices)];
     gpu.device
         .create_render_pipeline(&RenderPipelineDescriptor {
-            label: Some(if overlay {
-                "bounds and highlights"
-            } else {
-                "block surfaces"
-            }),
+            label: Some(label),
             layout: None,
             vertex: VertexState {
                 module: shader,
-                entry_point: Some(if overlay { "line" } else { "surface" }),
-                buffers: &[Some(vertices)],
+                entry_point: Some(vertex),
+                buffers: if pass == Pass::Grid {
+                    &[]
+                } else {
+                    &vertex_buffers
+                },
                 compilation_options: Default::default(),
             },
             primitive: PrimitiveState {
                 topology: PrimitiveTopology::TriangleStrip,
-                cull_mode: (!overlay).then_some(Face::Back),
+                cull_mode: surfaces.then_some(Face::Back),
                 ..Default::default()
             },
             depth_stencil: (!overlay).then_some(DepthStencilState {
                 format: TextureFormat::Depth24Plus,
-                depth_write_enabled: Some(true),
-                depth_compare: Some(CompareFunction::Less),
+                depth_write_enabled: Some(surfaces),
+                depth_compare: Some(if surfaces {
+                    CompareFunction::Less
+                } else {
+                    CompareFunction::LessEqual
+                }),
                 stencil: Default::default(),
                 bias: Default::default(),
             }),
             fragment: Some(FragmentState {
                 module: shader,
-                entry_point: Some(if overlay { "stroke" } else { "paint" }),
-                targets: if overlay { &targets[..1] } else { &targets },
+                entry_point: Some(fragment),
+                targets: if surfaces { &targets } else { &targets[..1] },
                 compilation_options: Default::default(),
             }),
             multisample: Default::default(),
@@ -137,8 +183,9 @@ impl SceneGpu {
         let device = &gpu.device;
         let errors = device.push_error_scope(ErrorFilter::Validation);
         let shader = device.create_shader_module(include_wgsl!("scene.wgsl"));
-        let lines = pipeline(&gpu, &shader, true);
-        let pipeline = pipeline(&gpu, &shader, false);
+        let lines = pipeline(&gpu, &shader, Pass::Lines);
+        let paper = pipeline(&gpu, &shader, Pass::Grid);
+        let pipeline = pipeline(&gpu, &shader, Pass::Surfaces);
         let frame = device.create_buffer(&BufferDescriptor {
             label: Some("camera"),
             size: 144,
@@ -210,6 +257,11 @@ impl SceneGpu {
             layout: &lines.get_bind_group_layout(0),
             entries: &entries[..1],
         });
+        let paper_group = device.create_bind_group(&BindGroupDescriptor {
+            label: Some("grid camera"),
+            layout: &paper.get_bind_group_layout(0),
+            entries: &entries[..1],
+        });
         let depth = attachment(&gpu, TextureFormat::Depth24Plus);
         let ids = attachment(&gpu, TextureFormat::R32Uint);
         if errors.pop().await.is_some() {
@@ -224,6 +276,9 @@ impl SceneGpu {
             frame,
             lines,
             line_group,
+            paper,
+            paper_group,
+            cut: None,
             depth,
             ids,
             chunks: vec![],
@@ -235,11 +290,40 @@ impl SceneGpu {
     }
 
     pub fn upload(&mut self, batch: Batch) -> Result<(), String> {
-        for (blend, instances) in [(false, batch.faces), (true, batch.translucent)] {
+        self.add(batch, false)
+    }
+
+    pub fn set_cut(&mut self, grid: &Grid, cut: Option<Cut>) -> Result<(), String> {
+        if self.cut == cut {
+            return Ok(());
+        }
+        let active = |c: Cut| (c.layer, c.lower == Lower::Hidden);
+        if self.cut.map(active) != cut.map(active) {
+            let batches = if let Some(c) = cut {
+                grid.slice(c)?
+            } else {
+                vec![]
+            };
+            self.chunks.retain(|c| !c.slice);
+            for b in batches {
+                self.add(b, true)?
+            }
+        }
+        self.cut = cut;
+        Ok(())
+    }
+
+    fn add(&mut self, batch: Batch, slice: bool) -> Result<(), String> {
+        for (blend, instances, layers) in [
+            (false, batch.faces, batch.layers),
+            (true, batch.translucent, batch.translucent_layers),
+        ] {
             if instances.is_empty() {
                 continue;
             }
-            self.faces += instances.len();
+            if !slice {
+                self.faces += instances.len();
+            }
             if self.faces > MAX_FACES {
                 return Err("Too much detail for one preview. Select a smaller area.".into());
             }
@@ -254,6 +338,8 @@ impl SceneGpu {
             self.chunks.push(Chunk {
                 buffer,
                 start: batch.start,
+                layers,
+                slice,
                 count: instances.len() as u32,
                 order: None,
                 blend: if blend { instances } else { Vec::new() },
@@ -316,12 +402,17 @@ impl SceneGpu {
             b,
             c,
             p,
-            [size[0], size[1], size[2], 0.],
+            [
+                size[0],
+                size[1],
+                size[2],
+                self.cut.map_or(-1., |c| c.layer as f32),
+            ],
             [
                 camera.viewport[0],
                 camera.viewport[1],
                 f32::from(self.simplified),
-                0.,
+                f32::from(self.cut.is_some_and(|c| c.lower == Lower::Dimmed)),
             ],
             self.theme.ink,
             self.theme.accent,
@@ -365,7 +456,11 @@ impl SceneGpu {
                     view: &depth,
                     depth_ops: Some(Operations {
                         load: LoadOp::Clear(1.),
-                        store: StoreOp::Discard,
+                        store: if self.cut.is_some() {
+                            StoreOp::Store
+                        } else {
+                            StoreOp::Discard
+                        },
                     }),
                     stencil_ops: None,
                 }),
@@ -378,9 +473,31 @@ impl SceneGpu {
                     .iter()
                     .filter(move |chunk| chunk.blend.is_empty() != blend)
             }) {
+                let range = chunk.range(self.cut);
+                if range.is_empty() {
+                    continue;
+                }
                 pass.set_vertex_buffer(0, chunk.buffer.slice(..));
-                pass.draw(0..4, 0..chunk.count);
+                pass.draw(0..4, range);
             }
+        }
+        if self.cut.is_some() {
+            // color only, testing the model depth while leaving every pick id untouched
+            let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+                color_attachments: &[color(&output, LoadOp::Load)],
+                depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                    view: &depth,
+                    depth_ops: Some(Operations {
+                        load: LoadOp::Load,
+                        store: StoreOp::Discard,
+                    }),
+                    stencil_ops: None,
+                }),
+                ..Default::default()
+            });
+            pass.set_pipeline(&self.paper);
+            pass.set_bind_group(0, &self.paper_group, &[]);
+            pass.draw(0..4, 0..1);
         }
         let mut lines = Vec::new();
         if boundary {

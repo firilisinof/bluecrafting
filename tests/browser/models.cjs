@@ -77,7 +77,9 @@ with zipfile.ZipFile(sys.argv[1]) as a, zipfile.ZipFile(sys.argv[2],"w") as b:
         await snap('models')
         for(const simple of [false,true]){
             if(simple){
+                await button(page,'View options').click()
                 await button(page,'Simple colors').click()
+                await button(page,'View options').click()
                 await frames(page)
                 await snap('models-simple')
             }

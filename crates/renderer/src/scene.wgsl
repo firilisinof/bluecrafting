@@ -27,6 +27,7 @@ struct Surface {
     @location(3) sampleUV:vec2f,
     @location(4) @interpolate(flat) tint:vec4f,
     @location(5) @interpolate(flat) material:f32,
+    @location(6) @interpolate(flat) lower:u32,
 }
 
 @vertex
@@ -34,14 +35,19 @@ fn surface(@builtin(vertex_index) i:u32,@location(0) item:vec2u)->Surface {
     let key=item.x;
     let size=vec3u(camera.size.xyz);
     var cell=vec3f(vec3u(key%size.x,key/(size.x*size.z),(key/size.x)%size.z));
-    if key>=size.x*size.y*size.z {cell=vec3f(0.);}
-    let f=faces[item.y&0x7fffffffu];
+    var y=cell.y;
+    if key>=size.x*size.y*size.z {
+        cell=vec3f(0.);
+        y=f32((item.y>>20u)&0x1ffu);
+    }
+    let lower=select(0u,1u,y<camera.size.w && camera.screen.w>0.);
+    let f=faces[item.y&0x000fffffu];
     let uv=vec2f(f32(i%2u),f32(i/2u));
     var p=f.base.xyz+f.along.xyz*uv.x+f.rise.xyz*uv.y;
     if f.style.w>0. && item.y<0x80000000u {p.y*=f.style.w;}
     let tex=f.uv.xy+f.uv.zw*uv.x+f.style.xy*uv.y;
     let flatColor=vec3f(f.base.w,f.along.w,f.rise.w);
-    return Surface(project(p+cell),uv,flatColor*f.style.z,key+1u,tex,vec4f(f.color.rgb*f.style.z,f.color.w),f.style.w);
+    return Surface(project(p+cell),uv,flatColor*f.style.z,key+1u,tex,vec4f(f.color.rgb*f.style.z,f.color.w),f.style.w,lower);
 }
 
 struct Pixel {
@@ -70,7 +76,15 @@ fn paint(s:Surface)->Pixel {
         let detail=select(smoothstep(1.5,12.,camera.pivot.w),0.,camera.screen.z>0.);
         color=mix(color,texel.rgb*s.tint.xyz,detail);
     }
-    let line=select(0.085,0.2,camera.screen.z>0.);
+    let line=select(0.06,0.16,camera.screen.z>0.);
+    if s.lower!=0u {
+        let pattern=vec2u(s.clip.xy)%4u;
+        let threshold=array<f32,16>(0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.)[pattern.x+4u*pattern.y]/16.;
+        let value=clamp(dot(s.color,vec3f(0.21,0.72,0.07))*1.65-0.17,0.,1.);
+        let blue=mix(camera.ink.rgb,vec3f(0.22,0.50,0.85),step(threshold,value));
+        color=mix(blue,camera.contrast.rgb,0.38*edge*grid);
+        alpha*=0.87;
+    }
     return Pixel(vec4f(color*(1.-line*edge*grid),alpha),s.block);
 }
 
@@ -100,4 +114,25 @@ fn stroke(s:Line)->@location(0) vec4f {
         return vec4f(mix(camera.ink.rgb,camera.contrast.rgb,step(0.5,edge)),0.58);
     }
     return vec4f(mix(camera.accent.rgb,camera.ink.rgb,step(0.5,edge)),1.);
+}
+
+struct Sheet {
+    @builtin(position) clip:vec4f,
+    @location(0) point:vec2f,
+}
+
+@vertex
+fn plane(@builtin(vertex_index) i:u32)->Sheet {
+    let corner=vec2f(f32(i%2u),f32(i/2u));
+    let p=corner*(camera.size.xz+4.)-2.;
+    return Sheet(project(vec3f(p.x,camera.size.w+0.001,p.y)),p);
+}
+
+@fragment
+fn rule(s:Sheet)->@location(0) vec4f {
+    let pixels=max(fwidth(s.point),vec2f(0.00001));
+    let dist=abs(fract(s.point+0.5)-0.5)/pixels;
+    let ink=(1.-smoothstep(vec2f(0.08),vec2f(0.95),dist))*(1.-smoothstep(vec2f(0.18),vec2f(0.65),pixels));
+    let opacity=max(ink.x,ink.y);
+    return vec4f(camera.accent.rgb,opacity*0.62);
 }

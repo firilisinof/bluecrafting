@@ -12,7 +12,7 @@ mod camera;
 mod mesh;
 pub use blueprint::{Models, Template};
 pub use camera::Camera;
-pub use mesh::{Batch, Grid, Instance, MAX_FACES};
+pub use mesh::{Batch, Cut, Grid, Instance, Lower, MAX_FACES};
 
 #[cfg(target_arch = "wasm32")]
 mod scene;

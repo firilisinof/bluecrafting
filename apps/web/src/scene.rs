@@ -2,10 +2,10 @@ use std::sync::Arc;
 
 use gloo_timers::future::TimeoutFuture;
 use leptos::{ev, html, prelude::*, task::spawn_local};
-use renderer::{Camera, Grid, Models, SceneGpu, Theme};
+use renderer::{Camera, Cut, Grid, Lower, Models, SceneGpu, Theme};
 use web_sys::{PointerEvent, WheelEvent};
 
-use crate::{Page, Project, Ui};
+use crate::{Icon, Page, Project, Ui};
 
 fn theme(canvas: &web_sys::HtmlCanvasElement) -> Theme {
     let styles = window().get_computed_style(canvas).ok().flatten();
@@ -33,6 +33,12 @@ fn theme(canvas: &web_sys::HtmlCanvasElement) -> Theme {
 
 #[derive(Clone, Copy)]
 struct Scene {
+    viewer: RwSignal<bool>,
+    layers: RwSignal<bool>,
+    layer: RwSignal<u32>,
+    lower: RwSignal<Lower>,
+    options: RwSignal<bool>,
+    presented: RwSignal<Option<u32>>,
     simplified: RwSignal<bool>,
     grid: StoredValue<Option<Grid>>,
     project: StoredValue<Arc<Project>>,
@@ -48,6 +54,35 @@ struct Scene {
 }
 
 impl Scene {
+    fn cut(self) -> Option<Cut> {
+        (self.viewer.get() && self.layers.get()).then(|| Cut {
+            layer: self.layer.get(),
+            lower: self.lower.get(),
+        })
+    }
+
+    fn visible(self) -> Option<u32> {
+        let key = self.picked.get()?;
+        let cut = self.cut();
+        self.project.with_value(|p| {
+            let pos = p.volume.anchor(key)?;
+            let y = pos[1].abs_diff(p.volume.bounds.min[1]);
+            cut.is_none_or(|c| c.includes(y)).then_some(key)
+        })
+    }
+
+    fn show(self, viewer: bool) {
+        self.viewer.set(viewer);
+        self.options.set(false);
+        self.schedule();
+    }
+
+    fn move_to(self, layer: u32) {
+        self.layer
+            .set(layer.min(self.camera.get_untracked().extent[1] - 1));
+        self.schedule();
+    }
+
     fn schedule(self) {
         if self
             .scheduled
@@ -68,7 +103,8 @@ impl Scene {
         let Some(camera) = self.camera.try_get_untracked() else {
             return;
         };
-        let picked = self.picked.get_untracked().and_then(|key| {
+        let cut = untrack(|| self.cut());
+        let picked = untrack(|| self.visible()).and_then(|key| {
             self.project
                 .with_value(|p| p.volume.anchor(key).map(|pos| p.volume.bounds.offset(pos)))
         });
@@ -76,9 +112,19 @@ impl Scene {
         self.gpu.update_value(|gpu| {
             if let Some(gpu) = gpu {
                 gpu.simplified = self.simplified.get_untracked();
-                if let Err(why) = gpu.draw(camera, ratio, true, picked) {
+                let result = self
+                    .grid
+                    .with_value(|grid| gpu.set_cut(grid.as_ref().unwrap(), cut))
+                    .and_then(|_| gpu.draw(camera, ratio, !self.viewer.get_untracked(), picked));
+                if let Err(why) = result {
                     self.failure.set(Some(why));
-                } else if self.progress.get_untracked() == 100 && !self.ready.get_untracked() {
+                    return;
+                }
+                let layer = cut.map(|c| c.layer + 1);
+                if self.presented.get_untracked() != layer {
+                    self.presented.set(layer)
+                }
+                if self.progress.get_untracked() == 100 && !self.ready.get_untracked() {
                     self.faces.set(gpu.faces);
                     self.ready.set(true);
                 }
@@ -145,6 +191,9 @@ impl Scene {
     }
 
     fn pick(self, point: [f32; 2]) {
+        if self.scheduled.get_value() {
+            self.draw()
+        }
         let [w, h] = self.camera.get_untracked().viewport;
         let Some(request) = self
             .gpu
@@ -175,7 +224,7 @@ impl Scene {
     }
 
     fn label(self) -> String {
-        let Some(key) = self.picked.get() else {
+        let Some(key) = self.visible() else {
             return String::new();
         };
         self.project.with_value(|p| {
@@ -188,6 +237,17 @@ impl Scene {
                 .unwrap_or_default()
                 .trim_start_matches("minecraft:")
                 .replace('_', " ");
+            if self.viewer.get() {
+                return name
+                    .split_whitespace()
+                    .map(|word| {
+                        let mut chars = word.chars();
+                        let first = chars.next().unwrap();
+                        format!("{}{}", first.to_uppercase(), chars.as_str())
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ");
+            }
             let [x, y, z] = pos;
             format!("{name} · X {x} · Y {y} · Z {z}")
         })
@@ -213,6 +273,12 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     let size = format!("{w} × {d} × {h}");
     let canvas = NodeRef::<html::Canvas>::new();
     let scene = Scene {
+        viewer: RwSignal::new(false),
+        layers: RwSignal::new(false),
+        layer: RwSignal::new(0),
+        lower: RwSignal::new(Lower::Dimmed),
+        options: RwSignal::new(false),
+        presented: RwSignal::new(None),
         grid: StoredValue::new(None),
         simplified: RwSignal::new(false),
         camera: RwSignal::new(Camera::new(bounds.size(), [1.; 2])),
@@ -247,6 +313,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     let drag = RwSignal::new(None::<Drag>);
     let point = |e: &PointerEvent| [e.offset_x() as f32, e.offset_y() as f32];
     let down = move |e: PointerEvent| {
+        scene.options.set(false);
         if let Some(el) = canvas.get_untracked() {
             let _ = el.set_pointer_capture(e.pointer_id());
         }
@@ -298,13 +365,22 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             .update(|c| c.zoom_at(p, (-e.delta_y() as f32 * 0.0025).clamp(-1., 1.).exp()));
         scene.schedule();
     };
+    let usable = move || scene.ready.get() && scene.failure.with(Option::is_none);
+    let active = move || usable() && scene.viewer.get();
     view! {
         <header class="topbar">
-            <div class="row"><button on:click=back>"← Back"</button><strong>{project.world.info.name.clone()}</strong></div>
-            <span class="crop-size" title=info>{size}</span>
+            <div class="row">
+                <button on:click=move |e| if scene.viewer.get_untracked(){scene.show(false)}else{back(e)}>"← Back"</button>
+                <strong>{project.world.info.name.clone()}</strong>
+            </div>
+            <div class="row" hidden=move ||scene.viewer.get()>
+                <span class="crop-size" title=info>{size}</span>
+                <button class="primary" disabled=move ||!usable() || scene.faces.get()==0 on:click=move |_|scene.show(true)>"Preview"</button>
+            </div>
         </header>
         <section class="stage scene">
             <canvas node_ref=canvas aria-label="3D preview" data-ready=move ||scene.ready.get().to_string()
+                data-layer=move ||scene.presented.get().map(|n|n.to_string())
                 data-faces=move ||scene.faces.get() class:dragging=move ||drag.get().is_some()
                 on:pointerdown=down on:pointermove=motion on:pointerup=up on:pointercancel=move |_|drag.set(None)
                 on:contextmenu=move |e|e.prevent_default() on:wheel=wheel/>
@@ -319,14 +395,64 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
                 <button on:click=back>"Adjust selection"</button>
                 <button on:click=move |_|ui.home()>"Back to library"</button>
             </div>
-            <output class="pick-label" hidden=move ||scene.picked.get().is_none()>{move ||scene.label()}</output>
-            <small class="empty-scene" hidden=move ||!scene.ready.get()||scene.faces.get()!=0>"No blocks in this range. Go back to adjust the bounds."</small>
-            <div class="scene-nav row" hidden=move ||!scene.ready.get()>
-                <small>"Drag to orbit · Shift-drag to pan · Scroll to zoom"</small>
-                <button aria-pressed=move ||scene.simplified.get().to_string() title="Toggle simplified block colors"
-                    on:click=move |_|{scene.simplified.update(|v| *v = !*v);scene.schedule()}>"Simple colors"</button>
-                <button title="Reset camera" on:click=move |_|scene.reset()>"Fit"</button>
+            <output class="pick-label" hidden=move ||!usable()||scene.visible().is_none()>{move ||scene.label()}</output>
+            <small class="empty-scene" hidden=move ||!usable()||scene.faces.get()!=0>"No blocks in this range. Go back to adjust the bounds."</small>
+            <div class="view-tools panel row" hidden=move ||!active()>
+                <button aria-pressed=move ||(!scene.layers.get()).to_string()
+                    on:click=move |_|{scene.layers.set(false);scene.schedule()}><Icon name="model"/>"Complete model"</button>
+                <button aria-pressed=move ||scene.layers.get().to_string()
+                    on:click=move |_|{scene.layers.set(true);scene.schedule()}><Icon name="layers"/>"Layers"</button>
+            </div>
+            <LayerTools scene height=h/>
+            <div class="scene-nav row" class:viewer=move ||scene.viewer.get() hidden=move ||!usable()>
+                <small hidden=move ||scene.viewer.get()>"Drag to orbit · Shift-drag to pan · Scroll to zoom"</small>
+                <button hidden=move ||scene.viewer.get() title="Reset camera" on:click=move |_|scene.reset()>"Fit"</button>
+                <button aria-expanded=move ||scene.options.get().to_string() aria-controls="view-options"
+                    on:click=move |_|scene.options.update(|v| *v = !*v)>"View options"</button>
+                <div id="view-options" class="view-options panel" hidden=move ||!scene.options.get()>
+                    <label hidden=move ||scene.cut().is_none()>"Lower layers"
+                        <select aria-label="Lower layers" on:change=move |e|{
+                            scene.lower.set(match event_target_value(&e).as_str(){
+                                "visible"=>Lower::Visible,"hidden"=>Lower::Hidden,_=>Lower::Dimmed
+                            });
+                            scene.schedule();
+                        }>
+                            <option value="dimmed">"Dimmed"</option>
+                            <option value="visible">"Visible"</option>
+                            <option value="hidden">"Hidden"</option>
+                        </select>
+                    </label>
+                    <button aria-pressed=move ||scene.simplified.get().to_string()
+                        on:click=move |_|{scene.simplified.update(|v| *v = !*v);scene.schedule()}>"Simple colors"</button>
+                    <button hidden=move ||!scene.viewer.get() title="Reset camera" on:click=move |_|scene.reset()>"Fit"</button>
+                </div>
             </div>
         </section>
+    }
+}
+
+#[component]
+fn LayerTools(scene: Scene, height: u32) -> impl IntoView {
+    let hidden = move || scene.cut().is_none() || scene.failure.with(Option::is_some);
+    let text = move || format!("Layer {} of {height}", scene.layer.get() + 1);
+    let scrub = move |e: ev::Event| {
+        if let Ok(n) = event_target_value(&e).parse::<u32>() {
+            scene.move_to(n.saturating_sub(1))
+        }
+    };
+    view! {
+        <div class="scrub panel row" hidden=hidden>
+            <button disabled=move ||scene.layer.get()==0 on:click=move |_|scene.move_to(scene.layer.get_untracked().saturating_sub(1))>"← Previous"</button>
+            <div class="layer-track">
+                <div class="ticks" aria-hidden="true">
+                    {(0..height).filter(|_|(2..=40).contains(&height)).map(|_|view!{<i/>}).collect_view()}
+                </div>
+                <input type="range" min="1" max=height step="1" aria-label="Layer" disabled={height<2}
+                    prop:value=move ||scene.layer.get()+1 aria-valuetext=text
+                    on:input=scrub/>
+            </div>
+            <button disabled=move ||{scene.layer.get()+1>=height} on:click=move |_|scene.move_to(scene.layer.get_untracked()+1)>"Next →"</button>
+        </div>
+        <output class="layer-count" hidden=hidden>{text}</output>
     }
 }

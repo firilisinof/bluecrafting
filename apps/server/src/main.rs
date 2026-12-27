@@ -114,6 +114,14 @@ fn theme() -> Router {
             asset!("icons/folder.svg", "image/svg+xml"),
         )
         .route(
+            "/icons/model.svg",
+            asset!("icons/model.svg", "image/svg+xml"),
+        )
+        .route(
+            "/icons/layers.svg",
+            asset!("icons/layers.svg", "image/svg+xml"),
+        )
+        .route(
             "/theme/background.png",
             asset!("theme/background.png", "image/png"),
         )
