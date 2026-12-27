@@ -1,6 +1,6 @@
 # M03 Textured models and layers
 
-**Status** In progress
+**Status** Done
 
 **Depends on** [M02](02-region-selection.md)
 
@@ -103,3 +103,10 @@ For loaded layers, timed slider input through GPU completion and the first subse
 - Reopened the full academy crop 36 times in the same page with 10 layer changes per pass. The pick at (677, 201, 1204) and map identity held. After collecting garbage, the last pass held 223 DOM nodes, 49 listeners and 36.1 MiB of Wasm memory. At passes 1, 12, 24 and 36 renderer RSS was 435, 622, 638 and 647 MiB, respectively. GPU RSS stayed between 112 and 118 MiB at those samples. This records retained process memory, without attributing the increase to a specific allocator.
 - Passed 30 Rust tests, formatting, native and Wasm lint, all 13 Chrome 159 browser scripts and 87 source hashes. Recaptured the 11 original screens and added 7 for textures, simple colors, active and dimmed missing picks, loading, wrong version and preview failure. Reviewed all against the interface checks.
 - Next, request a second M03 review before M04.
+
+### M03 · 2026-12-27 · complete
+
+- Claude Opus 5.6 at high effort reviewed `3b1b52d..5c295c3`, the prior findings, sources, tests, log and 18 synthetic screenshots. It confirmed the three corrections and the seam fix and returned **GREEN FLAG M03**. The parallel review independently verified the walls at five viewport widths. Both reviews have no outstanding blockers.
+- Repeated the standard benchmark on `5c295c3`. The fluid correction added 36 exposed surfaces on the large academy crop, for 960,780 total. At scale 1, the academy averaged 60.05 FPS with a 16.7 ms median frame, 18.5 ms p95 and 20.9 ms maximum. The solid build averaged 60.01 FPS with a 16.7 ms median, 17.2 ms p95 and 18.1 ms maximum. Maximum loaded layer times were 35.2 ms for the academy and 34.2 ms for the solid build. At scale 2, the academy averaged 60.01 FPS, 18.2 ms p95 and 21.8 ms maximum with a slowest layer change of 34.1 ms.
+- Checked the smaller academy building in Layers from above with lower layers visible. At cut 69 the roof showed Deepslate Brick Stairs and Deepslate Bricks. At 45 a side room exposed a Flower Pot and Stone Stairs. At 28 the base exposed Stone and Coal Ore. All 87 source hashes still matched.
+- Next, add Inspect and Measure, anchor the label beside the picked block and check known spans in Harbor Gate.

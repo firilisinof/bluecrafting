@@ -1,6 +1,6 @@
 # M04 Building materials and inspection
 
-**Status** Planned
+**Status** Ready
 
 **Depends on** [M03](03-rendering.md)
 

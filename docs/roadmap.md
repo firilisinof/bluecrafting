@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Next task** [M03 milestone review](milestones/03-rendering.md#tasks). Review M03 with Claude Opus 5.6 at high effort before starting M04.
+**Next task** [M04.1, Inspect and measure](milestones/04-materials.md#tasks). Add the two viewer tools and check the layer 4 stair and known spans in Harbor Gate.
 
 Start with the [agent guide](README.md). M00 established the runtime and tested graphics and terrain assumptions. The product owner approved the [interface](specifications/user-interface.md) on 2026-12-27. Use those layouts and [decisions D10 onward](decisions/README.md#d10-inspect-layers-in-3d-only) for implementation. The watchtower grid was a graphics experiment. Each milestone below needs evidence from the running app.
 
@@ -9,8 +9,8 @@ Start with the [agent guide](README.md). M00 established the runtime and tested 
 | [M00 Foundation and prototypes](milestones/00-foundation.md) | Done | None | Run locally, link Figma prototypes, test graphics and terrain assumptions |
 | [M01 World import and map](milestones/01-world-import.md) | Done | M00 | Open, cancel or retry an import and find the academy from spawn or X and Z |
 | [M02 Region selection](milestones/02-region-selection.md) | Done | M01 | Outline a footprint, set heights and continue to a 3D preview |
-| [M03 Textured models and layers](milestones/03-rendering.md) | In progress | M02 | Switch between the complete model and a 3D cutaway on one canvas, then scrub layers |
-| [M04 Building materials](milestones/04-materials.md) | Planned | M03 | Inspect by name, measure and open Materials for a layer or the whole build |
+| [M03 Textured models and layers](milestones/03-rendering.md) | Done | M02 | Switch between the complete model and a 3D cutaway on one canvas, then scrub layers |
+| [M04 Building materials](milestones/04-materials.md) | Ready | M03 | Inspect by name, measure and open Materials for a layer or the whole build |
 | [M05 Library](milestones/05-library.md) | Planned | M04 | Save to the viewer, rename, check occupied dimensions and edit without the world |
 | [M06 Assisted extraction](milestones/06-extraction.md) | Planned | M05 | Review uncertain blocks, reveal terrain, correct the proposal and undo edits |
 | [M07 Raw materials and crafting](milestones/07-crafting.md) | Planned | M06 | Switch to Raw resources for the same scope and read totals from default recipes |
