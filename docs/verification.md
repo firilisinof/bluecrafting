@@ -30,9 +30,19 @@ Test each interaction as its milestone lands. In [M08](milestones/08-performance
 
 Exercise every [recovery case](specifications/user-interface.md#recovery-in-the-running-app) and a damaged library card. Check that the player can continue or return to the library without losing a valid save. Record observed behavior and any gaps in the owning milestone.
 
+## Browser regression checks
+
+Build with `./run.sh`, then stop the server. The tests launch an isolated server on port 4317 with a temporary database and block external requests. Use Node with `playwright-core` on its module search path. Set `CHROME` to the Chrome executable and `BLUEPRINTS_WORLD` to a single Java 1.21 save (folder or ZIP).
+
+```sh
+node tests/browser/map.cjs
+```
+
+The map check covers missing WebGPU, adapter failure, device rejection and loss, signed input, panning, zoom, resize, spawn and returning to the library. Test the actual native panel separately with the environment variable unset.
+
 ## Desktop probe checks
 
-These checks reproduce the [M00 watchtower experiment](milestones/00-foundation.md#evidence). Its grid, coordinates, fixed camera and database status belong to the probe. For the production viewer use the [approved workflows](#approved-workflows) above.
+Use the M00 revision for these historical checks of the [watchtower experiment](milestones/00-foundation.md#evidence). Its grid, coordinates, fixed camera and database status belong to the probe. For the production viewer use the [approved workflows](#approved-workflows) above.
 
 Follow the [setup instructions](../README.md). Use a new directory for the first run, then reuse it after stopping the server. Keep an existing library out of this check.
 

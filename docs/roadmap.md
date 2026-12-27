@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Next task** [M01.3, Explore the map](milestones/01-world-import.md#tasks). Load tiles around spawn, pan, zoom and jump to signed coordinates.
+**Next task** [M01.4, Recover from failed reads](milestones/01-world-import.md#tasks). Verify cancellation, late results and immediate retry in the browser.
 
 Start with the [agent guide](README.md). M00 established the runtime and tested graphics and terrain assumptions. The product owner approved the [interface](specifications/user-interface.md) on 2026-12-27. Use those layouts and [decisions D10 onward](decisions/README.md#d10-inspect-layers-in-3d-only) for implementation. The watchtower grid was a graphics experiment. Each milestone below needs evidence from the running app.
 

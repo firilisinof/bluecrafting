@@ -1,0 +1,306 @@
+use std::collections::{HashMap, HashSet};
+
+use blueprint::{EMPTY, TILE, TILE_AREA, UNGENERATED};
+use gloo_net::http::Request;
+use leptos::{ev, html, prelude::*, task::spawn_local};
+use renderer::{MapGpu, MapView, Tile, parse_location};
+use web_sys::{PointerEvent, WheelEvent};
+
+use crate::{Page, Ui, World, send};
+
+struct Cached {
+    slot: u32,
+    heights: Vec<i16>,
+}
+
+#[derive(Default)]
+struct Tiles {
+    gpu: Option<MapGpu>,
+    loaded: HashMap<Tile, Cached>,
+    wanted: Vec<Tile>,
+    inflight: HashSet<Tile>,
+    drawing: bool,
+}
+
+impl Tiles {
+    fn insert(&mut self, key: Tile, bytes: &[u8]) -> Result<(), String> {
+        if bytes.len() != TILE_AREA * 6 {
+            return Err("The map tile was incomplete. Reopen this world.".into());
+        }
+        let slot = if self.loaded.len() < 1024 {
+            self.loaded.len() as u32
+        } else {
+            let outside = self
+                .loaded
+                .keys()
+                .find(|k| !self.wanted.contains(k))
+                .copied()
+                .ok_or("Zoom in to see map details.")?;
+            self.loaded.remove(&outside).unwrap().slot
+        };
+        self.gpu
+            .as_ref()
+            .unwrap()
+            .put(slot, &bytes[..TILE_AREA * 4]);
+        let heights = bytes[TILE_AREA * 4..]
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .copied()
+            .map(i16::from_le_bytes)
+            .collect();
+        self.loaded.insert(key, Cached { slot, heights });
+        Ok(())
+    }
+
+    fn height(&self, [x, z]: Tile) -> Option<i16> {
+        let tile = self.loaded.get(&[x.div_euclid(TILE), z.div_euclid(TILE)])?;
+        Some(tile.heights[(z.rem_euclid(TILE) * TILE + x.rem_euclid(TILE)) as usize])
+    }
+
+    fn draw(&mut self, camera: MapView) -> Result<usize, String> {
+        self.drawing = false;
+        let rects: Vec<_> = self
+            .wanted
+            .iter()
+            .filter_map(|&key| self.loaded.get(&key).map(|t| camera.rect(key, t.slot)))
+            .collect();
+        let ratio = window().device_pixel_ratio().min(2.);
+        let size = camera.size.map(|v| (v * ratio).round() as u32);
+        self.gpu.as_mut().unwrap().draw(size, &rects)?;
+        Ok(self.wanted.len() - rects.len())
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Map {
+    ui: Ui,
+    path: StoredValue<String>,
+    tiles: StoredValue<Tiles, LocalStorage>,
+    view: RwSignal<MapView>,
+    remaining: RwSignal<usize>,
+    failure: RwSignal<Option<String>>,
+}
+
+impl Map {
+    fn refresh(self) {
+        let view = self.view.get_untracked();
+        self.tiles.update_value(|t| t.wanted = view.visible());
+        self.load();
+    }
+
+    fn load(self) {
+        let mut requests = vec![];
+        let mut draw = false;
+        self.tiles.update_value(|t| {
+            if t.gpu.is_none() {
+                return;
+            }
+            if !t.drawing {
+                t.drawing = true;
+                draw = true;
+            }
+            for &key in &t.wanted {
+                if t.inflight.len() >= 5 {
+                    break;
+                }
+                if !t.loaded.contains_key(&key) && t.inflight.insert(key) {
+                    requests.push(key);
+                }
+            }
+        });
+        if draw {
+            request_animation_frame(move || {
+                let Some(camera) = self.view.try_get_untracked() else {
+                    return;
+                };
+                if let Some(result) = self.tiles.try_update_value(|t| t.draw(camera)) {
+                    match result {
+                        Ok(n) => self.remaining.set(n),
+                        Err(msg) => self.failure.set(Some(msg)),
+                    }
+                }
+            });
+        }
+        for key in requests {
+            let url = self
+                .path
+                .with_value(|path| format!("{path}/tiles/{}/{}", key[0], key[1]));
+            spawn_local(async move {
+                let result = fetch_tile(&url).await;
+                let Some(inserted) = self.tiles.try_update_value(|tiles| {
+                    tiles.inflight.remove(&key);
+                    if !tiles.wanted.contains(&key) {
+                        return Ok(());
+                    }
+                    result.and_then(|bytes| tiles.insert(key, &bytes))
+                }) else {
+                    return;
+                };
+                if let Err(message) = inserted {
+                    self.ui.fail(message);
+                } else {
+                    self.load();
+                }
+            });
+        }
+    }
+
+    fn zoom(self, point: [f64; 2], factor: f64) {
+        self.view.update(|v| v.zoom(point, factor));
+        self.refresh();
+    }
+
+    fn resize(self, canvas: NodeRef<html::Canvas>) {
+        if let Some(area) = canvas.get_untracked() {
+            let rect = area.get_bounding_client_rect();
+            self.view.update(|v| v.resize(rect.width(), rect.height()));
+            self.refresh();
+        }
+    }
+}
+
+async fn fetch_tile(url: &str) -> Result<Vec<u8>, String> {
+    send(Request::get(url))
+        .await?
+        .binary()
+        .await
+        .map_err(|_| "Could not load a map tile. Try this world again.".into())
+}
+
+#[component]
+pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
+    let canvas = NodeRef::<html::Canvas>::new();
+    let [x, y, z] = world.info.spawn;
+    let spawn = [x, z];
+    let view = RwSignal::new(MapView::new(spawn));
+    let failure = RwSignal::new(None::<String>);
+    let map = Map {
+        ui,
+        view,
+        failure,
+        path: StoredValue::new(format!(
+            "/api/worlds/{}/{}",
+            ui.job.get_untracked().unwrap(),
+            world.index
+        )),
+        tiles: StoredValue::new_local(Tiles::default()),
+        remaining: RwSignal::new(1),
+    };
+    let pan = RwSignal::new(None::<[f64; 2]>);
+    let cursor = RwSignal::new(None::<[f64; 2]>);
+    let field = RwSignal::new(String::new());
+    let invalid = RwSignal::new(false);
+    let position = move || {
+        let camera = view.get();
+        let pos = camera
+            .world(cursor.get().unwrap_or(camera.midpoint()))
+            .map(|n| n.floor() as i32);
+        map.remaining.track();
+        let suffix = match map.tiles.with_value(|t| t.height(pos)) {
+            Some(UNGENERATED) => " · Ungenerated".into(),
+            Some(EMPTY) => " · Empty".into(),
+            Some(y) => format!(" · Y {y}"),
+            None => String::new(),
+        };
+        format!("X {} · Z {}{suffix}", pos[0], pos[1])
+    };
+
+    canvas.on_load(move |el| {
+        map.resize(canvas);
+        spawn_local(async move {
+            match MapGpu::open(el, move |text| {
+                failure.try_set(Some(text));
+            })
+            .await
+            {
+                Ok(gpu) => {
+                    if map
+                        .tiles
+                        .try_update_value(|tiles| tiles.gpu = Some(gpu))
+                        .is_some()
+                    {
+                        map.load();
+                    }
+                }
+                Err(text) => {
+                    failure.try_set(Some(text));
+                }
+            }
+        });
+    });
+    let resize = window_event_listener(ev::resize, move |_| map.resize(canvas));
+    on_cleanup(move || resize.remove());
+    Effect::new(move |_| {
+        if let Some(error) = failure.get() {
+            ui.close();
+            ui.page.set(Page::NoGpu(error));
+        }
+    });
+    let jump = move |ev: ev::SubmitEvent| {
+        ev.prevent_default();
+        let Some(point) = parse_location(&field.get_untracked()) else {
+            invalid.set(true);
+            return;
+        };
+        invalid.set(false);
+        cursor.set(None);
+        view.update(|v| v.jump(point));
+        map.refresh();
+    };
+    let point = |e: &PointerEvent| [f64::from(e.offset_x()), f64::from(e.offset_y())];
+    let down = move |e: PointerEvent| {
+        if let Some(el) = canvas.get_untracked() {
+            let _ = el.set_pointer_capture(e.pointer_id());
+        }
+        pan.set(Some(point(&e)));
+    };
+    let motion = move |e: PointerEvent| {
+        let p = point(&e);
+        cursor.set(Some(p));
+        if let Some(start) = pan.get_untracked() {
+            pan.set(Some(p));
+            view.update(|v| v.pan([p[0] - start[0], p[1] - start[1]]));
+            map.refresh();
+        }
+    };
+    let wheel = move |e: WheelEvent| {
+        e.prevent_default();
+        map.zoom(
+            [f64::from(e.offset_x()), f64::from(e.offset_y())],
+            (-e.delta_y() * 0.0025).clamp(-1., 1.).exp(),
+        );
+    };
+    let title = format!(
+        "{} · Java 1.21 ({}) · Spawn {x}, {y}, {z}",
+        world.info.name, world.info.version
+    );
+    view! {
+        <header class="topbar"><button on:click=move |_|ui.home()>"← Library"</button>
+            <span class="world-name" title=title>{world.info.name}</span>
+        </header>
+        <section class="stage map-stage">
+            <canvas node_ref=canvas aria-label="World map" class:dragging=move ||pan.get().is_some()
+                on:pointerdown=down on:pointermove=motion on:pointerup=move |_|pan.set(None)
+                on:pointercancel=move |_|pan.set(None) on:pointerleave=move |_|cursor.set(None)
+                on:contextmenu=move |e|e.prevent_default() on:wheel=wheel/>
+            <form class="jump" on:submit=jump>
+                <input aria-label="X, Z" placeholder="X, Z" autocomplete="off" prop:value=move ||field.get()
+                    aria-invalid=move ||invalid.get().to_string()
+                    on:input=move |e|{field.set(event_target_value(&e));invalid.set(false);}/>
+                <p hidden=move ||!invalid.get() role="alert">"Enter X, Z between -29999984 and 29999984."</p>
+            </form>
+            <div class="map-nav row">
+                <button title="Return to spawn" on:click=move |_|{
+                    view.update(|v|v.jump(spawn));cursor.set(None);field.set(String::new());invalid.set(false);map.refresh();
+                }>"Spawn"</button>
+                <button aria-label="Zoom out" on:click=move |_|map.zoom(view.get_untracked().midpoint(),0.75)>"−"</button>
+                <button aria-label="Zoom in" on:click=move |_|map.zoom(view.get_untracked().midpoint(),4./3.)>"+"</button>
+            </div>
+            <div class="map-status row">
+                <output>{position}</output>
+                <span class="loading" hidden=move ||map.remaining.get()==0 role="status">"Loading map…"</span>
+            </div>
+        </section>
+    }
+}

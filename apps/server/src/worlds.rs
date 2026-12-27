@@ -15,11 +15,12 @@ use axum::{
     Json, Router,
     extract::{Path, State},
     http::StatusCode,
+    response::{IntoResponse, Response},
     routing::{get, post},
 };
 use blueprint::Opening;
 use minecraft::Source;
-use tokio::task::spawn_blocking;
+use tokio::{sync::Semaphore, task::spawn_blocking};
 use uuid::Uuid;
 
 type Jobs = Arc<Mutex<HashMap<String, Arc<Job>>>>;
@@ -108,6 +109,7 @@ pub fn router() -> Router {
     Router::new()
         .route("/api/worlds", post(start))
         .route("/api/worlds/{id}", get(status).delete(cancel))
+        .route("/api/worlds/{id}/{index}/tiles/{tx}/{tz}", get(tile))
         .with_state(jobs)
 }
 
@@ -169,4 +171,33 @@ async fn cancel(State(jobs): State<Jobs>, Path(id): Path<String>) -> StatusCode 
         job.cancelled.store(true, Ordering::Relaxed);
     }
     StatusCode::NO_CONTENT
+}
+
+static WORKERS: Semaphore = Semaphore::const_new(6);
+
+async fn tile(
+    State(jobs): State<Jobs>,
+    Path((id, index, x, z)): Path<(String, usize, i32, i32)>,
+) -> Result<Response, StatusCode> {
+    let job = lookup(&jobs, &id)?;
+    let source = job
+        .source
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or(StatusCode::CONFLICT)?;
+    let permit = WORKERS
+        .acquire()
+        .await
+        .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    let result = spawn_blocking(move || {
+        let _permit = permit;
+        source.tile(index, x, z, || job.check())
+    })
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(match result {
+        Ok(bytes) => bytes.into_response(),
+        Err(reason) => (StatusCode::UNPROCESSABLE_ENTITY, format!("{reason:#}")).into_response(),
+    })
 }

@@ -1,5 +1,7 @@
 #![cfg(target_arch = "wasm32")]
 
+mod map;
+
 use blueprint::{Opening, WorldInfo};
 use gloo_net::http::{Request, RequestBuilder, Response};
 use gloo_timers::future::TimeoutFuture;
@@ -52,6 +54,7 @@ enum Page {
     Choose(Vec<WorldInfo>, Vec<String>),
     Map(World),
     Error(String),
+    NoGpu(String),
 }
 
 #[derive(Clone, Copy)]
@@ -185,17 +188,13 @@ fn App() -> impl IntoView {
                     <button on:click=move |_|ui.home()>"Cancel"</button>
                 </section>
             }.into_any(),
-            Page::Map(world) => {
-                let info=world.info;
-                let [x,y,z]=info.spawn;
-                view!{
-                    <section class="center" data-index=world.index>
-                        <h1>{info.name}</h1>
-                        <p>{format!("Spawn {x}, {y}, {z} · Data version {}",info.version)}</p>
-                        <button on:click=move |_|ui.home()>"← Library"</button>
-                    </section>
-                }.into_any()
-            },
+            Page::Map(world) => view!{<map::MapScreen ui world/>}.into_any(),
+            Page::NoGpu(reason) => view!{
+                <section class="center" role="alert">
+                    <h1>"This browser cannot show 3D"</h1><p>{reason}</p>
+                    <button class="primary" on:click=move |_|ui.home()>"Back to library"</button>
+                </section>
+            }.into_any(),
             Page::Error(reason) => view!{
                 <section class="center" role="alert">
                     <h1>"Cannot open this world"</h1>

@@ -14,7 +14,7 @@ Open a local vanilla Java 1.21 world and find a construction visually without st
 
 - [x] **M01.1** Start with the single **Open a world** button and its leading icon. Open a local folder or ZIP read-only, including saves inside enclosing directories. Locate `level.dat` beside `region/`, let the player choose among multiple worlds and read the name, spawn and data version. Explain invalid or unsupported inputs. No client JAR is needed here.
 - [x] **M01.2** Adapt Deepslate's relevant data structures to Rust. Check chunk versions and decode region data with fastanvil and fastnbt, preserving block properties, block entities and supported decorations.
-- [ ] **M01.3** Fill the window with the top-down map. Load tiles progressively near spawn. Support pan, zoom and a field for signed X and Z. Provide a way back to first launch if WebGPU fails. M05.2 adds the populated library.
+- [x] **M01.3** Fill the window with the top-down map. Load tiles progressively near spawn. Support pan, zoom and a field for signed X and Z. Provide a way back to first launch if WebGPU fails. M05.2 adds the populated library.
 - [ ] **M01.4** Show a progress bar while opening. Cancel returns to the previous screen, cleans up and ignores late results. Distinguish ungenerated terrain from read errors. Identify the failed chunk and reason and offer to choose another world.
 
 ## Acceptance criteria
@@ -47,3 +47,10 @@ The same world opens from a folder and a nested ZIP with matching metadata and b
 
 - The macOS 27.3 panel initially navigated into a folder when only ZIP was in the type filter. Added the folder type and built a named AppKit helper with the Xcode command line tools. With no source environment variable, used Open a world in Chrome 159 and selected the enclosing academy folder, then the ZIP. Both returned Elden Ring, spawn (591, 110, 854) and version 3953. Cancel on the third panel restored first launch. Rechecked all 87 hashes.
 - Added a regression assertion for the unsupported Java 1.21.1 (3955) message. No format upgrade or source write occurs.
+
+### M01.3 · 2026-12-27 · progressive map
+
+- On the academy ZIP in Chrome 159 at 1280 × 840, the center of spawn was (591, 854), surface Y 109. Panning south and zooming out exposed the main academy near (636, 1225) and a northern group near (716, 1000). The folder and ZIP produced identical screenshots. `node tests/browser/map.cjs` checked input (-17, -65), invalid input, pan, zoom, spawn, resize, library and recovery from four WebGPU failures. All network requests stayed on loopback.
+- Used a new dev server per input (Apple Silicon, 32 GiB, warmed filesystem) with a launch-time path. Timed from clicking Open a world to the first animation frame after the first textured map submission completed. Folder 146 ms, ZIP 230 ms. The 40 tiles finished within one second in both checks. Peak server RSS from wait4 was 58.4 MiB and 50.0 MiB respectively. These are individual runs with no user selection delay.
+- One worker decodes 16 chunks per 64 × 64 tile. The browser requests five tiles at a time in center-first order, keeps at most 1,024 GPU slots and drops offscreen replies. Rust tests check that surface elevations and ungenerated cells remain distinct across zero.
+- Next, verify mid-import cancellation and recovery from damaged world data in M01.4.

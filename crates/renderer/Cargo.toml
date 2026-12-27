@@ -4,8 +4,10 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
+[dependencies]
+blueprint = { path = "../blueprint" }
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 bytemuck = "1"
-leptos = { version = "0.8", features = ["csr"] }
 web-sys = { version = "0.3", features = ["HtmlCanvasElement", "DomRect"] }
 wgpu = { version = "31", default-features = false, features = ["std", "webgpu", "wgsl"] }

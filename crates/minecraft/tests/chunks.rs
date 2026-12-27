@@ -121,6 +121,18 @@ fn signed_chunks_and_only_visual_details_survive_both_containers() -> Result<()>
             assert_eq!(c.decorations.len(), 2);
         }
     }
+    for (tx, offset) in [(-1, 63), (0, 0)] {
+        let tile = a.tile(0, tx, 0, || Ok(()))?;
+        let height = |x: usize| {
+            let i = blueprint::TILE_AREA * 4 + x * 2;
+            i16::from_le_bytes([tile[i], tile[i + 1]])
+        };
+        assert_eq!(height(offset), -1);
+        assert_eq!(height(offset ^ 1), -17);
+        assert_eq!(height(32), blueprint::UNGENERATED);
+        assert_eq!(tile[offset * 4 + 3], 255);
+        assert_eq!(tile[32 * 4 + 3], 0);
+    }
     assert!(a.chunk(0, 1, 0, true)?.is_none());
     Ok(())
 }

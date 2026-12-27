@@ -1,11 +1,9 @@
-#[cfg(any(test, target_arch = "wasm32"))]
-mod scene;
-
 #[cfg(target_arch = "wasm32")]
 mod gpu;
-
 #[cfg(target_arch = "wasm32")]
-mod ui;
-
+mod map;
 #[cfg(target_arch = "wasm32")]
-pub use ui::Probe;
+pub use map::MapGpu;
+
+mod map_view;
+pub use map_view::{MapView, Tile, parse_location};
