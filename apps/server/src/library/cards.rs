@@ -46,7 +46,7 @@ async fn image(
     .bind(token)
     .fetch_optional(&library.pool)
     .await
-    .map_err(db_error)?
+    .map_err(db_error(BUSY))?
     .ok_or((StatusCode::NOT_FOUND, "Thumbnail unavailable."))?;
     Ok(([(header::CONTENT_TYPE, "image/png")], bytes).into_response())
 }
@@ -71,15 +71,15 @@ impl Library {
         )
         .fetch_all(&self.pool)
         .await
-        .map_err(db_error)?;
+        .map_err(db_error(BUSY))?;
         let dir = self.dir.clone();
         let permit = crate::worlds::WORKERS.acquire().await.map_err(|_| BUSY)?;
         spawn_blocking(move || {
             let _permit = permit;
             rows.into_iter()
                 .map(|row| {
-                    let record = Record::read(&row).map_err(db_error)?;
-                    let thumbnail = row.try_get("picture").map_err(db_error)?;
+                    let record = Record::read(&row).map_err(db_error(BUSY))?;
+                    let thumbnail = row.try_get("picture").map_err(db_error(BUSY))?;
                     // check the file and both checksums without decompressing every crop
                     let warning = format::path(&dir, &record.revision)
                         .and_then(|file| format::read(&file, record.checksum))

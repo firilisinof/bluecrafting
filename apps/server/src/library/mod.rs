@@ -24,9 +24,21 @@ const WRITE: Error = (
     StatusCode::INSUFFICIENT_STORAGE,
     "Could not save this build. Check disk space and permissions, then try again.",
 );
+const SAVE_DB: Error = (
+    StatusCode::SERVICE_UNAVAILABLE,
+    "Could not save this build. Keep this page open. Check disk space and try again.",
+);
+const RENAME: Error = (
+    StatusCode::SERVICE_UNAVAILABLE,
+    "Could not rename this build. Try again.",
+);
+const DELETE: Error = (
+    StatusCode::SERVICE_UNAVAILABLE,
+    "Could not delete this build. Try again.",
+);
 const BUSY: Error = (
     StatusCode::SERVICE_UNAVAILABLE,
-    "Cannot open the library. Restart the app and try again.",
+    "Cannot open the library. Try again.",
 );
 
 pub async fn init(pool: &SqlitePool) -> anyhow::Result<()> {
@@ -75,12 +87,26 @@ impl Record {
     }
 }
 
-fn db_error(err: sqlx::Error) -> Error {
-    eprintln!(
-        "{}",
-        serde_json::json!({"event":"library_error","error":err.to_string()})
-    );
-    BUSY
+fn db_error(action: Error) -> impl FnOnce(sqlx::Error) -> Error {
+    move |err| {
+        // extended SQLite result codes keep the primary code in the low byte
+        let code = err
+            .as_database_error()
+            .and_then(|db| db.code())
+            .and_then(|code| code.parse::<u32>().ok())
+            .map(|code| code & 0xff);
+        eprintln!(
+            "{}",
+            serde_json::json!({"event":"library_error","action":action.1,"error":err.to_string()})
+        );
+        if action == SAVE_DB && matches!(code, Some(5 | 6)) {
+            return (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "The library is busy. Keep this page open and try saving again.",
+            );
+        }
+        action
+    }
 }
 
 impl Library {
@@ -92,20 +118,20 @@ impl Library {
         }
     }
 
-    async fn record(&self, id: &str) -> Reply<Record> {
+    async fn record(&self, id: &str, action: Error) -> Reply<Record> {
         let row = sqlx::query(
             "SELECT id,token,name,width,height,depth,revision,checksum FROM builds WHERE id=?",
         )
         .bind(id)
         .fetch_optional(&self.pool)
         .await
-        .map_err(db_error)?
+        .map_err(db_error(action))?
         .ok_or(STALE)?;
-        Record::read(&row).map_err(db_error)
+        Record::read(&row).map_err(db_error(action))
     }
 
     pub async fn open(&self, id: &str) -> Reply<(Saved, Draft)> {
-        let record = self.record(id).await?;
+        let record = self.record(id, BUSY).await?;
         let dir = self.dir.clone();
         let permit = crate::worlds::WORKERS.acquire().await.map_err(|_| BUSY)?;
         spawn_blocking(move || {
@@ -136,7 +162,7 @@ impl Library {
             .to_owned();
         let _lock = self.writes.lock().await;
         let old = if let Some(prev) = previous {
-            let current = self.record(&prev.id).await?;
+            let current = self.record(&prev.id, SAVE_DB).await?;
             if current.saved.token != prev.token {
                 return Err(STALE);
             }
@@ -192,7 +218,10 @@ impl Library {
         if let Some(prev) = previous {
             statement = statement.bind(&prev.token);
         }
-        let result = statement.execute(&self.pool).await.map_err(db_error)?;
+        let result = statement
+            .execute(&self.pool)
+            .await
+            .map_err(db_error(SAVE_DB))?;
         if result.rows_affected() != 1 {
             return Err(STALE);
         }
@@ -216,20 +245,20 @@ impl Library {
         .bind(token)
         .fetch_optional(&self.pool)
         .await
-        .map_err(db_error)?
+        .map_err(db_error(RENAME))?
         .ok_or(STALE)?;
-        Ok(Record::read(&row).map_err(db_error)?.saved)
+        Ok(Record::read(&row).map_err(db_error(RENAME))?.saved)
     }
 
     pub(super) async fn delete(&self, id: &str, token: &str) -> Reply<()> {
         let _lock = self.writes.lock().await;
-        let current = self.record(id).await?;
+        let current = self.record(id, DELETE).await?;
         let deleted = sqlx::query("DELETE FROM builds WHERE id=? AND token=?")
             .bind(id)
             .bind(token)
             .execute(&self.pool)
             .await
-            .map_err(db_error)?;
+            .map_err(db_error(DELETE))?;
         if deleted.rows_affected() != 1 {
             return Err(STALE);
         }

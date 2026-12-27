@@ -101,13 +101,44 @@ async fn failed_sql_publication_keeps_last_good_file() {
     let first = library.save(sample(), "Steps", None, None).await.unwrap();
     sqlx::query("CREATE TRIGGER stop_save BEFORE UPDATE ON builds BEGIN SELECT RAISE(FAIL,'simulate interruption'); END")
         .execute(&pool).await.unwrap();
-    assert!(
+    assert_eq!(
         library
             .save(sample(), "Lost", Some(&first), None)
             .await
-            .is_err()
+            .unwrap_err(),
+        SAVE_DB
+    );
+    assert_eq!(
+        library
+            .rename(&first.id, &first.token, "Lost")
+            .await
+            .unwrap_err(),
+        RENAME
+    );
+    sqlx::query("CREATE TRIGGER stop_delete BEFORE DELETE ON builds BEGIN SELECT RAISE(FAIL,'simulate interruption'); END")
+        .execute(&pool).await.unwrap();
+    assert_eq!(
+        library.delete(&first.id, &first.token).await.unwrap_err(),
+        DELETE
     );
     pool.close().await;
+    // a failed lookup before publication must also preserve the draft
+    assert_eq!(
+        library
+            .save(sample(), "Lost", Some(&first), None)
+            .await
+            .unwrap_err(),
+        SAVE_DB
+    );
+    assert_eq!(
+        library.delete(&first.id, &first.token).await.unwrap_err(),
+        DELETE
+    );
+    assert_eq!(library.open(&first.id).await.unwrap_err(), BUSY);
+    for (_, message) in [SAVE_DB, RENAME, DELETE, WRITE, BUSY] {
+        assert!(message.contains("try again") || message.contains("Try again"));
+        assert!(!message.to_lowercase().contains("restart"));
+    }
     let again = Library::new(crate::open_database(dir.path()).await.unwrap(), dir.path());
     assert_eq!(again.open(&first.id).await.unwrap(), (first, sample()));
 }
