@@ -74,3 +74,30 @@ M00 reviewed these frames as images. Exercise each failure and recovery in the o
 ## Design handoff
 
 Use the reviewed frames for layout and the linked specifications for behavior beyond the demo. Test with real inputs as each control lands. Repeat the [four walkthroughs](#walkthroughs) together in [M08](../milestones/08-performance.md). Record results in the owning milestone. Keep accepted design changes in the [decision record](../decisions/README.md) and update affected tasks and checks together.
+
+## Visual review
+
+The Blueprint style page in [Figma](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=60-2) supplies the paper, lettering and controls. Follow [D17](../decisions/README.md#d17-give-the-app-the-feel-of-a-physical-blueprint). Use a single panel border with a filled active control. Anchor print texture to the map as the player pans. The one-block grid moves with the active 3D layer. It stays behind the active blocks and lets lower layers show through.
+
+Review the running screens against the product owner's twenty checks.
+
+1. Avoid purple-to-blue and pink gradients.
+2. Keep text a solid color.
+3. Avoid neon glow and heavy ambient shadows.
+4. Keep glossy shapes and nebula effects off the first screen.
+5. Limit pills and badges.
+6. Use purposeful icons without emoji or sparkles.
+7. Minimize borders, dividers and decorative stripes.
+8. Avoid numbered captions and widely spaced uppercase labels.
+9. Keep typography consistent without forced serif and monospace pairings.
+10. Avoid formulaic italic emphasis.
+11. Give controls a hierarchy that reflects the task.
+12. Use dither to convey information. Avoid filler patterns and ASCII art.
+13. Make diagrams readable at normal size.
+14. Avoid transitions that slow scanning.
+15. Check contrast and give active controls a filled state.
+16. Use concrete copy and remove placeholders.
+17. Keep conversation and implementation details out of the interface.
+18. Only claim verified outcomes.
+19. Provide recovery, clear errors and undo for edits.
+20. Test forms, semantic controls, keyboard focus, accessible names, images and smaller desktop windows.

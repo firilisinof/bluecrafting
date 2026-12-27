@@ -81,4 +81,12 @@ Lucas described the visual direction on 2026-12-27, relayed in review note 11.
 
 > One thing to be in mind that was not discussed. The app should feel like working with blueprints (skeuomorphism, blueprint grids). When feasible, revamp the interface colors, design, background, etc. I would like the pages to have a blue-ish texture with dithered images and grainy gradients. This calls for a very creative effort, use the tools that most professionals would use to create this.
 
-Use blue paper, drafting lines and restrained grain across the approved layouts. The grid belongs to the paper. Keep D10 through D16 in effect, including the single 3D canvas and the minimal viewer. Preserve recognizable colors on the map, blocks, icons and thumbnails. Include any required fonts and textures locally with permission for redistribution. Check legibility and offline operation in the final walkthroughs.
+Lucas clarified the grid and review criteria in two follow-up messages, relayed in note 12.
+
+> The background should not have a grid (this confuses the users about editor grid (which you should add to indicate the current layer).
+
+> When designing the interface, UI and user experience check these 20 common signs of bad design
+
+Keep the blue paper free of grids. In Layers, draw one horizontal plane at the base of the active layer, with a square per block and a two-block margin. Move it with the cut. It never takes a pick. This keeps D10 and D11 in effect. There is still just one 3D canvas.
+
+Use a five-blue print for the map and dither thumbnails and dimmed context. Preserve game colors on the current layer, the complete model, extractor and material icons. Use red pencil hatching for removals. Ship any required fonts and textures locally with permission for redistribution. Review each screen against the [design checks](../specifications/user-interface.md#visual-review) before closing its milestone.
