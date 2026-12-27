@@ -91,11 +91,31 @@ impl Volume {
     }
 
     pub fn visit_rows(&self, mut row: impl FnMut(u32, usize, &[u16])) {
+        let _: Result<(), std::convert::Infallible> = self.try_visit_rows(None, |k, w, r| {
+            row(k, w, r);
+            Ok(())
+        });
+    }
+
+    pub fn try_visit_rows<E>(
+        &self,
+        layer: Option<u32>,
+        mut row: impl FnMut(u32, usize, &[u16]) -> Result<(), E>,
+    ) -> Result<(), E> {
+        if layer.is_some_and(|n| n >= self.bounds.size()[1]) {
+            return Ok(());
+        }
+        let height = layer.map(|n| self.bounds.min[1] + n as i32);
         for (i, cells) in self.sections.iter().enumerate() {
             let b = self.bounds.section(i as u32);
-            let width = b.size()[0] as usize;
-            let mut j = 0;
-            for y in b.min[1]..=b.max[1] {
+            let start_y = height.unwrap_or(b.min[1]);
+            if !(b.min[1]..=b.max[1]).contains(&start_y) {
+                continue;
+            }
+            let [w, _, d] = b.size();
+            let width = w as usize;
+            let mut j = (start_y.abs_diff(b.min[1]) * w * d) as usize;
+            for y in start_y..=height.unwrap_or(b.max[1]) {
                 for z in b.min[2]..=b.max[2] {
                     let start = self.bounds.offset([b.min[0], y, z]);
                     row(
@@ -106,11 +126,12 @@ impl Volume {
                         } else {
                             &cells[j..j + width]
                         },
-                    );
+                    )?;
                     j += width;
                 }
             }
         }
+        Ok(())
     }
 
     // transient local working set for random access during meshing, picking and editing

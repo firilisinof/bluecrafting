@@ -1,0 +1,357 @@
+use std::{collections::BTreeMap, fs::File, io::Write};
+
+use blueprint::{
+    Bounds, Decoration, MaterialRequest, Materials, NoticeKind, Selection, State, Volume,
+};
+use minecraft::assets::GameData;
+use zip::{ZipWriter, write::SimpleFileOptions};
+
+// a data-only item registry with no usable block meshes or installed game files
+fn game() -> GameData {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("input.jar");
+    let mut zip = ZipWriter::new(File::create(&path).unwrap());
+    for name in [
+        "version.json",
+        "assets/minecraft/blockstates/stone.json",
+        "assets/minecraft/models/block/stone.json",
+        "assets/minecraft/textures/block/stone.png",
+        "data/minecraft/recipe/stone.json",
+    ] {
+        zip.start_file(name, SimpleFileOptions::default()).unwrap();
+        if name == "version.json" {
+            zip.write_all(br#"{"id":"1.21","world_version":3953}"#)
+                .unwrap()
+        }
+    }
+    for id in "stone oak_door blue_bed piston sticky_piston oak_slab oak_sign blue_banner torch redstone_torch
+      skeleton_skull horn_coral_fan redstone string wheat_seeds carrot cocoa_beans glow_berries melon_seeds kelp twisting_vines
+      snow pink_petals sea_pickle turtle_egg vine glow_lichen sculk_vein white_candle cake flower_pot dandelion
+      sunflower large_fern small_dripleaf pitcher_plant cauldron powder_snow_bucket dirt stone_bricks stone_brick_stairs
+      item_frame glow_item_frame armor_stand diamond diamond_helmet painting".split_whitespace() {
+        zip.start_file(format!("assets/minecraft/models/item/{id}.json"),SimpleFileOptions::default()).unwrap();
+    }
+    zip.finish().unwrap();
+    GameData::load(&path, |_| Ok(())).unwrap()
+}
+
+fn state(text: &str) -> State {
+    let mut parts = text.split_whitespace();
+    State {
+        name: format!("minecraft:{}", parts.next().unwrap()),
+        properties: parts
+            .map(|p| {
+                let (k, v) = p.split_once('=').unwrap();
+                (k.to_string(), v.to_string())
+            })
+            .collect(),
+    }
+}
+
+fn volume(blocks: &[&str], width: u32) -> Volume {
+    let h = blocks.len() as u32 / width;
+    let bounds = Bounds::from_corners([0, 0], [width as i32 - 1, 0], 0, h as i32 - 1);
+    let mut palette = vec![state("air")];
+    let mut sections = vec![];
+    for i in 0..bounds.sections().volume() {
+        let section = bounds.section(i);
+        sections.push(
+            (0..section.volume())
+                .map(|local| {
+                    let text = blocks[bounds.offset(section.point(local)) as usize];
+                    if text == "air" {
+                        return 0;
+                    }
+                    let value = state(text);
+                    if let Some(idx) = palette.iter().position(|v| v == &value) {
+                        return idx as u16;
+                    }
+                    palette.push(value);
+                    (palette.len() - 1) as u16
+                })
+                .collect(),
+        )
+    }
+    let v = Volume {
+        palette,
+        bounds,
+        decorations: vec![],
+        sections,
+    };
+    v.validate().unwrap();
+    v
+}
+
+fn report(v: &Volume, g: &GameData, layer: Option<u32>) -> Materials {
+    materials::count(
+        v,
+        &Selection::default(),
+        g,
+        MaterialRequest { layer, after: None },
+        || Ok(()),
+    )
+    .unwrap()
+}
+fn totals(r: &Materials) -> BTreeMap<&str, u64> {
+    r.items
+        .iter()
+        .map(|row| (row.id.as_str(), row.total))
+        .collect()
+}
+
+#[test]
+fn placement_table() {
+    let g = game();
+    for (input, expected) in [
+        ("oak_slab type=double", "oak_slab:2"),
+        ("snow layers=7", "snow:7"),
+        ("white_candle candles=4", "white_candle:4"),
+        ("sea_pickle pickles=2", "sea_pickle:2"),
+        ("turtle_egg eggs=3", "turtle_egg:3"),
+        ("pink_petals flower_amount=4", "pink_petals:4"),
+        ("vine west=true east=true south=true", "vine:3"),
+        ("sculk_vein up=true north=true", "sculk_vein:2"),
+        ("glow_lichen east=true down=true up=true", "glow_lichen:3"),
+        ("potted_dandelion", "flower_pot:1 dandelion:1"),
+        ("white_candle_cake", "cake:1 white_candle:1"),
+        ("redstone_wall_torch", "redstone_torch:1"),
+        ("wall_torch", "torch:1"),
+        ("oak_wall_sign", "oak_sign:1"),
+        ("blue_wall_banner", "blue_banner:1"),
+        ("skeleton_wall_skull", "skeleton_skull:1"),
+        ("horn_coral_wall_fan", "horn_coral_fan:1"),
+        ("tripwire", "string:1"),
+        ("redstone_wire", "redstone:1"),
+        ("wheat", "wheat_seeds:1"),
+        ("carrots", "carrot:1"),
+        ("attached_melon_stem", "melon_seeds:1"),
+        ("cocoa", "cocoa_beans:1"),
+        ("cave_vines_plant", "glow_berries:1"),
+        ("twisting_vines_plant", "twisting_vines:1"),
+        ("kelp_plant", "kelp:1"),
+        ("water_cauldron", "cauldron:1 water:1"),
+        ("lava_cauldron", "cauldron:1 lava:1"),
+        ("powder_snow_cauldron", "cauldron:1 powder_snow_bucket:1"),
+        ("farmland", "dirt:1"),
+        ("dirt_path", "dirt:1"),
+        ("oak_slab waterlogged=true", "water:1 oak_slab:1"),
+    ] {
+        let r = report(&volume(&[input], 1), &g, None);
+        let expected = expected
+            .split_whitespace()
+            .map(|s| {
+                let (id, n) = s.split_once(':').unwrap();
+                (id, n.parse().unwrap())
+            })
+            .collect();
+        assert_eq!(totals(&r), expected, "{input}");
+        assert!(!r.notices.iter().any(|n| n.kind.incomplete()), "{input}");
+    }
+}
+
+#[test]
+fn multipart_uses_full_selection_and_crosses_section_seams() {
+    let g = game();
+    for id in [
+        "oak_door",
+        "sunflower",
+        "large_fern",
+        "small_dripleaf",
+        "pitcher_plant",
+    ] {
+        let lower = format!("{id} half=lower");
+        let upper = format!("{id} half=upper");
+        let mut blocks = vec!["air"; 15];
+        blocks.extend([lower.as_str(), upper.as_str()]);
+        let v = volume(&blocks, 1);
+        assert_eq!(totals(&report(&v, &g, None)), BTreeMap::from([(id, 1)]));
+        assert_eq!(totals(&report(&v, &g, Some(15))), BTreeMap::from([(id, 1)]));
+        let top = report(&v, &g, Some(16));
+        assert!(top.items.is_empty());
+        assert_eq!(top.notices[0].kind, NoticeKind::FromBelow);
+        let mut selection = Selection::default();
+        selection.overrides.insert(15, false);
+        let split =
+            materials::count(&v, &selection, &g, MaterialRequest::default(), || Ok(())).unwrap();
+        assert_eq!(split.notices[0].kind, NoticeKind::Split);
+        assert_eq!(split.notices[0].key, 16);
+        assert_eq!(split.items[0].total, 1);
+    }
+    let v = volume(
+        &[
+            "blue_bed facing=east part=foot",
+            "blue_bed facing=east part=head",
+            "sticky_piston extended=true facing=east",
+            "piston_head type=sticky facing=east",
+        ],
+        4,
+    );
+    let r = report(&v, &g, None);
+    assert_eq!(
+        totals(&r),
+        BTreeMap::from([("blue_bed", 1), ("sticky_piston", 1)])
+    );
+    assert!(r.notices.is_empty());
+    let split = report(
+        &volume(
+            &[
+                "blue_bed facing=north part=foot",
+                "blue_bed facing=east part=head",
+            ],
+            2,
+        ),
+        &g,
+        None,
+    );
+    assert_eq!(split.notices[0].kind, NoticeKind::Split);
+}
+
+#[test]
+fn orientations_hidden_interiors_and_multiple_decorations() {
+    let g = game();
+    let mut v = volume(
+        &[
+            "stone_brick_stairs facing=east",
+            "stone_brick_stairs facing=north",
+            "oak_wall_sign",
+            "blue_wall_banner",
+        ],
+        4,
+    );
+    for (i, (kind, key, details)) in [
+        ("sign", 2, None),
+        ("banner", 3, None),
+        ("painting", 1, None),
+        (
+            "item_frame",
+            0,
+            Some(("Item", r#"{"id":"minecraft:diamond"}"#)),
+        ),
+        (
+            "glow_item_frame",
+            0,
+            Some(("Item", r#"{"id":"minecraft:diamond"}"#)),
+        ),
+        (
+            "armor_stand",
+            1,
+            Some((
+                "ArmorItems",
+                r#"[{},{},{},{"id":"minecraft:diamond_helmet"}]"#,
+            )),
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        v.decorations.push(Decoration {
+            id: i.to_string(),
+            kind: format!("minecraft:{kind}"),
+            position: [key as f64, 0., 0.],
+            anchor: [key, 0, 0],
+            rotation: [0.; 2],
+            details: details
+                .into_iter()
+                .map(|(k, v)| (k.to_owned(), v.to_owned()))
+                .collect(),
+        })
+    }
+    v.validate().unwrap();
+    let r = report(&v, &g, None);
+    assert!(r.notices.is_empty());
+    assert_eq!(
+        totals(&r),
+        BTreeMap::from([
+            ("stone_brick_stairs", 2),
+            ("oak_sign", 1),
+            ("blue_banner", 1),
+            ("painting", 1),
+            ("item_frame", 1),
+            ("glow_item_frame", 1),
+            ("diamond", 2),
+            ("armor_stand", 1),
+            ("diamond_helmet", 1)
+        ])
+    );
+    let mut exclude = Selection::default();
+    exclude.overrides.insert(v.decoration_key(4), false);
+    exclude.overrides.insert(2, false);
+    let r = materials::count(&v, &exclude, &g, MaterialRequest::default(), || Ok(())).unwrap();
+    let items = totals(&r);
+    assert_eq!(items["diamond"], 1);
+    assert!(!items.contains_key("glow_item_frame") && !items.contains_key("oak_sign"));
+    let v = volume(&["stone_bricks"; 70], 35);
+    assert_eq!(report(&v, &g, None).items[0].total, 70);
+    assert_eq!(report(&v, &g, Some(1)).items[0].total, 35);
+}
+
+#[test]
+fn sources_survival_unknown_and_cycling() {
+    let g = game();
+    let v = volume(
+        &[
+            "water level=0",
+            "water level=4",
+            "oak_slab waterlogged=true",
+            "bedrock",
+            "missing",
+            "bedrock",
+            "fire",
+        ],
+        7,
+    );
+    let r = report(&v, &g, None);
+    assert_eq!(totals(&r), BTreeMap::from([("water", 2), ("oak_slab", 1)]));
+    use NoticeKind::*;
+    assert_eq!(
+        r.notices
+            .iter()
+            .map(|n| (n.kind, n.key))
+            .collect::<Vec<_>>(),
+        [
+            (Unknown, 4),
+            (Survival, 3),
+            (Survival, 6),
+            (Flowing, 1),
+            (Waterlogged, 2)
+        ]
+    );
+    for (after, key) in [(3, 5), (5, 3)] {
+        let r = materials::count(
+            &v,
+            &Selection::default(),
+            &g,
+            MaterialRequest {
+                layer: None,
+                after: Some(after),
+            },
+            || Ok(()),
+        )
+        .unwrap();
+        assert!(r.notices[1].multiple);
+        assert_eq!(r.notices[1].key, key);
+    }
+    assert!(
+        materials::count(
+            &v,
+            &Selection::default(),
+            &g,
+            MaterialRequest {
+                layer: Some(1),
+                after: None
+            },
+            || Ok(())
+        )
+        .is_err()
+    );
+    assert!(
+        materials::count(
+            &v,
+            &Selection::default(),
+            &g,
+            MaterialRequest::default(),
+            || anyhow::bail!("cancelled")
+        )
+        .is_err()
+    );
+}

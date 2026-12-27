@@ -139,6 +139,17 @@ impl GameData {
         Ok(out)
     }
 
+    pub fn has_item(&self, id: &str) -> bool {
+        // a missing inventory model need not erase a known item from the shopping list
+        self.files
+            .contains_key(&format!("assets/minecraft/models/item/{id}.json"))
+            || self.language.contains_key(&format!("item.minecraft.{id}"))
+            || (self.language.contains_key(&format!("block.minecraft.{id}"))
+                && self
+                    .files
+                    .contains_key(&format!("assets/minecraft/blockstates/{id}.json")))
+    }
+
     pub fn label(&self, name: &str) -> String {
         let id = name.strip_prefix("minecraft:").unwrap_or(name);
         for prefix in ["block", "item", "entity"] {

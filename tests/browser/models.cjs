@@ -2,6 +2,7 @@ const assert=require('node:assert/strict')
 const {join}=require('node:path')
 const {execFileSync}=require('node:child_process')
 const {test, button, game, ready, serve, sample}=require('./runtime.cjs')
+const {post,totals}=require('./counts.cjs')
 const {outline, save, byte}=require('./fixture.cjs')
 
 const frames=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
@@ -27,7 +28,7 @@ test(async({dir,pageFor})=>{
     execFileSync('python3',['-c',`import sys,zipfile
 with zipfile.ZipFile(sys.argv[1]) as a, zipfile.ZipFile(sys.argv[2],"w") as b:
  for name in a.namelist():
-  if name.endswith(('.json','.png')) and name!='assets/minecraft/models/block/chiseled_stone_bricks.json':b.writestr(name,a.read(name))`,process.env.BLUEPRINTS_JAR,jar])
+  if name.endswith(('.json','.png')) and not ('/models/' in name and name.endswith('/chiseled_stone_bricks.json')):b.writestr(name,a.read(name))`,process.env.BLUEPRINTS_JAR,jar])
     save(folder,{min,max,block:(x,y,z)=>{
         if(z===0&&y===1)return 'gold_block'
         if(z===1&&y===1)return base[x]
@@ -51,6 +52,8 @@ with zipfile.ZipFile(sys.argv[1]) as a, zipfile.ZipFile(sys.argv[2],"w") as b:
         await game(page)
         const canvas=page.locator('canvas[data-ready=true]')
         await canvas.waitFor()
+        const report=await (await post(page,(await models).url().replace(/models$/,'materials'),null)).json()
+        assert.equal(totals(report).chiseled_stone_bricks,1)
         const bytes=await (await models).body()
         const [states,extras]=JSON.parse(bytes.subarray(4,4+bytes.readUInt32LE(0)))
         assert.equal(states.filter(s=>s.missing).length,1)

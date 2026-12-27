@@ -5,6 +5,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
+materials = { path = "../../crates/materials" }
 blueprint = { path = "../../crates/blueprint" }
 minecraft = { path = "../../crates/minecraft" }
 serde = { version = "1", features = ["derive"] }

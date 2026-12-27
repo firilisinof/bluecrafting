@@ -1,3 +1,5 @@
+mod materials;
+pub use materials::*;
 mod models;
 pub use models::*;
 mod bounds;

@@ -10,7 +10,7 @@ The [Materials panel](user-interface.md#viewer-layout) starts closed and opens f
 
 Keep occupied positions, placeable items and raw resources separate. Group items by what the player must carry. Two stairs with different orientations use the same item. Preserve their orientations for [rendering](rendering.md). Show a small 3D block icon, the name and one total for each item, without a stack breakdown or a summary count, as recorded in [D14](../decisions/README.md#d14-show-only-what-the-player-needs-in-the-viewer).
 
-### Proposed counting rules
+### Counting rules
 
 Resolve multipart objects in the full extraction before filtering by layer. The [Litematica counting rules](https://github.com/sakura-ryoko/litematica/blob/ea362150b4962d87e55483bfb634e7bccc79bbc4/src/main/java/fi/dy/masa/litematica/materials/MaterialCache.java#L468-L529) illustrate the distinction.
 
@@ -18,6 +18,24 @@ Resolve multipart objects in the full extraction before filtering by layer. The 
 - Charge two slabs for a double slab and the actual count for stacked candles. Count an item frame separately from its displayed item.
 - Identify fluid sources, flowing cells and waterlogged blocks separately. Show source placements without guessing how many reusable buckets the player owns.
 - Report unknown mappings, missing chunks and items unavailable in survival. Keep positions for diagnostics and identify affected blocks visually without displaying coordinates in the viewer. Mark affected totals incomplete. Never substitute air, a generic block or a zero cost.
+
+#### Placement details for Java 1.21
+
+| Source | Count |
+| --- | --- |
+| Doors, beds, large flowers, tall grass, tall seagrass, large fern, pitcher plant, mature pitcher crop and small dripleaf | Charge the base or foot. Check that the selected companion matches even across a section seam. Count a lone half once as an estimate and mark it incomplete. |
+| Extended piston | Charge the piston, including its matching head. Flag a split pair. |
+| Snow, candles, sea pickles, turtle eggs and pink petals | Use layers, candles, pickles, eggs or flower amount. |
+| Vines, glow lichen and sculk veins | One per attached face, with a minimum of one. |
+| Potted plant, candle cake or filled cauldron | Count both constituents. Use a single filling for each cauldron. |
+| Wall torch, sign, hanging sign, banner, head, skull or coral fan | Use the corresponding carried item. Attached text and patterns do not add another sign or banner. |
+| Redstone wire, tripwire, crops, stems, cocoa, berry bushes, kelp and trailing vines | Map to dust, string or the corresponding seeds, produce or plant. |
+| Dirt path and farmland | Bring dirt and shape it in place. |
+| Water and lava | Count source placements, including a water source for a waterlogged block. Report flowing cells separately. |
+| Painting, frame or armor stand | One per included entity. Also count each displayed item or occupied equipment slot once. Omit container contents. |
+| No matching item or no direct survival placement | Keep separate mapping and survival notices. Give each a location in the original selection. Reject an unreadable or ungenerated chunk before offering any quantities. |
+
+Count the finished item for decorated blocks. This list covers the placed banner and displayed equipment. It does not estimate cosmetic dyes, patterns, armor trims, wear or custom text. Preserve those supported details in the volume.
 
 ## Raw materials
 

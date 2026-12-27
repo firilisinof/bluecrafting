@@ -1,0 +1,15 @@
+[package]
+name = "materials"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+serde_json = "1"
+blueprint = { path = "../blueprint" }
+minecraft = { path = "../minecraft" }
+
+[dev-dependencies]
+tempfile = "3"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }

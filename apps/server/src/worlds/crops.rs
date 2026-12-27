@@ -8,7 +8,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use blueprint::{Bounds, CropStatus, Volume};
+use blueprint::{Bounds, CropStatus, MaterialRequest, Selection, Volume};
 use tokio::task::spawn_blocking;
 
 use super::{Jobs, WORKERS, lookup};
@@ -18,6 +18,7 @@ pub(super) struct Workspace {
     revision: u32,
     status: Option<CropStatus>,
     volume: Option<Arc<Volume>>,
+    selection: Arc<Selection>,
 }
 
 impl Workspace {
@@ -37,6 +38,10 @@ impl Workspace {
 pub(super) fn routes() -> Router<Jobs> {
     Router::new()
         .route("/api/worlds/{id}/crops/{revision}/models", get(models))
+        .route(
+            "/api/worlds/{id}/crops/{revision}/materials",
+            post(materials),
+        )
         .route(
             "/api/worlds/{id}/crops/{revision}",
             post(start).get(status).delete(cancel),
@@ -72,6 +77,7 @@ async fn start(
             revision,
             status: Some(CropStatus::Reading(0)),
             volume: None,
+            selection: Arc::default(),
         };
     }
     tokio::spawn(async move {
@@ -191,6 +197,50 @@ async fn models(
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     Ok(match result {
         Ok(data) => data.into_response(),
+        Err(reason) => (StatusCode::UNPROCESSABLE_ENTITY, format!("{reason:#}")).into_response(),
+    })
+}
+
+async fn materials(
+    State(jobs): State<Jobs>,
+    Extension(game): Extension<crate::game::Game>,
+    Path((id, revision)): Path<(String, u32)>,
+    Json(request): Json<MaterialRequest>,
+) -> Result<Response, StatusCode> {
+    let job = lookup(&jobs, &id)?;
+    let data = game.data().ok_or(StatusCode::CONFLICT)?;
+    let (volume, selection) = {
+        let current = job.crop.lock().unwrap();
+        if current.revision != revision {
+            return Err(StatusCode::CONFLICT);
+        }
+        (
+            current.volume.clone().ok_or(StatusCode::CONFLICT)?,
+            current.selection.clone(),
+        )
+    };
+    let permit = WORKERS
+        .acquire()
+        .await
+        .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    let result = spawn_blocking(move || {
+        let _permit = permit;
+        materials::count(&volume, &selection, &data, request, || {
+            job.check()?;
+            let current = job.crop.lock().unwrap();
+            ensure!(
+                current.revision == revision
+                    && current.volume.is_some()
+                    && Arc::ptr_eq(&selection, &current.selection),
+                "The selection changed. Reopen Materials."
+            );
+            Ok(())
+        })
+    })
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(match result {
+        Ok(report) => Json(report).into_response(),
         Err(reason) => (StatusCode::UNPROCESSABLE_ENTITY, format!("{reason:#}")).into_response(),
     })
 }
