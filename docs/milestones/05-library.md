@@ -1,6 +1,6 @@
 # M05 Library
 
-**Status** Planned
+**Status** Ready
 
 **Depends on** [M04](04-materials.md)
 

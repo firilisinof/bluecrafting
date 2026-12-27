@@ -1,6 +1,6 @@
 # M04 Building materials and inspection
 
-**Status** In progress
+**Status** Done
 
 **Depends on** [M03](03-rendering.md)
 
@@ -126,3 +126,9 @@ One door spanning two layers requires one door item. One double slab requires tw
 - Reversed all four pattern assignments. Unavailable patterns now leave only that side plain. Malformed cosmetic lists no longer block a whole chunk. The Rust test checks preservation and malformed data. The furniture case checks three working sides after a missing texture and still omits the inventory.
 - Tested four distinct patterns on north- and east-facing pots in Chrome 159. The new `pots.cjs` check compares a point per texture pixel after shading. All 1,792 samples across eight sides matched within two levels per channel. Reviewed all four angles and recaptured the furniture cases.
 - Next, repeat verification and the M04 review.
+
+### M04 · 2026-12-27 · Complete
+
+- Claude Opus 5.6 at high effort gave **GREEN FLAG M04** at `93889ff`. It checked the direction transform, observed pixel comparisons and eight updated captures against the visual rules. The tracking reviewer closed note 29. No outstanding blocking findings. Kept the JDK reference in the private review folder. Checked the linked direction report alongside that reference.
+- At this revision, formatting, native and Wasm lint, 37 Rust tests, the separate client model test, 22 Chrome scripts and the local placement audit passed. All 899 item pictures passed the coverage checks, and all 87 original file hashes matched. The remaining rendering and placement limits are in the specifications.
+- Next, M05.1 adds single-block decisions and versioned local saves.
