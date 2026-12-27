@@ -361,7 +361,8 @@ progress::-webkit-progress-value { background:var(--chalk); }
     .materials .row { gap:3px; }
     .materials button { padding:6px 8px; }
 }
-.placement-notes { margin:0 0 12px; }
+.placement-notes.incomplete { margin-bottom:12px; }
+.item-rows:not(:empty) + .placement-notes { margin-top:12px; }
 .placement-notes summary { padding:7px 10px; cursor:pointer; background:var(--sheet); font-weight:600; }
 .placement-notes.incomplete summary, .placement-notes [role=alert] { color:var(--pencil); }
 .placement-notes summary:focus-visible { outline-offset:-2px; }

@@ -23,7 +23,7 @@ struct List {
     slow: RwSignal<bool>,
     cursor: RwSignal<Option<blueprint::Notice>>,
     locating: RwSignal<bool>,
-    location_error: RwSignal<Option<String>>,
+    location_error: RwSignal<Option<(bool, String)>>,
 }
 
 impl List {
@@ -216,9 +216,24 @@ pub(super) fn Panel(scene: Scene) -> impl IntoView {
     }
 }
 
+fn quantity(total: u64) -> String {
+    let mut digits = total.to_string();
+    let mut i = digits.len();
+    while i > 3 {
+        i -= 3;
+        digits.insert(i, ',');
+    }
+    digits
+}
+
 #[component]
 fn Rows(list: List, report: Arc<Materials>) -> impl IntoView {
     let empty = report.items.is_empty() && report.notices.is_empty();
+    let (warnings, tips): (Vec<_>, Vec<_>) = report
+        .notices
+        .iter()
+        .cloned()
+        .partition(|n| n.kind.incomplete());
     let rows = report
         .items
         .iter()
@@ -229,14 +244,15 @@ fn Rows(list: List, report: Arc<Materials>) -> impl IntoView {
                 <li>
                     <img alt="" width="30" height="30" src=src/>
                     <span>{item.name.clone()}</span>
-                    <span>{item.total}</span>
+                    <span>{quantity(item.total)}</span>
                 </li>
             }
         })
         .collect_view();
     view! {
-        {(!report.notices.is_empty()).then(||view!{<Notices list notices=report.notices.clone()/>})}
+        {(!warnings.is_empty()).then(||view!{<Notices list notices=warnings/>})}
         {empty.then(||view!{<p>"No items in this scope."</p>})}
         <ul class="item-rows" aria-label="Blocks">{rows}</ul>
+        {(!tips.is_empty()).then(||view!{<Notices list notices=tips/>})}
     }
 }

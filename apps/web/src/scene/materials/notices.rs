@@ -88,7 +88,7 @@ impl List {
                     self.scene.locate(n.key);
                     self.cursor.set(Some(n));
                 }
-                Err(why) => self.location_error.set(Some(why)),
+                Err(why) => self.location_error.set(Some((last.kind.incomplete(), why))),
             }
         });
     }
@@ -115,9 +115,9 @@ pub(super) fn Notices(list: List, notices: Vec<Notice>) -> impl IntoView {
         }
     }).collect_view();
     view! {
-        <details class="placement-notes" class:incomplete=incomplete open=incomplete>
+        <details class="placement-notes" class:incomplete=incomplete>
             <summary>{if incomplete {"Incomplete totals"}else{"Placement notes"}}</summary>
-            {move ||list.location_error.get().map(|why|view!{<p role="alert">{why}</p>})}
+            {move ||list.location_error.get().filter(|(group,_)|*group==incomplete).map(|(_,why)|view!{<p role="alert">{why}</p>})}
             <ul>{rows}</ul>
         </details>
     }

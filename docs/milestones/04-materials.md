@@ -14,7 +14,7 @@ Tell the player what each block is and how many finished items to bring for a la
 
 - [x] **M04.1** Add Inspect and Measure with leading icons. Outline the picked block and show only its name beside it, including for a missing model. Hide the outline and label when clipped and restore them when visible. Measure spans in blocks.
 - [x] **M04.2** Convert selected block positions into placeable items on the backend. Account for multipart objects, multiple items in one cell and supported decorative elements.
-- [x] **M04.3** Open Materials on demand from the left, initially closed. In Blocks, switch between This layer and Whole build. Show a 3D block icon, name and one total per item. Omit stack breakdowns and summary counts. Preserve the states of grouped variants.
+- [ ] **M04.3** Open Materials on demand from the left, initially closed. In Blocks, switch between This layer and Whole build. Show a 3D block icon, name and one total per item. Omit stack breakdowns and summary counts. Preserve the states of grouped variants.
 - [x] **M04.4** Flag incomplete totals and distinguish unknown item mappings from survival limitations. Identify affected blocks in the model without displaying coordinates. [M07](07-crafting.md) handles unknown recipes separately.
 
 ## Acceptance criteria
@@ -54,7 +54,7 @@ One door spanning two layers requires one door item. One double slab requires tw
 
 - Implemented the left panel, initially closed. The first opening uses This layer in Layers or Whole build in Complete model. Later switches between views preserve the chosen scope. Icon batches use the viewer’s WebGPU pipeline offscreen. Each uses local inventory geometry or the game sprite for a generated item. The cache belongs to the open build.
 - Ran `materials.cjs` in Chrome 159. All six Harbor Gate layers and the whole build matched the approved figures, including 13 bricks and 9 stairs on layer 4. No requests while closed. In Whole build, stepping, orbiting, clipping and switching views caused no new count request. A delayed result for 3 could not replace 4. A temporary service failure recovered on Retry. Reviewed screenshots of the layer, whole build, retry and 820 × 610 panel.
-- Checked all 899 distinct carried item pictures in the Java block audit. Fixed a bare texture key in the heavy core model and inherited sprites for four waxed copper doors. The intact archive now resolves all 899 without fallback. In `catalog.cjs` all 899 reached the browser with visible pixels. The six Harbor Gate pictures have between 547 and 2,200 painted pixels each in a 64 × 64 image. Only the main canvas is visible in the DOM.
+- Checked all 899 distinct carried item pictures in the Java block audit. Fixed a bare texture key in the heavy core model and inherited sprites for four waxed copper doors. The intact archive now resolves all 899 without fallback. The first `catalog.cjs` test found nonempty 64 × 64 images for all 899. Its 8-pixel minimum missed icons that disappeared at display size. See the M04 review below. The six Harbor Gate pictures have between 547 and 2,200 painted pixels each in a 64 × 64 image. Only the main canvas is visible in the DOM.
 - On the academy ZIP the 98 tower rows appeared in 62 ms and all their icons in 163 ms. For the whole complex the 253 rows appeared in 130 ms and all icons in 320 ms. Neither list had missing pictures. Passed 35 Rust tests, formatting and native and Wasm lint.
 - Next, distinguish survival limits and unknown mappings, then inspect affected positions in the model.
 
@@ -65,3 +65,10 @@ One door spanning two layers requires one door item. One double slab requires tw
 - Addressed note 24. Removed the repeated heading. Kept the prior rows while a count is in flight, disabled location actions and showed Updating after 150 ms. Checked that failed counts remove old rows, late results cannot replace current ones and failed icons can retry independently of the visible totals.
 - Passed 35 Rust tests, formatting, native and Wasm lint, 18 browser scripts and the complete item model audit. Checked all 87 source hashes. Repeated the tower count and the two academy icon checks. Reviewed the visual checklist against 29 synthetic screenshots, including the compact window, measurement states and recovery. Warning text on the blue sheet measures 7.42 to 1. No design exceptions.
 - Next, review M04 with Claude Opus 5.6 at high effort before starting M05.
+
+### M04.4 · 2026-12-27 · First review and notice layout
+
+- Claude Opus 5.6 at high effort read `d072aaf..798e94e` and 29 screens. It requested a correction to the Glass Pane picture and the icon check. The original catalogue test accepted ten pixels on each of 17 panes and twenty on Iron Bars. A second check at the 30 px display size found zero on panes and two on the bars. This blocks M04.3 until fixed.
+- Addressed note 25 and the compact layout finding. Both disclosures start closed. Only incomplete totals appear above the items. Placement notes follow the last item. Five complete rows are visible at 820 × 610 with the warning present. Retested both sections, their Find actions and the upper-door reference. The whole complex now reads 1,315,662 Stone. Located all nine notices at the expected layers without changing the scope. Independent clicks on the barrier, budding amethyst and command block confirmed the picks.
+- In a separate Chrome 159 run, 120 consecutive Harbor Gate layer changes took 195 animation frames. None showed a blank list or requested another icon.
+- Next, repair the pane and bar icons, check the smallest pictures at display size and repeat the M04 gate.
