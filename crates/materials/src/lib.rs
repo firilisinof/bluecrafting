@@ -119,7 +119,7 @@ pub fn count(
                     Part::Whole => (),
                     Part::Split => entry.split.record(key, 1, after),
                     Part::Companion => {
-                        if layer.is_some() && state.property("half") == "upper" {
+                        if state.property("half") == "upper" {
                             entry.above.record(key, 1, after);
                         }
                         continue;
@@ -137,7 +137,9 @@ pub fn count(
         notices: BTreeMap::new(),
     };
     for (state, n) in volume.palette.iter().zip(freq) {
-        if n.above.count > 0 {
+        list.contained_water(state, n.placed);
+        list.contained_water(state, n.above);
+        if layer.is_some() && n.above.count > 0 {
             list.notice(NoticeKind::FromBelow, state.id(), n.above)
         }
         if n.split.count > 0 {

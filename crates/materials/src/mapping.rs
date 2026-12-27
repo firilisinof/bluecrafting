@@ -9,6 +9,7 @@ fn unavailable(id: &str) -> bool {
         id,
         "barrier"
             | "bedrock"
+            | "chorus_plant"
             | "light"
             | "structure_block"
             | "structure_void"
@@ -82,6 +83,16 @@ impl List<'_> {
         }
     }
 
+    pub(super) fn contained_water(&mut self, s: &State, hits: Hits) {
+        if hits.count > 0
+            && (s.property("waterlogged") == "true"
+                || matches!(s.id(), "kelp" | "kelp_plant" | "seagrass" | "tall_seagrass"))
+        {
+            self.item("water", hits, 1);
+            self.notice(Waterlogged, s.id(), hits);
+        }
+    }
+
     pub(super) fn block(&mut self, s: &State, hits: Hits) {
         let id = s.id();
         if id.contains(':') {
@@ -92,10 +103,6 @@ impl List<'_> {
             self.notice(Unknown, id, hits);
             return;
         };
-        if s.property("waterlogged") == "true" {
-            self.item("water", hits, 1);
-            self.notice(Waterlogged, id, hits);
-        }
         let alias;
         let item = match id {
             "water" | "lava" => match s.property("level") {

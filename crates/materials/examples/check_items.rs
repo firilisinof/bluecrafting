@@ -9,6 +9,13 @@ fn main() -> Result<()> {
         .nth(1)
         .context("Supply a local 1.21 client JAR")?;
     let game = GameData::load(Path::new(&jar), |_| Ok(()))?;
+    let inventory: std::collections::BTreeSet<_> = game
+        .files()
+        .filter_map(|(name, _)| {
+            name.strip_prefix("assets/minecraft/models/item/")?
+                .strip_suffix(".json")
+        })
+        .collect();
     let mut total = 0;
     let mut unsupported = vec![];
     let mut unknown = vec![];
@@ -39,6 +46,14 @@ fn main() -> Result<()> {
             MaterialRequest::default(),
             || Ok(()),
         )?;
+        for item in &report.items {
+            ensure!(
+                matches!(item.id.as_str(), "water" | "lava")
+                    || inventory.contains(item.id.as_str()),
+                "Block {id} mapped to {} without a corresponding item",
+                item.id
+            );
+        }
         if report.notices.iter().any(|n| n.kind == NoticeKind::Unknown) {
             unknown.push(id);
         } else if report

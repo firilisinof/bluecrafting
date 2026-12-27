@@ -25,7 +25,7 @@ fn game() -> GameData {
         }
     }
     for id in "stone oak_door blue_bed piston sticky_piston oak_slab oak_sign blue_banner torch redstone_torch
-      skeleton_skull horn_coral_fan redstone string wheat_seeds carrot cocoa_beans glow_berries melon_seeds kelp twisting_vines
+      skeleton_skull horn_coral_fan redstone string wheat_seeds carrot cocoa_beans glow_berries melon_seeds kelp seagrass twisting_vines
       snow pink_petals sea_pickle turtle_egg vine glow_lichen sculk_vein white_candle cake flower_pot dandelion
       sunflower large_fern small_dripleaf pitcher_plant cauldron powder_snow_bucket dirt stone_bricks stone_brick_stairs
       item_frame glow_item_frame armor_stand diamond diamond_helmet painting".split_whitespace() {
@@ -128,7 +128,8 @@ fn placement_table() {
         ("cocoa", "cocoa_beans:1"),
         ("cave_vines_plant", "glow_berries:1"),
         ("twisting_vines_plant", "twisting_vines:1"),
-        ("kelp_plant", "kelp:1"),
+        ("kelp_plant", "kelp:1 water:1"),
+        ("seagrass", "seagrass:1 water:1"),
         ("water_cauldron", "cauldron:1 water:1"),
         ("lava_cauldron", "cauldron:1 lava:1"),
         ("powder_snow_cauldron", "cauldron:1 powder_snow_bucket:1"),
@@ -353,5 +354,26 @@ fn sources_survival_unknown_and_cycling() {
             || anyhow::bail!("cancelled")
         )
         .is_err()
+    );
+}
+
+#[test]
+fn aquatic_cells_hold_water_even_above_the_placement() {
+    let g = game();
+    let v = volume(
+        &[
+            "tall_seagrass half=lower",
+            "tall_seagrass half=upper",
+            "chorus_plant",
+        ],
+        1,
+    );
+    let r = report(&v, &g, None);
+    assert_eq!(totals(&r), BTreeMap::from([("seagrass", 1), ("water", 2)]));
+    assert_eq!(r.notices[0].kind, NoticeKind::Survival);
+    assert_eq!(r.notices[0].key, 2);
+    assert_eq!(
+        totals(&report(&v, &g, Some(1))),
+        BTreeMap::from([("water", 1)])
     );
 }

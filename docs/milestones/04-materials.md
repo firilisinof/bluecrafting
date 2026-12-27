@@ -43,3 +43,9 @@ One door spanning two layers requires one door item. One double slab requires tw
 - Ran `counts.cjs`, `models.cjs` and `crop.cjs` in Chrome 159. The two-layer case charged the door once on the lower layer, referred the upper half to that layer, combined a double and single slab into three, omitted chest contents and charged two stair orientations together. A missing model still cost one chiseled stone bricks item. Unresolved chunks stop extraction. A canceled crop refused a later request. All 87 source hashes matched.
 - Manually audited layer 78 of the smaller academy crop (source Y 168). Read the 19 occupied positions from the packed sections separately. The roof ring had 8 deepslate bricks, with 4 polished deepslate walls at the corners and 4 andesite walls at the midpoints. Three stones lay outside the ring. No entity was anchored there. The server returned the same four totals and no notices. Whole-crop requests took 5 ms for the tower and 60 ms for the large complex, including the local request. The latter returned 253 item types and flagged barriers, budding amethyst and command blocks.
 - Next, show the Blocks list, item icons and both scopes in the left panel.
+
+### M04.2 · 2026-12-27 · Registry audit
+
+- Verified note 22 against the local archive. Chorus plant drops fruit and has no recipe, so it now reports a survival limitation. The audit checks each counted result independently against the intact inventory model paths, except for water and lava source placements. It passed all 1,062 block IDs, with 36 explicit limitations and 0 unknown IDs. Removing the kelp item model from a disposable archive made the audit fail as intended.
+- Added water source placements for kelp and seagrass cells, including the upper cell of a tall plant. All five material tests and native material lint passed.
+- Next, verify Blocks against Harbor Gate in the left panel.
