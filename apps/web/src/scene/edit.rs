@@ -32,7 +32,8 @@ pub(super) struct Edits {
     pub preview: RwSignal<bool>,
     pub busy: RwSignal<bool>,
     pub error: RwSignal<Option<String>>,
-    conflict: RwSignal<bool>,
+    pub conflict: RwSignal<bool>,
+    pub saved_after_loss: RwSignal<bool>,
     pub count: RwSignal<u32>,
     pub total: RwSignal<u32>,
     pub brush: RwSignal<bool>,
@@ -73,6 +74,7 @@ impl Edits {
             busy: RwSignal::new(false),
             error: RwSignal::new(None),
             conflict: RwSignal::new(false),
+            saved_after_loss: RwSignal::new(false),
             count: RwSignal::new(0),
             total: RwSignal::new(0),
             brush: RwSignal::new(false),
@@ -97,7 +99,9 @@ impl Scene {
                     return None;
                 }
                 grid.reveal = reveal;
-                if self.edits.total.get_untracked() == self.edits.count.get_untracked() {
+                if self.failure.with_untracked(Option::is_some)
+                    || self.edits.total.get_untracked() == self.edits.count.get_untracked()
+                {
                     return None;
                 }
                 Some(grid.batches().into_iter().collect())
@@ -227,6 +231,23 @@ impl Scene {
         });
     }
 
+    async fn thumbnail(self) -> Option<String> {
+        if self.failure.with_untracked(Option::is_some) {
+            return None;
+        }
+        let camera = self
+            .grid
+            .with_value(|g| renderer::Camera::thumbnail(g.as_ref().unwrap()));
+        let picture = self
+            .gpu
+            .try_update_value(|slot| slot.as_mut().map(|gpu| gpu.thumbnail(camera)))??;
+        picture
+            .await
+            .ok()
+            .filter(|pixels| pixels.as_chunks::<4>().0.iter().any(|p| p[3] != 0))
+            .map(|pixels| STANDARD.encode(pixels))
+    }
+
     async fn submit(self, action: Finish) -> Result<(), String> {
         let path = self.project.with_value(|p| p.path.clone());
         let e = self.edits;
@@ -253,18 +274,7 @@ impl Scene {
         }
         if action != Finish::Preview {
             self.change_view(false);
-            let camera = self
-                .grid
-                .with_value(|g| renderer::Camera::thumbnail(g.as_ref().unwrap()));
-            let picture = self
-                .gpu
-                .try_update_value(|slot| slot.as_mut().unwrap().thumbnail(camera))
-                .unwrap();
-            let thumbnail = picture
-                .await
-                .ok()
-                .filter(|pixels| pixels.as_chunks::<4>().0.iter().any(|p| p[3] != 0))
-                .map(|pixels| STANDARD.encode(pixels));
+            let thumbnail = self.thumbnail().await;
             if self.viewer.is_disposed() {
                 return Ok(());
             }
@@ -306,6 +316,8 @@ impl Scene {
             e.name.set(saved.name.clone());
             e.saved.set(Some(saved));
             e.dirty.set(false);
+            e.saved_after_loss
+                .set(self.failure.with_untracked(Option::is_some));
         }
         Ok(())
     }

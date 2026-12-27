@@ -204,6 +204,7 @@ impl Scene {
         self.grid.set_value(Some(grid));
         self.can_retry.set(true);
         self.gpu.set_value(Some(result?));
+        self.edits.saved_after_loss.set(false);
         self.progress.set(100);
         self.schedule();
         Ok(())
@@ -479,6 +480,8 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     };
     let usable = move || scene.ready.get() && scene.failure.with(Option::is_none);
     let active = move || usable() && scene.viewer.get();
+    let recoverable = move || scene.can_retry.get() && edits.dirty.get() && edits.count.get() > 0;
+    let copy = move || edits.conflict.get() && edits.error.with(Option::is_some);
     let unable = move || !usable() || edits.count.get() == 0 || edits.busy.get();
     let library = move || scene.viewer.get() && !edits.preview.get();
     view! {
@@ -487,7 +490,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
                 <button on:click=back disabled=move||edits.busy.get()||edits.renaming.get()>{move||if library(){"Library"}else{"← Back"}}</button>
                 <edit::BuildName scene ui/>
             </div>
-            <div class="row" hidden=move ||scene.viewer.get()||edits.renaming.get()>
+            <div class="row" hidden=move ||scene.viewer.get()||edits.renaming.get()||scene.failure.with(Option::is_some)>
                 <span class="crop-size" title=info>{size}</span>
                 <button disabled=unable on:click=move |_|scene.finish(edit::Finish::Preview)>"Preview"</button>
                 <button class="primary" aria-label="Save" disabled=unable on:click=move |_|scene.finish(edit::Finish::Save)>
@@ -507,13 +510,18 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
                 <button on:click=back>"Cancel"</button>
             </div>
             <div class="building center" role="alert" hidden=move ||scene.failure.get().is_none()>
-                <h1>"Cannot draw this preview"</h1>
+                <h1>{move||if edits.saved_after_loss.get(){"Build saved. Preview unavailable"}else{"Cannot draw this preview"}}</h1>
                 <p>{move ||scene.failure.get()}</p>
+                {move||edits.error.get().map(|message|view!{<p>{message}</p>})}
                 <div class="row">
+                    <button hidden=move||!recoverable() disabled=move||edits.busy.get()
+                        on:click=move |_|scene.finish(if copy(){edit::Finish::Copy}else{edit::Finish::Save})>
+                        {move||if edits.busy.get(){"Saving…"}else if copy(){"Save a copy"}else{"Save without thumbnail"}}
+                    </button>
                     <button class="primary" hidden=move||!scene.can_retry.get() disabled=move||edits.busy.get()
                         on:click=move |_|scene.retry(canvas)>"Retry preview"</button>
                     <button hidden=move||edits.saved.with(Option::is_some) disabled=move||edits.busy.get() on:click=back>"Adjust selection"</button>
-                    <button disabled=move||edits.busy.get() on:click=move |_|request_exit(true)>"Back to library"</button>
+                    <button hidden=library disabled=move||edits.busy.get() on:click=move |_|request_exit(true)>"Back to library"</button>
                 </div>
             </div>
             <edit::Controls scene/>

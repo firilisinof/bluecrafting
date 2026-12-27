@@ -25,7 +25,9 @@ test(async ({dir,pageFor})=>{
             await game(page)
             await button(page,'Adjust selection').waitFor()
             if(process.env.QA)await page.screenshot({path:join(process.env.QA,i?'cannot-draw.png':'cannot-start.png')})
-            console.log('recovered',await page.locator('.building[role=alert] p').innerText())
+            const reason=await page.locator('.building[role=alert] p:visible').innerText()
+            assert.match(reason,i?/device was lost/:/device unavailable/)
+            console.log('recovered',reason)
             await button(page,'Adjust selection').click()
             await ready(page)
         }
