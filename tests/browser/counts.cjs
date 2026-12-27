@@ -12,7 +12,7 @@ function fixture(folder){
         'stone_brick_stairs[half=bottom,facing=south,shape=straight,waterlogged=false]',
         'bedrock','not_registered','white_candle[candles=3,lit=false,waterlogged=false]',
         'oak_slab[type=bottom,waterlogged=true]','water[level=3]','water[level=0]',
-        'potted_dandelion','blue_wall_banner[facing=south]','bedrock','infested_chiseled_stone_bricks','redstone_wire',
+        'potted_dandelion','blue_wall_banner[facing=south]','bedrock','infested_chiseled_stone_bricks','redstone_wire[power=0,east=none,west=none,north=none,south=none]',
         'blue_bed[facing=east,part=foot,occupied=false]','blue_bed[facing=east,part=head,occupied=false]',
         'chest[facing=south,type=single,waterlogged=false]',
     ]

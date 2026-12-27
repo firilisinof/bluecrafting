@@ -105,3 +105,9 @@ One door spanning two layers requires one door item. One double slab requires tw
 - Checked the local textures. Gave the dragon and piglin separate head geometry, including the snout, eyes, horns or ears. The dragon jaw is static. The other five use the standard skull layout. Corrected the chest face order, closed lids, latches and both halves of a double chest.
 - Used `containers.cjs` with Chrome 159 to inspect and pick all seven standing and seven wall-mounted heads. The two eyes had 130 and 135 purple pixels in the front view. The 30 px picture retained 349 pixels including 8 purple ones. Top samples for Chest, Trapped Chest and Ender Chest were RGB (169, 115, 37), (169, 115, 37) and (46, 65, 68). Both double lids met without a gap. Picked both sides of each latch. Reviewed the front, angle, top, item and wall captures and the new 899-item sheet.
 - Next, verify the remaining notice and small icon suggestions and repeat the M04 review.
+
+### M04.4 · 2026-12-27 · Placement notes between layers
+
+- Addressed the three other suggestions from the second review. An open disclosure now stays open through a layer change. Reopening Materials resets both groups. The redstone wire fixture now has all four connection states and its original color. Very small dark items such as Melon Seeds get the same lighter backing as black blocks.
+- In Chrome 159 checked that Placement notes stayed open after following an upper-door reference to the layer below, then closed with the panel. Rechecked incomplete counts, retries, the redstone model and the sheet at display size. Passed 36 Rust tests, native and Wasm lint and the targeted browser cases.
+- Next, repeat the complete verification run and request a new M04 decision.

@@ -20,9 +20,11 @@ impl Picture {
         // keep near-black items legible on the dark panel without recoloring their textures
         let mut visible = 0;
         let mut dim = 0;
+        let mut peak = 0;
         for &[r, g, b, a] in rgba.as_chunks::<4>().0 {
             if a > 28 {
                 visible += 1;
+                peak = peak.max(r.max(g).max(b));
                 if r.max(g).max(b) < 58 {
                     dim += 1;
                 }
@@ -30,7 +32,7 @@ impl Picture {
         }
         Ok(Self {
             url: images::data_url(&images::png(64, 64, rgba)?),
-            dark: dim * 10 > visible * 9,
+            dark: dim * 10 > visible * 9 || (visible < 700 && peak < 100),
         })
     }
 }
@@ -46,6 +48,7 @@ struct List {
     retry: RwSignal<u32>,
     busy: RwSignal<bool>,
     slow: RwSignal<bool>,
+    expanded: StoredValue<[bool; 2]>,
     cursor: RwSignal<Option<blueprint::Notice>>,
     locating: RwSignal<bool>,
     location_error: RwSignal<Option<(bool, String)>>,
@@ -137,6 +140,7 @@ impl List {
         };
         if !self.visible() || !self.scene.materials.get() {
             self.result.set(None);
+            self.expanded.set_value([false; 2]);
             self.busy.set(false);
             return;
         }
@@ -200,6 +204,7 @@ pub(super) fn Panel(scene: Scene) -> impl IntoView {
         retry: RwSignal::new(0),
         busy: RwSignal::new(false),
         slow: RwSignal::new(false),
+        expanded: StoredValue::new([false; 2]),
         cursor: RwSignal::new(None),
         locating: RwSignal::new(false),
         location_error: RwSignal::new(None),

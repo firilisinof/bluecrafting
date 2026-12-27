@@ -97,6 +97,13 @@ impl List {
 #[component]
 pub(super) fn Notices(list: List, notices: Vec<Notice>) -> impl IntoView {
     let incomplete = notices.iter().any(|n| n.kind.incomplete());
+    let index = usize::from(incomplete);
+    let open = list.expanded.get_value()[index];
+    let toggle = move |e: web_sys::Event| {
+        let expanded = event_target::<web_sys::Element>(&e).has_attribute("open");
+        list.expanded
+            .try_update_value(|items| items[index] = expanded);
+    };
     let rows=notices.into_iter().map(|n|{
         let name=n.name.clone();
         let kind=n.kind;
@@ -115,7 +122,7 @@ pub(super) fn Notices(list: List, notices: Vec<Notice>) -> impl IntoView {
         }
     }).collect_view();
     view! {
-        <details class="placement-notes" class:incomplete=incomplete>
+        <details class="placement-notes" class:incomplete=incomplete open=open on:toggle=toggle>
             <summary>{if incomplete {"Incomplete totals"}else{"Placement notes"}}</summary>
             {move ||list.location_error.get().filter(|(group,_)|*group==incomplete).map(|(_,why)|view!{<p role="alert">{why}</p>})}
             <ul>{rows}</ul>
