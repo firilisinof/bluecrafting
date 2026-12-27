@@ -1,6 +1,15 @@
 [workspace]
-members = ["apps/server", "apps/web", "crates/minecraft", "crates/renderer"]
+members = ["crates/blueprint", "apps/server", "apps/web", "crates/minecraft", "crates/renderer"]
 resolver = "3"
 
 [profile.dev]
 debug = "line-tables-only"
+
+[profile.dev.package.minecraft]
+opt-level = 2
+
+[profile.dev.package.fastnbt]
+opt-level = 2
+
+[profile.dev.package.miniz_oxide]
+opt-level = 2

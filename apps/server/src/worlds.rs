@@ -1,0 +1,170 @@
+use std::{
+    collections::HashMap,
+    env,
+    path::PathBuf,
+    process::{Command, Stdio},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::{Duration, Instant},
+};
+
+use anyhow::{Context, Result, ensure};
+use axum::{
+    Json, Router,
+    extract::{Path, State},
+    http::StatusCode,
+    routing::{get, post},
+};
+use blueprint::Opening;
+use minecraft::Source;
+use tokio::task::spawn_blocking;
+use uuid::Uuid;
+
+type Jobs = Arc<Mutex<HashMap<String, Arc<Job>>>>;
+
+struct Job {
+    active: Mutex<Instant>,
+    status: Mutex<Opening>,
+    source: Mutex<Option<Arc<Source>>>,
+    cancelled: AtomicBool,
+}
+
+impl Job {
+    fn check(&self) -> Result<()> {
+        ensure!(!self.cancelled.load(Ordering::Relaxed), "Cancelled");
+        Ok(())
+    }
+
+    fn import(&self, path: PathBuf) -> Result<Opening> {
+        let source = Source::open(&path, |percent| {
+            self.check()?;
+            *self.status.lock().unwrap() = Opening::Indexing(percent);
+            Ok(())
+        })?;
+        self.check()?;
+        let done = Opening::Worlds(source.worlds().to_vec(), source.warnings.clone());
+        *self.source.lock().unwrap() = Some(Arc::new(source));
+        Ok(done)
+    }
+}
+
+// only a native pick or an explicit launch-time input can grant access to a path
+pub fn pick(kind: &str, cancel: &AtomicBool) -> Result<Option<PathBuf>> {
+    let variable = if kind == "world" {
+        "BLUEPRINTS_WORLD"
+    } else {
+        "BLUEPRINTS_JAR"
+    };
+    if let Some(path) = env::var_os(variable) {
+        return Ok(Some(PathBuf::from(path)));
+    }
+    let mut child = Command::new("/usr/bin/osascript")
+        .args(["-l", "JavaScript", "-e", include_str!("pick.js"), kind])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .context("Cannot start the macOS file chooser")?;
+    while child.try_wait()?.is_none() {
+        if cancel.load(Ordering::Relaxed) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Ok(None);
+        }
+        std::thread::sleep(Duration::from_millis(40));
+    }
+    let output = child.wait_with_output()?;
+    ensure!(
+        output.status.success(),
+        "Could not open the macOS file chooser. Check permissions and try again. {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let path = String::from_utf8(output.stdout)?;
+    let path = path.strip_suffix('\n').unwrap_or(&path);
+    Ok((!path.is_empty()).then(|| PathBuf::from(path)))
+}
+
+pub fn router() -> Router {
+    let jobs = Jobs::default();
+    let weak = Arc::downgrade(&jobs);
+    tokio::spawn(async move {
+        loop {
+            tokio::time::sleep(Duration::from_secs(60)).await;
+            let Some(jobs) = weak.upgrade() else {
+                break;
+            };
+            jobs.lock().unwrap().retain(|_, job| {
+                let keep = job.active.lock().unwrap().elapsed() < Duration::from_secs(3600);
+                if !keep {
+                    job.cancelled.store(true, Ordering::Relaxed);
+                }
+                keep
+            });
+        }
+    });
+    Router::new()
+        .route("/api/worlds", post(start))
+        .route("/api/worlds/{id}", get(status).delete(cancel))
+        .with_state(jobs)
+}
+
+async fn start(State(jobs): State<Jobs>) -> Result<String, (StatusCode, &'static str)> {
+    let id = Uuid::new_v4().simple().to_string();
+    let job = Arc::new(Job {
+        active: Mutex::new(Instant::now()),
+        status: Mutex::new(Opening::Picking),
+        source: Mutex::new(None),
+        cancelled: AtomicBool::new(false),
+    });
+    {
+        let mut jobs = jobs.lock().unwrap();
+        if jobs.len() >= 4 {
+            return Err((
+                StatusCode::TOO_MANY_REQUESTS,
+                "Four worlds are already open. Return another tab to the library and retry.",
+            ));
+        }
+        jobs.insert(id.clone(), job.clone());
+    }
+    tokio::spawn(async move {
+        let worker = job.clone();
+        let result = spawn_blocking(move || match pick("world", &worker.cancelled)? {
+            Some(path) => worker.import(path),
+            None => Ok(Opening::Cancelled),
+        })
+        .await;
+        *job.status.lock().unwrap() = match result {
+            Ok(Ok(status)) => status,
+            Ok(Err(e)) => Opening::Failed(format!("{e:#}")),
+            Err(_) => Opening::Failed("Cannot read this world. Choose another save.".into()),
+        };
+    });
+    Ok(id)
+}
+
+fn lookup(jobs: &Jobs, id: &str) -> Result<Arc<Job>, StatusCode> {
+    let job = jobs
+        .lock()
+        .unwrap()
+        .get(id)
+        .cloned()
+        .ok_or(StatusCode::NOT_FOUND)?;
+    *job.active.lock().unwrap() = Instant::now();
+    Ok(job)
+}
+
+async fn status(
+    State(jobs): State<Jobs>,
+    Path(id): Path<String>,
+) -> Result<Json<Opening>, StatusCode> {
+    let job = lookup(&jobs, &id)?;
+    Ok(Json(job.status.lock().unwrap().clone()))
+}
+
+async fn cancel(State(jobs): State<Jobs>, Path(id): Path<String>) -> StatusCode {
+    if let Some(job) = jobs.lock().unwrap().remove(&id) {
+        job.cancelled.store(true, Ordering::Relaxed);
+    }
+    StatusCode::NO_CONTENT
+}

@@ -1,3 +1,5 @@
+mod worlds;
+
 use std::{
     env, fs,
     net::{Ipv4Addr, SocketAddrV4},
@@ -84,8 +86,18 @@ fn app(pool: SqlitePool, assets: &Path) -> Result<Router> {
         router = router.route_service(&format!("/pkg/{name}"), ServeFile::new(path));
     }
     Ok(router
-        .layer(middleware::from_fn(local_only))
-        .with_state(pool))
+        .with_state(pool)
+        .merge(worlds::router())
+        .route(
+            "/icons/folder.svg",
+            get(async || {
+                (
+                    [(header::CONTENT_TYPE, "image/svg+xml")],
+                    include_str!("../../web/icons/folder.svg"),
+                )
+            }),
+        )
+        .layer(middleware::from_fn(local_only)))
 }
 
 async fn local_only(request: Request, next: Next) -> Result<Response, StatusCode> {
@@ -95,13 +107,29 @@ async fn local_only(request: Request, next: Next) -> Result<Response, StatusCode
         .and_then(|value| value.to_str().ok())
         .ok_or(StatusCode::FORBIDDEN)?;
     if (host != ADDRESS.to_string() && host != format!("localhost:{}", ADDRESS.port()))
+        || (!request.method().is_safe() && !headers.contains_key(header::ORIGIN))
+        || headers
+            .get("sec-fetch-site")
+            .is_some_and(|v| v == "cross-site")
         || headers
             .get(header::ORIGIN)
             .is_some_and(|origin| *origin != format!("http://{host}"))
     {
         return Err(StatusCode::FORBIDDEN);
     }
-    Ok(next.run(request).await)
+    let api = request.uri().path().starts_with("/api/");
+    let mut response = next.run(request).await;
+    if api {
+        response.headers_mut().insert(
+            header::CACHE_CONTROL,
+            header::HeaderValue::from_static("no-store"),
+        );
+    }
+    response.headers_mut().insert(
+        header::X_FRAME_OPTIONS,
+        header::HeaderValue::from_static("DENY"),
+    );
+    Ok(response)
 }
 
 async fn status(State(pool): State<SqlitePool>) -> Result<String, StatusCode> {

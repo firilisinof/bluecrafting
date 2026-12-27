@@ -1,13 +1,13 @@
 # Implementation roadmap
 
-**Next task** [M01.1, Open a world](milestones/01-world-import.md#tasks). Start at [first launch](specifications/user-interface.md#library-and-extractor-layout). Open the same scratch save as a folder and inside a nested ZIP. Compare the name, spawn and data version, then check that the source bytes are unchanged. Map tiles come in M01.3 and the client JAR in M03.1.
+**Next task** [M01.2, Decode chunks](milestones/01-world-import.md#tasks). Verify both sides of zero, block properties and decorations in the folder and ZIP.
 
 Start with the [agent guide](README.md). M00 established the runtime and tested graphics and terrain assumptions. The product owner approved the [interface](specifications/user-interface.md) on 2026-12-27. Use those layouts and [decisions D10 onward](decisions/README.md#d10-inspect-layers-in-3d-only) for implementation. The watchtower grid was a graphics experiment. Each milestone below needs evidence from the running app.
 
 | Milestone | Status | Depends on | Result to demonstrate |
 | --- | --- | --- | --- |
 | [M00 Foundation and prototypes](milestones/00-foundation.md) | Done | None | Run locally, link Figma prototypes, test graphics and terrain assumptions |
-| [M01 World import and map](milestones/01-world-import.md) | Ready | M00 | Open, cancel or retry an import and find the academy from spawn or X and Z |
+| [M01 World import and map](milestones/01-world-import.md) | In progress | M00 | Open, cancel or retry an import and find the academy from spawn or X and Z |
 | [M02 Region selection](milestones/02-region-selection.md) | Planned | M01 | Outline a footprint, set heights and continue to a 3D preview |
 | [M03 Textured models and layers](milestones/03-rendering.md) | Planned | M02 | Switch between the complete model and a 3D cutaway on one canvas, then scrub layers |
 | [M04 Building materials](milestones/04-materials.md) | Planned | M03 | Inspect by name, measure and open Materials for a layer or the whole build |
