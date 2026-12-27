@@ -15,7 +15,7 @@ Select an approximate volume on the map, inspect it in 3D and refine its bounds 
 - [x] **M02.1** Let the player draw a rectangular footprint on the map. Reveal editable Bottom and Top fields and Continue. Show inclusive crop dimensions and source coordinates in the crop tools.
 - [x] **M02.2** Read the intersecting sections on the backend. Retain the full crop and original block states independently of preview geometry. Start with the manual selection until [M06](06-extraction.md) adds suggestions.
 - [x] **M02.3** Continue opens the 3D extractor preview. Use direct `wgpu` for orbit, pan, zoom, block picking and a visible boundary. Back returns to the map for adjustments.
-- [ ] **M02.4** Recompute affected data after bounds change. Discard stale previews if a newer request finishes first.
+- [x] **M02.4** Recompute affected data after bounds change. Discard stale previews if a newer request finishes first.
 
 ## Acceptance criteria
 
@@ -60,3 +60,10 @@ Draw two different footprints across a chunk boundary and zero. Drag in both dir
 
 - Inspected both previews and the dashed boundary. Another run expanded the smaller bound via Back and picked stone at 697, 160, 1200 and 677, 201, 1204 respectively. These are colored cubes. M03 adds game models, decorations and layers. The renderer refuses more than 16 million exposed faces.
 - Next, delay one result, change both the heights and footprint, and verify only the new preview appears.
+
+### M02.4 · 2026-12-27 · Revision handling
+
+- Ran `node tests/browser/revisions.cjs` in Chrome 159 on macOS. Held two completed data responses, changed Top seven times, changed Bottom, then redrew the footprint. Both obsolete jobs received DELETE. Released the held results in reverse order after the last crop was visible.
+- Only the latest 1 × 1 × 1 preview remained. The GPU pick returned copper at 1, 2, 1. Back restored that exact crop and the original world handle. An obsolete POST or DELETE cannot replace a newer revision on the server.
+- Formatting, workspace tests, native and Wasm Clippy, all six browser scripts and comparison of 87 input hashes passed. The backend rereads intersecting chunks after a change, reusing cached region bytes.
+- Next, submit M02 for the required independent review before starting M03.

@@ -268,7 +268,17 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
     }
     let previous = world.clone();
     Effect::new(move |_| {
-        if let Some(volume) = crop.ready.get() {
+        let current = footprint.valid().ok();
+        if crop
+            .requested
+            .get_value()
+            .is_some_and(|b| Some(b) != current)
+        {
+            crop.cancel();
+        }
+        if let Some(volume) = crop.ready.get()
+            && Some(volume.bounds) == current
+        {
             let mut world = previous.clone();
             world.draft = Some(Draft {
                 view: view.get_untracked(),
@@ -412,7 +422,7 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
             <div class="crop-result row" role="alert" hidden=move ||crop.error.get().is_none()>
                 <span>{move ||crop.error.get()}</span>
                 <button on:click=move |_|crop.cancel()>"Adjust"</button>
-                <button on:click=move |_|ui.open()>"Choose another"</button>
+                <button on:click=move |_|{crop.cancel();ui.open()}>"Choose another"</button>
             </div>
             <form class="jump" on:submit=jump>
                 <input aria-label="X, Z" placeholder="X, Z" autocomplete="off" prop:value=move ||field.get()
@@ -423,7 +433,7 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
             <div class="map-warning row" role="alert" hidden=move ||warning.get().is_none()>
                 <span>{move ||warning.get()}</span>
                 <button on:click=move |_|map.retry()>"Retry"</button>
-                <button class="primary" on:click=move |_|ui.open()>"Choose another"</button>
+                <button class="primary" on:click=move |_|{crop.cancel();ui.open()}>"Choose another"</button>
             </div>
             <div class="map-nav row">
                 <button title="Return to spawn" on:click=move |_|{

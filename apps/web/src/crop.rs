@@ -9,6 +9,7 @@ use crate::{Ui, check_response, get, send};
 
 #[derive(Clone, Copy)]
 pub struct Crop {
+    pub requested: StoredValue<Option<Bounds>>,
     pub progress: RwSignal<Option<u8>>,
     pub error: RwSignal<Option<String>>,
     pub ready: RwSignal<Option<Arc<Volume>>>,
@@ -21,6 +22,7 @@ pub struct Crop {
 impl Crop {
     pub fn new(ui: Ui, world: usize) -> Self {
         Self {
+            requested: StoredValue::new(None),
             progress: RwSignal::new(None),
             error: RwSignal::new(None),
             ready: RwSignal::new(None),
@@ -48,6 +50,7 @@ impl Crop {
                 *id
             })
             .unwrap();
+        self.requested.set_value(Some(bounds));
         self.revision.set(id);
         self.error.set(None);
         self.progress.set(Some(0));
@@ -65,6 +68,7 @@ impl Crop {
     }
 
     pub fn cancel(self) {
+        self.requested.set_value(None);
         let id = self.revision.get_untracked();
         if id != 0 {
             self.revision.set(0);
