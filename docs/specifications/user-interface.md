@@ -77,26 +77,26 @@ Use the reviewed frames for layout and the linked specifications for behavior be
 
 ## Visual review
 
-The Blueprint style page in [Figma](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=57-1934) supplies the paper, lettering and controls. Follow [D17](../decisions/README.md#d17-give-the-app-the-feel-of-a-physical-blueprint). Use a single panel border with a filled active control. Keep the paper fixed at the top right at three times its native resolution, with deep blue beyond its edges. Keep error text on a panel. The one-block grid moves with the active 3D layer. It stays behind the active blocks and lets lower layers show through.
+The Blueprint style page in [Figma](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=57-1934) supplies the paper, lettering and controls. Follow [D17](../decisions/README.md#d17-give-the-app-the-feel-of-a-physical-blueprint). Use solid square panels, square outlined fields and filled buttons with a 4 px radius. Keep the paper fixed at the top right at three times its native resolution, with deep blue beyond its edges. Keep error text on a panel. The one-block grid moves with the active 3D layer. It stays behind the active blocks and lets lower layers show through.
 
-Review the running screens against the product owner's twenty checks.
+Review running screens against the following checks, which combine the product owner's list with the [Paralect guidance](https://www.paralect.com/blog/signs-of-ai-slop-in-design). Capture each changed screen using synthetic data in the local review folder. Record each fix or approved exception in a line. Mark the remaining checks as passed only after review.
 
 1. Avoid purple-to-blue and pink gradients.
 2. Keep text a solid color.
-3. Avoid neon glow and heavy ambient shadows.
+3. Omit glows, shadows and frosted glass. Only the active 3D layer has a grid.
 4. Keep glossy shapes and nebula effects off the first screen.
-5. Limit pills and badges.
+5. Use a badge or dot only for an actionable state. Keep color meanings consistent.
 6. Use purposeful icons without emoji or sparkles.
-7. Minimize borders, dividers and decorative stripes.
+7. Omit stripes and outlines on panels, buttons and blocks. Group with space and fills. Preserve form, focus and selection outlines.
 8. Avoid numbered captions and widely spaced uppercase labels.
-9. Keep typography consistent without forced serif and monospace pairings.
+9. Keep typography consistent. Reserve monospace for copied values or table comparisons.
 10. Avoid formulaic italic emphasis.
-11. Give controls a hierarchy that reflects the task.
-12. Use dither to convey information. Avoid filler patterns and ASCII art.
-13. Make diagrams readable at normal size.
-14. Avoid transitions that slow scanning.
-15. Check contrast and give active controls a filled state.
-16. Use concrete copy and remove placeholders.
+11. Group by task and remove elements without a purpose. Avoid uniform card grids for unrelated actions.
+12. Use dither only for the chosen paper or to carry information. Omit filler patterns and ASCII art.
+13. Show actual content. Make graphics understandable at normal size without explanatory labels. Use real thumbnails or explain their absence.
+14. Show content immediately. Limit motion to changes under 300 ms and respect reduced motion.
+15. Keep body and secondary text contrast at least 4.5 to 1. Fill active controls.
+16. Write short, concrete titles about the action or thing. Use digits for numbers and remove placeholders.
 17. Keep conversation and implementation details out of the interface.
 18. Only claim verified outcomes.
 19. Provide recovery, clear errors and undo for edits.

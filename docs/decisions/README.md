@@ -98,3 +98,9 @@ Lucas clarified the treatment of blocks and paper in notes 13 and 15.
 Keep the original look of blocks in the map, thumbnails, complete model, extractor, active layer and material icons. Only see-through lower layers may take on a blueprint tint. Put red pencil hatching over the original textures of blocks marked for removal. Use a neutral shade outside the map selection.
 
 Use a fixed dithered blue background behind every screen, including the 3D canvas. First launch shows only the button on that background. Ship fonts and paper locally with permission for redistribution. Review each screen against the [design checks](../specifications/user-interface.md#visual-review) before closing its milestone.
+
+Lucas added a design review requirement in note 16.
+
+> https://www.paralect.com/blog/signs-of-ai-slop-in-design Read these signs and try avoiding them in the prototype. Enforce these rules to the other agents.
+
+The [visual review](../specifications/user-interface.md#visual-review) applies to each screen change. Use flat, filled surfaces. Reserve outlines for fields, focus and selections. Check actual app screenshots at the milestone gate.

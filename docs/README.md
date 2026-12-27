@@ -36,6 +36,7 @@ The milestone file owns task completion and verification evidence. The roadmap s
 | Blocked | No remaining task can proceed. Record the blocker and what would clear it. |
 | Done | All tasks and acceptance criteria have supporting evidence. |
 
+- Every contributor and milestone reviewer must use the [visual review](specifications/user-interface.md#visual-review) when a screen changes. Save screenshots from synthetic cases outside Git for each changed screen. Record fixes and exceptions before requesting review. A failed check blocks closure.
 - Mark a task complete only after checking its result. Record the task ID, what ran, observed outcome, relevant environment and any limits under **Evidence**. A handoff can include partial evidence.
 - If a check fails or cannot run, record the exact failure or missing input. Leave affected tasks open. Keep moving on independent work. Never infer a pass from a similar fixture.
 - When a milestone closes, update the next eligible milestone and roadmap together. If a regression invalidates evidence, reopen the affected work and check its dependents.
