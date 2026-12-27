@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Next task** [M05, Verify library workflows](milestones/05-library.md#tasks). Review the library changes and screenshots with Opus before M06.
+**Next task** [M06.1, Suggest terrain](milestones/06-extraction.md#tasks). Compare floor continuity with the basement probe. Keep the previous selection available on cancellation or failure.
 
 Start with the [agent guide](README.md). M00 established the runtime and tested graphics and terrain assumptions. The product owner approved the [interface](specifications/user-interface.md) on 2026-12-27. Use those layouts and [decisions D10 onward](decisions/README.md#d10-inspect-layers-in-3d-only) for implementation. The watchtower grid was a graphics experiment. Each milestone below needs evidence from the running app.
 
@@ -11,8 +11,8 @@ Start with the [agent guide](README.md). M00 established the runtime and tested 
 | [M02 Region selection](milestones/02-region-selection.md) | Done | M01 | Outline a footprint, set heights and continue to a 3D preview |
 | [M03 Textured models and layers](milestones/03-rendering.md) | Done | M02 | Switch between the complete model and a 3D cutaway on one canvas, then scrub layers |
 | [M04 Building materials](milestones/04-materials.md) | Done | M03 | Inspect by name, measure and open Materials for a layer or the whole build |
-| [M05 Library](milestones/05-library.md) | In progress | M04 | Save to the viewer, rename, check occupied dimensions and edit without the world |
-| [M06 Assisted extraction](milestones/06-extraction.md) | Planned | M05 | Review uncertain blocks, reveal terrain, correct the proposal and undo edits |
+| [M05 Library](milestones/05-library.md) | Done | M04 | Save to the viewer, rename, check occupied dimensions and edit without the world |
+| [M06 Assisted extraction](milestones/06-extraction.md) | Ready | M05 | Review uncertain blocks, reveal terrain, correct the proposal and undo edits |
 | [M07 Raw materials and crafting](milestones/07-crafting.md) | Planned | M06 | Switch to Raw resources for the same scope and read totals from default recipes |
 | [M08 Performance and full workflow](milestones/08-performance.md) | Planned | M07 | Run the four approved walkthroughs offline and measure performance at academy scale |
 

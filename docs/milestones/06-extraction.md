@@ -1,6 +1,6 @@
 # M06 Assisted extraction and correction tools
 
-**Status** Planned
+**Status** Ready
 
 **Depends on** [M05](05-library.md)
 

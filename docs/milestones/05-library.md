@@ -1,6 +1,6 @@
 # M05 Library
 
-**Status** In progress
+**Status** Done
 
 **Depends on** [M04](04-materials.md)
 
@@ -103,3 +103,10 @@ Saved selections survive a restart without the source. Editing an outer block up
 
 - In `disconnect.cjs`, stopped the server with an edited draft on screen. Chrome 159 kept Undo and explained that retry requires the same server session. After restart the request returned 409 and asked to reopen. The draft cannot be saved after the in-memory crop expires. Discard left the previous 7 × 3 × 3 build and all six item totals intact. Reviewed both messages at 820 × 610.
 - Next, repeat regression, then ask Opus to check the revised M05 recovery paths.
+
+### M05 · 2026-12-27 · Complete
+
+- Claude Opus 5.6 at high effort returned **GREEN FLAG M05** for b30bbce through 6408b86 after the initial review of 9d76051 through b30bbce. It confirmed the SQL retry fix and reviewed the changed recovery screens and compact library.
+- On 6408b86, formatting, 46 workspace tests, native and Wasm Clippy, the local client audit and all 31 [browser cases](../verification.md#browser-regression-checks) passed. The separate registry check covered 1,062 block IDs and 899 pictures. All 87 source hashes matched. The academy file used 885,041 bytes. Save to viewer took 676 ms. Offline click to visible viewer took 1,018 ms in Chrome 159 on the M1 Max. Crop, decisions, layer 81 and 253 item totals matched. Repeated the concurrent save and read test 15 times.
+- Checked all 20 visual rules with 67 synthetic screens. No open blockers. A failed commit may leave unreferenced files. The review also suggested restoring keyboard focus after a failed rename or delete. A stopped server cannot resume an unsaved crop.
+- Next, test terrain proposals against the hand-labeled M00 examples.
