@@ -15,7 +15,7 @@ Tell the player what each block is and how many finished items to bring for a la
 - [x] **M04.1** Add Inspect and Measure with leading icons. Outline the picked block and show only its name beside it, including for a missing model. Hide the outline and label when clipped and restore them when visible. Measure spans in blocks.
 - [x] **M04.2** Convert selected block positions into placeable items on the backend. Account for multipart objects, multiple items in one cell and supported decorative elements.
 - [x] **M04.3** Open Materials on demand from the left, initially closed. In Blocks, switch between This layer and Whole build. Show a 3D block icon, name and one total per item. Omit stack breakdowns and summary counts. Preserve the states of grouped variants.
-- [ ] **M04.4** Flag incomplete totals and distinguish unknown item mappings from survival limitations. Identify affected blocks in the model without displaying coordinates. [M07](07-crafting.md) handles unknown recipes separately.
+- [x] **M04.4** Flag incomplete totals and distinguish unknown item mappings from survival limitations. Identify affected blocks in the model without displaying coordinates. [M07](07-crafting.md) handles unknown recipes separately.
 
 ## Acceptance criteria
 
@@ -57,3 +57,11 @@ One door spanning two layers requires one door item. One double slab requires tw
 - Checked all 899 distinct carried item pictures in the Java block audit. Fixed a bare texture key in the heavy core model and inherited sprites for four waxed copper doors. The intact archive now resolves all 899 without fallback. In `catalog.cjs` all 899 reached the browser with visible pixels. The six Harbor Gate pictures have between 547 and 2,200 painted pixels each in a 64 × 64 image. Only the main canvas is visible in the DOM.
 - On the academy ZIP the 98 tower rows appeared in 62 ms and all their icons in 163 ms. For the whole complex the 253 rows appeared in 130 ms and all icons in 320 ms. Neither list had missing pictures. Passed 35 Rust tests, formatting and native and Wasm lint.
 - Next, distinguish survival limits and unknown mappings, then inspect affected positions in the model.
+
+### M04.4 · 2026-12-27 · Incomplete totals and affected positions
+
+- Added distinct reasons for unknown mappings, survival limits and split objects. Find switches to Inspect, opens the affected layer and centers the block beside the list. Next cycles without sending the full set of positions. Informational notes cover water, shaping dirt and placement on a lower layer.
+- Ran `notices.cjs` in Chrome 159 on macOS. Verified a missing mapping, both bedrock locations and wraparound, recovery after a failed lookup, no coordinates in the viewer, one upper-door reference, a split half charged once with a warning and an empty layer. Removed both models for Chiseled Stone Bricks in a test copy. The crossed block still had a name, a picture and a count of one.
+- Addressed note 24. Removed the repeated heading. Kept the prior rows while a count is in flight, disabled location actions and showed Updating after 150 ms. Checked that failed counts remove old rows, late results cannot replace current ones and failed icons can retry independently of the visible totals.
+- Passed 35 Rust tests, formatting, native and Wasm lint, 18 browser scripts and the complete item model audit. Checked all 87 source hashes. Repeated the tower count and the two academy icon checks. Reviewed the visual checklist against 29 synthetic screenshots, including the compact window, measurement states and recovery. Warning text on the blue sheet measures 7.42 to 1. No design exceptions.
+- Next, review M04 with Claude Opus 5.6 at high effort before starting M05.

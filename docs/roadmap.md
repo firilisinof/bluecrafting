@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Next task** [M04.4, Identify incomplete totals](milestones/04-materials.md#tasks). Distinguish survival limits and unknown mappings, then inspect affected positions in the model.
+**Next task** [M04 milestone review](milestones/04-materials.md#tasks). Review M04 with Claude Opus 5.6 at high effort before starting M05.
 
 Start with the [agent guide](README.md). M00 established the runtime and tested graphics and terrain assumptions. The product owner approved the [interface](specifications/user-interface.md) on 2026-12-27. Use those layouts and [decisions D10 onward](decisions/README.md#d10-inspect-layers-in-3d-only) for implementation. The watchtower grid was a graphics experiment. Each milestone below needs evidence from the running app.
 

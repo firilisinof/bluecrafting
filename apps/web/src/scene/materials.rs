@@ -1,3 +1,6 @@
+mod notices;
+use notices::Notices;
+
 use std::{collections::BTreeMap, sync::Arc};
 
 use blueprint::{MaterialRequest, Materials, Models};
@@ -16,6 +19,11 @@ struct List {
     icons: RwSignal<BTreeMap<String, String>>,
     picture_error: RwSignal<Option<String>>,
     retry: RwSignal<u32>,
+    busy: RwSignal<bool>,
+    slow: RwSignal<bool>,
+    cursor: RwSignal<Option<blueprint::Notice>>,
+    locating: RwSignal<bool>,
+    location_error: RwSignal<Option<String>>,
 }
 
 impl List {
@@ -106,6 +114,8 @@ impl List {
             return;
         };
         if !self.visible() || !self.scene.materials.get() {
+            self.result.set(None);
+            self.busy.set(false);
             return;
         }
         self.retry.track();
@@ -114,7 +124,22 @@ impl List {
             .get()
             .unwrap_or(false)
             .then(|| self.scene.layer.get());
-        self.result.set(None);
+        self.busy.set(true);
+        self.slow.set(false);
+        if self.result.with_untracked(|r| matches!(r, Some(Ok(_)))) {
+            // keep short requests from replacing the rows for one frame
+            spawn_local(async move {
+                gloo_timers::future::TimeoutFuture::new(150).await;
+                if self.active(id) && self.busy.get_untracked() {
+                    self.slow.set(true);
+                }
+            });
+        } else {
+            self.result.set(None);
+        }
+        self.cursor.set(None);
+        self.locating.set(false);
+        self.location_error.set(None);
         self.picture_error.set(None);
         spawn_local(async move {
             if !self.active(id) {
@@ -124,6 +149,8 @@ impl List {
             if !self.active(id) {
                 return;
             }
+            self.busy.set(false);
+            self.slow.set(false);
             self.result.set(Some(result.clone()));
             if let Ok(report) = result
                 && let Err(why) = self.pictures(id, &report).await
@@ -149,6 +176,11 @@ pub(super) fn Panel(scene: Scene) -> impl IntoView {
         icons: RwSignal::new(BTreeMap::new()),
         picture_error: RwSignal::new(None),
         retry: RwSignal::new(0),
+        busy: RwSignal::new(false),
+        slow: RwSignal::new(false),
+        cursor: RwSignal::new(None),
+        locating: RwSignal::new(false),
+        location_error: RwSignal::new(None),
     };
     Effect::new(move |_| list.refresh());
     let layer = move || list.layer_only.get().unwrap_or(false);
@@ -166,12 +198,13 @@ pub(super) fn Panel(scene: Scene) -> impl IntoView {
             on:click=move |_|list.toggle()>"Materials"</button>
         <aside id="materials" aria-label="Materials" class="materials panel" hidden=move ||!list.visible()||!scene.materials.get()>
             <div class="row">
-                <h2>"Materials"</h2>
                 <button aria-pressed=move ||layer().to_string() on:click=move |_|list.layer_only.set(Some(true))>"This layer"</button>
                 <button aria-pressed=move ||(!layer()).to_string() on:click=move |_|list.layer_only.set(Some(false))>"Whole build"</button>
             </div>
-            <h3>"Blocks"</h3>
-            <div class="materials-list">
+            <div class="row"><h3>"Blocks"</h3>
+                <small role="status" hidden=move ||!list.slow.get()>"Updating…"</small>
+            </div>
+            <div class="materials-list" aria-busy=move ||list.busy.get().to_string()>
                 {move ||list.picture_error.get().map(error)}
                 {move || match list.result.get() {
                     None=>view!{<span role="status">"Counting…"</span>}.into_any(),
@@ -185,7 +218,7 @@ pub(super) fn Panel(scene: Scene) -> impl IntoView {
 
 #[component]
 fn Rows(list: List, report: Arc<Materials>) -> impl IntoView {
-    let empty = report.items.is_empty();
+    let empty = report.items.is_empty() && report.notices.is_empty();
     let rows = report
         .items
         .iter()
@@ -202,6 +235,7 @@ fn Rows(list: List, report: Arc<Materials>) -> impl IntoView {
         })
         .collect_view();
     view! {
+        {(!report.notices.is_empty()).then(||view!{<Notices list notices=report.notices.clone()/>})}
         {empty.then(||view!{<p>"No items in this scope."</p>})}
         <ul class="item-rows" aria-label="Blocks">{rows}</ul>
     }

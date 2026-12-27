@@ -52,6 +52,7 @@ node tests/browser/inspect.cjs
 node tests/browser/counts.cjs
 node tests/browser/materials.cjs
 node tests/browser/catalog.cjs
+node tests/browser/notices.cjs
 cargo run --locked -p materials --example check_items -- "$BLUEPRINTS_JAR"
 ```
 
