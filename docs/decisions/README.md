@@ -97,6 +97,8 @@ Lucas clarified the treatment of blocks and paper in notes 13 and 15.
 
 Keep the original look of blocks in the map, thumbnails, complete model, extractor, active layer and material icons. Only see-through lower layers may take on a blueprint tint. Put red pencil hatching over the original textures of blocks marked for removal. Use a neutral shade outside the map selection.
 
+Keep local vanilla textures on by default. [M03.2](../milestones/03-rendering.md#tasks) also specifies a simplified view for reading complex shapes. Make it an optional display setting. It averages each original texture in its own colors, with the same geometry and transparent gaps.
+
 Use a fixed dithered blue background behind every screen, including the 3D canvas. First launch shows only the button on that background. Ship fonts and paper locally with permission for redistribution. Review each screen against the [design checks](../specifications/user-interface.md#visual-review) before closing its milestone.
 
 Lucas added a design review requirement in note 16.

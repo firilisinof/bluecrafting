@@ -9,6 +9,9 @@ test(async ({dir,pageFor})=>{
         await button(page,'Open a world').click()
         await ready(page)
         const mouse=page.mouse
+        const rect=await page.locator('canvas').boundingBox()
+        const center=[rect.x+rect.width/2,rect.y+rect.height/2]
+        const block=(x,z)=>[center[0]+x*3,center[1]+z*3]
         const jump=page.getByLabel('X, Z')
         const bottom=page.getByLabel('Bottom',{exact:true})
         const top=page.getByLabel('Top',{exact:true})
@@ -24,13 +27,13 @@ test(async ({dir,pageFor})=>{
         await jump.fill('0, 0')
         await jump.press('Enter')
         await ready(page)
-        await mouse.click(640,444)
+        await mouse.click(...center)
         await bottom.fill('-1')
         await top.fill('-1')
         assert.equal(await size.innerText(),'X 0 to 0 · Z 0 to 0 · 1 × 1 × 1')
         await top.fill('19')
         await bottom.fill('-64')
-        for(const [a,b] of [[[589,396],[688,447]],[[688,447],[589,396]]]){
+        for(const [a,b] of [[block(-17,-16),block(16,1)],[block(16,1),block(-17,-16)]]){
             await drag(a,b)
             assert.equal(await size.innerText(),'X -17 to 16 · Z -16 to 1 · 34 × 18 × 84')
             const rect=await page.locator('.footprint').boundingBox()
@@ -41,7 +44,7 @@ test(async ({dir,pageFor})=>{
         await drag([700,450],[650,300])
         await page.keyboard.up('Shift')
         assert.equal(await size.innerText(),'X -17 to 16 · Z -16 to 1 · 34 × 18 × 84')
-        await drag([624,336],[710,492])
+        await drag([624,338],[710,494])
         assert.equal(await size.innerText(),'X 11 to 40 · Z 14 to 66 · 30 × 53 × 84')
         for(const value of ['-65','320','','3.2','twenty']){
             await top.fill(value)

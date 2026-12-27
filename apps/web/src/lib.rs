@@ -212,9 +212,14 @@ impl Ui {
 }
 
 #[component]
+fn Icon(name: &'static str) -> impl IntoView {
+    view! {<span class="icon" aria-hidden="true" style:mask-image=format!("url(/icons/{name}.svg)")/>}
+}
+
+#[component]
 fn OpenWorld(ui: Ui) -> impl IntoView {
     view! {<button class="primary" on:click=move |_|ui.open()>
-        <span class="icon"><img src="/icons/folder.svg" alt=""/></span>"Open a world"
+        <Icon name="folder"/>"Open a world"
     </button>}
 }
 

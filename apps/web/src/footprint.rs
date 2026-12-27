@@ -98,7 +98,9 @@ pub fn CropTools(
         }
     };
     view! {
-        <div class="footprint" style=move ||footprint.style(view.get())/>
+        <div class="footprint" aria-hidden="true" style=move ||footprint.style(view.get())>
+            <i/><i/><i/><i/>
+        </div>
         <small class="map-hint" hidden=move ||corners.get().is_some()>
             "Drag to select · Shift-drag to pan · Scroll to zoom"
         </small>

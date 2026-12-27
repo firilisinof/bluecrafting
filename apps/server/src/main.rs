@@ -92,16 +92,40 @@ fn app(pool: SqlitePool, assets: &Path, dir: &Path) -> Result<Router> {
         .merge(worlds::router())
         .merge(game.routes())
         .layer(axum::Extension(game))
-        .route(
-            "/icons/folder.svg",
+        .merge(theme())
+        .layer(middleware::from_fn(local_only)))
+}
+
+// bundle only the named design resources, independent of the working directory
+fn theme() -> Router {
+    macro_rules! asset {
+        ($name:literal,$mime:literal) => {
             get(async || {
                 (
-                    [(header::CONTENT_TYPE, "image/svg+xml")],
-                    include_str!("../../web/icons/folder.svg"),
+                    [(header::CONTENT_TYPE, $mime)],
+                    include_bytes!(concat!("../../web/", $name)).as_slice(),
                 )
-            }),
+            })
+        };
+    }
+    Router::new()
+        .route(
+            "/icons/folder.svg",
+            asset!("icons/folder.svg", "image/svg+xml"),
         )
-        .layer(middleware::from_fn(local_only)))
+        .route(
+            "/theme/background.png",
+            asset!("theme/background.png", "image/png"),
+        )
+        .route(
+            "/theme/medium.ttf",
+            asset!("theme/BarlowSemiCondensed-Medium.ttf", "font/ttf"),
+        )
+        .route(
+            "/theme/semibold.ttf",
+            asset!("theme/BarlowSemiCondensed-SemiBold.ttf", "font/ttf"),
+        )
+        .route("/theme/OFL.txt", asset!("theme/OFL.txt", "text/plain"))
 }
 
 async fn local_only(request: Request, next: Next) -> Result<Response, StatusCode> {

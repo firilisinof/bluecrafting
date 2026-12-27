@@ -45,3 +45,9 @@ Hiding higher layers exposes selectable surfaces without holes. Orbiting reveals
 - On the academy ZIP, `check_models` built 14,189 templates for 1,184 states with no missing models in the large crop. The atlas took 1,245,184 bytes. The local response took 2,706,842 bytes. In Chrome the smaller crop drew 58,133 surfaces and the larger drew 960,744. Checked roofs, stone trim, windows and a pick on the larger tower at (677, 202, 1204).
 - Uses the first texture frame and fixed vegetation and water tints. Fluids have levels and submerged columns without animation or sloping corners. Entity models use local skins and simplified geometry. Sign text uses the client ASCII font with a fallback glyph, and displayed items use static sprites. Custom skins, map contents, rich text styling and armor trims are outside this visual approximation. Original supported details remain in the crop.
 - Next, apply the approved paper and controls, add layer cuts and measure loaded navigation.
+
+### M03 · 2026-12-27 · Blueprint style
+
+- Followed the Figma Blueprint style frames and local handoff for first launch, progress, map and extractor. Used the supplied 960 × 600 dithered background fixed at 3×, the local Barlow Semi Condensed faces and OFL license, the supplied control colors and a transparent 3D canvas. Kept the map's natural terrain colors and used a neutral shade outside the outline. Ungenerated map areas now show the paper. Damaged chunks keep their hatching and message.
+- Passed 29 Rust tests, formatting, native and Wasm lint and 10 Chrome 159 browser checks. Checked first launch and the extractor at 1440 × 900 and a map height error at 820 × 610. Both local font faces loaded. Kept the crop boundary for selection and the map dimensions for verification before Continue.
+- Next, verify that translucent surfaces compose correctly when the camera reverses, then test layer changes on the same canvas.
