@@ -92,3 +92,9 @@ One door spanning two layers requires one door item. One double slab requires tw
 - Resolved all referenced models in the local archive, including weighted and multipart alternatives. Of 1,062 block IDs, 29 reference a tint index. All have an assigned color or an explicit decision to use the texture without a tint. This still uses representative foliage, grass and water colors, without per-biome variation. Tested three stem ages and the mature attachment.
 - The archive audit verified 17 upright shulker box pictures. In Chrome 159 checked the same box facing all six ways and a second color. Found 0 blue background pixels in the projected row and picked all six boxes. Verified cherry, fern and mature stem colors by sampling the front view. Reviewed the upper view and item list, including blue water in the cauldron.
 - Next, verify recovery when the chosen game archive is no longer available and repeat the M04 gate.
+
+### M03.1 · 2026-12-27 · Missing archive during the M04 review
+
+- Followed up on note 27. If a selected archive has moved or cannot be read, the message asks for the Minecraft 1.21 client JAR again. Storage errors explain where to check permissions and space. The screen omits the underlying operating system message and path.
+- Repeated `game.cjs` in Chrome 159 with a missing file, then an unsupported version and a valid one at the same path. Back retained the crop. Cancel, offline restart and damaged-cache recovery still passed.
+- Next, repeat the M04 gate.

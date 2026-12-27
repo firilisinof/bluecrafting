@@ -82,15 +82,27 @@ impl Game {
             cache.status = GameStatus::Reading(percent);
             Ok(())
         };
-        let data = GameData::load(&path, |n| report((u16::from(n) * 3 / 4) as u8))?;
+        let data =
+            GameData::load(&path, |n| report((u16::from(n) * 3 / 4) as u8)).map_err(|why| {
+                if why.is::<std::io::Error>() {
+                    why.context(
+                        "Cannot open that file. Choose the Minecraft 1.21 client JAR again.",
+                    )
+                } else {
+                    why
+                }
+            })?;
         let dir = self.0.lock().unwrap().dir.clone();
-        fs::create_dir_all(&dir).context("Cannot create the local resource cache")?;
-        let mut file = NamedTempFile::new_in(&dir)?;
+        let storage =
+            "Cannot save the game cache. Check disk space and permissions, then try again.";
+        fs::create_dir_all(&dir).context(storage)?;
+        let mut file = NamedTempFile::new_in(&dir).context(storage)?;
         let mut writer = BufWriter::new(file.as_file_mut());
-        data.write_cache(&mut writer, |n| report(75 + n / 4))?;
-        std::io::Write::flush(&mut writer)?;
+        data.write_cache(&mut writer, |n| report(75 + n / 4))
+            .context(storage)?;
+        std::io::Write::flush(&mut writer).context(storage)?;
         drop(writer);
-        file.as_file().sync_all()?;
+        file.as_file().sync_all().context(storage)?;
         Ok(Some((data, file)))
     }
 
@@ -167,7 +179,7 @@ async fn start(State(game): State<Game>) -> Result<String, (StatusCode, &'static
                 ),
             },
             Ok(Ok(None)) => GameStatus::Missing,
-            Ok(Err(reason)) => GameStatus::Failed(format!("{reason:#}")),
+            Ok(Err(reason)) => GameStatus::Failed(reason.to_string()),
             Err(_) => {
                 GameStatus::Failed("Could not read the client JAR. Choose a complete file.".into())
             }
