@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 const {join}=require('node:path')
-const {test, button, ready, serve,origin}=require('./runtime.cjs')
+const {test, game, button, ready, serve,origin}=require('./runtime.cjs')
 const {outline,save}=require('./fixture.cjs')
 
 test(async ({dir,pageFor})=>{
@@ -48,6 +48,7 @@ test(async ({dir,pageFor})=>{
         })
         assert.equal(stale.status(),409)
         await submit.click()
+        await game(page)
         await page.locator('canvas[aria-label="3D preview"][data-ready=true]').waitFor()
         console.log('Crop refused gaps and excessive bounds, preserved the interior, rejected late requests and recovered from Cancel')
         await page.close()

@@ -1,5 +1,6 @@
 //! Read-only Java 1.21 inputs. No archive member is unpacked to disk.
 
+pub mod assets;
 mod chunk;
 mod crop;
 mod map;

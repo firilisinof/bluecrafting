@@ -22,7 +22,7 @@ const MAX_FILES: usize = 100_000;
 const LEVEL_LIMIT: u64 = 16 << 20;
 
 // stop oversized central directories before the ZIP parser builds an unbounded index
-struct Budget {
+pub(crate) struct Budget {
     file: BufReader<File>,
     left: u64,
     indexed: Arc<AtomicBool>,
@@ -50,12 +50,22 @@ impl Seek for Budget {
     }
 }
 
+pub(crate) fn archive(path: &Path) -> Result<(ZipArchive<Budget>, Arc<AtomicBool>)> {
+    let indexed = Arc::new(AtomicBool::new(false));
+    let reader = Budget {
+        file: BufReader::new(File::open(path)?),
+        left: 32 << 20,
+        indexed: indexed.clone(),
+    };
+    Ok((ZipArchive::new(reader)?, indexed))
+}
+
 enum Input {
     Folder(Dir),
     Zip(Mutex<ZipArchive<Budget>>),
 }
 
-fn read_sized(mut input: impl Read, size: u64, max: u64) -> Result<Vec<u8>> {
+pub(crate) fn read_sized(mut input: impl Read, size: u64, max: u64) -> Result<Vec<u8>> {
     ensure!(size <= max, "input exceeds {max} bytes");
     let mut buffer = vec![0; size as usize];
     input.read_exact(&mut buffer)?;
@@ -206,14 +216,8 @@ impl Source {
             index.walk(&root, Path::new(""), &progress)?;
             Input::Folder(root)
         } else if ty.is_file() {
-            let indexed = Arc::new(AtomicBool::new(false));
-            let reader = Budget {
-                file: BufReader::new(File::open(path)?),
-                left: 32 << 20,
-                indexed: indexed.clone(),
-            };
-            let zip = ZipArchive::new(reader)
-                .context("Cannot open ZIP. Choose a complete world archive")?;
+            let (zip, indexed) =
+                archive(path).context("Cannot open ZIP. Choose a complete world archive")?;
             ensure!(
                 zip.len() <= MAX_FILES,
                 "ZIP has more than {MAX_FILES} entries"

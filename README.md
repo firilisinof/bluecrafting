@@ -36,6 +36,12 @@ Click **Open a world**. Choose a folder or ZIP containing `level.dat` beside `re
 - Diagonal stripes mark ungenerated chunks. The lower left reports the surface height or missing terrain. Return to the library to open a different save.
 - For repeatable local tests, set `BLUEPRINTS_WORLD` to an existing folder or ZIP before starting the server. This replaces the picker for Open a world until the server restarts without it.
 
+### Choose the game files
+
+The map works without installed game files. On the first 3D preview, click **Choose its file** and select the Java 1.21 client JAR. A standard macOS launcher location is `~/Library/Application Support/minecraft/versions/1.21/1.21.jar`. Use Command-Shift-G in the picker to enter a path.
+
+The app reads the version from the archive and stores the game data it needs under `data/cache/`. It never launches the JAR. After setup you can reopen previews offline without the original JAR. Set `BLUEPRINTS_JAR` before launch to provide the file for local tests. Click **Choose its file** as usual.
+
 ## Run the terrain experiment
 
 ```sh

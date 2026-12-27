@@ -1,3 +1,4 @@
+mod game;
 mod worlds;
 
 use std::{
@@ -42,7 +43,7 @@ async fn main() -> ExitCode {
 async fn run() -> Result<()> {
     let dir =
         env::var_os("BLUEPRINTS_DATA_DIR").map_or_else(|| PathBuf::from("data"), PathBuf::from);
-    let app = app(open_database(&dir).await?, Path::new("target/web"))?;
+    let app = app(open_database(&dir).await?, Path::new("target/web"), &dir)?;
     let listener = TcpListener::bind(ADDRESS)
         .await
         .with_context(|| format!("Cannot bind {ADDRESS}"))?;
@@ -68,7 +69,8 @@ async fn open_database(dir: &Path) -> Result<SqlitePool> {
         .with_context(|| format!("Cannot open {}", file.display()))
 }
 
-fn app(pool: SqlitePool, assets: &Path) -> Result<Router> {
+fn app(pool: SqlitePool, assets: &Path, dir: &Path) -> Result<Router> {
+    let game = game::Game::new(dir);
     let mut router = Router::new()
         .route(
             "/",
@@ -88,6 +90,8 @@ fn app(pool: SqlitePool, assets: &Path) -> Result<Router> {
     Ok(router
         .with_state(pool)
         .merge(worlds::router())
+        .merge(game.routes())
+        .layer(axum::Extension(game))
         .route(
             "/icons/folder.svg",
             get(async || {
@@ -155,7 +159,7 @@ mod tests {
         for name in ASSETS {
             fs::write(dir.join(name), "fixture").unwrap();
         }
-        app(pool, dir).unwrap()
+        app(pool, dir, dir).unwrap()
     }
 
     fn get_local(uri: &str) -> Request {
@@ -199,7 +203,7 @@ mod tests {
     async fn local_routes_read_the_live_database_and_limit_file_access() {
         let temp = tempfile::tempdir().unwrap();
         let pool = open_database(temp.path()).await.unwrap();
-        assert!(app(pool.clone(), temp.path()).is_err());
+        assert!(app(pool.clone(), temp.path(), temp.path()).is_err());
         let router = test_app(pool.clone(), temp.path());
 
         let index = router.clone().oneshot(get_local("/")).await.unwrap();

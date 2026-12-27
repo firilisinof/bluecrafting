@@ -151,3 +151,12 @@ pub fn color(id: &str) -> [u8; 3] {
     };
     [(code >> 16) as u8, (code >> 8) as u8, code as u8]
 }
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum GameStatus {
+    Missing,
+    Choosing,
+    Reading(u8),
+    Ready,
+    Failed(String),
+}

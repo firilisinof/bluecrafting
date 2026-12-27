@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const {join}=require('node:path')
-const {test, button, ready, serve}=require('./runtime.cjs')
+const {test, game, button, ready, serve}=require('./runtime.cjs')
 const {outline,save}=require('./fixture.cjs')
 
 test(async ({dir,pageFor})=>{
@@ -42,6 +42,7 @@ test(async ({dir,pageFor})=>{
         await outline(page,[1,2,1],[1,2,1])
         assert.equal((await canceled2).status(),204)
         await submit.click()
+        await game(page)
         await page.locator('canvas[data-ready=true]').waitFor()
         for(const i of [1,0]){
             const finish=page.waitForResponse(r=>r.url().endsWith('/crops/'+(i+1)+'/data'))

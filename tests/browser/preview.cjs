@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const {join}=require('node:path')
-const {test, button, ready, serve}=require('./runtime.cjs')
+const {test, game, button, ready, serve}=require('./runtime.cjs')
 const {outline,save}=require('./fixture.cjs')
 
 const frames=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
@@ -18,6 +18,7 @@ test(async ({dir,pageFor})=>{
         const mouse=page.mouse
         const enter=async()=>{
             await button(page,'Continue').click()
+            await game(page)
             await page.locator('canvas[aria-label="3D preview"][data-ready=true]').waitFor()
             assert.equal(await page.locator('canvas').count(),1)
             await frames(page)

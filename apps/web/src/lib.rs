@@ -2,6 +2,7 @@
 
 mod crop;
 mod footprint;
+mod game;
 mod map;
 mod scene;
 
@@ -235,7 +236,7 @@ fn App() -> impl IntoView {
         <div class="workspace" inert=move ||ui.dialog.with(Option::is_some)>{move ||match ui.page.get() {
             Page::Library => view!{<section class="center"><OpenWorld ui/></section>}.into_any(),
             Page::Map(world) => view!{<map::MapScreen ui world/>}.into_any(),
-            Page::Editor(project) => view!{<scene::Editor ui project/>}.into_any(),
+            Page::Editor(project) => view!{<game::GameGate ui project/>}.into_any(),
             Page::NoGpu(reason) => view!{
                 <section class="center" role="alert">
                     <h1>"This browser cannot show 3D"</h1><p>{reason}</p>

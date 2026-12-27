@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const {join}=require('node:path')
 const {mkdirSync,writeFileSync}=require('node:fs')
-const {test, button, ready, serve}=require('./runtime.cjs')
+const {test, game, button, ready, serve}=require('./runtime.cjs')
 const {outline,save}=require('./fixture.cjs')
 
 test(async ({dir,pageFor})=>{
@@ -25,6 +25,7 @@ test(async ({dir,pageFor})=>{
         assert.match(await alert.innerText(),/entity region.*invalid chunk length/)
         writeFileSync(file,Buffer.alloc(0))
         await button(page,'Retry crop').click()
+        await game(page)
         await page.locator('canvas[data-ready=true]').waitFor()
         assert.equal(await page.locator('main').getAttribute('data-world'),id)
         assert.equal(await page.locator('canvas').getAttribute('data-faces'),'24')

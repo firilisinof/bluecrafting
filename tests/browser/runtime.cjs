@@ -65,4 +65,13 @@ async function ready(page) {
     await page.locator('.loading[hidden]').waitFor({state:'attached'})
 }
 
-module.exports={button,origin,ready,serve,test}
+async function game(page) {
+    const choose=button(page,'Choose its file')
+    await choose.or(page.locator('canvas[aria-label="3D preview"]')).first().waitFor()
+    if(await choose.isVisible()){
+        if(!process.env.BLUEPRINTS_JAR)throw new Error('Set BLUEPRINTS_JAR to the local Java 1.21 client JAR')
+        await choose.click()
+    }
+}
+
+module.exports={button,origin,ready,serve,test,game}

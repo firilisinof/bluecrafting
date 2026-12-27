@@ -22,3 +22,6 @@ opt-level = 3
 
 [profile.dev.package.glam]
 opt-level = 2
+
+[profile.dev.package.png]
+opt-level = 2

@@ -32,7 +32,7 @@ Exercise every [recovery case](specifications/user-interface.md#recovery-in-the-
 
 ## Browser regression checks
 
-Build with `./run.sh`, then stop the server. The tests launch an isolated server on port 4317 with a temporary database and block external requests. Use Node with `playwright-core` on its module search path. Set `CHROME` to the Chrome executable and `BLUEPRINTS_WORLD` to a single Java 1.21 save (folder or ZIP).
+Build with `./run.sh`, then stop the server. The tests launch an isolated server on port 4317 with a temporary database and block external requests. Use Node with `playwright-core` on its module search path. Set `CHROME` to the Chrome executable and `BLUEPRINTS_WORLD` to a single Java 1.21 save (folder or ZIP). Set `BLUEPRINTS_JAR` to an unmodified local Java 1.21 client JAR for 3D cases. The game test uses Python 3 to generate a version mismatch and validate the cache.
 
 ```sh
 node tests/browser/map.cjs
@@ -43,6 +43,7 @@ node tests/browser/preview.cjs
 node tests/browser/revisions.cjs
 node tests/browser/region.cjs
 node tests/browser/edges.cjs
+node tests/browser/game.cjs
 ```
 
 The map check covers missing WebGPU, adapter failure, device rejection and loss, signed input, panning, zoom, resize, spawn and returning to the library. The import check generates disposable saves for cancellation, late results, damaged chunks, invalid versions, broken archives and choosing among worlds. Test the actual native panel separately with the environment variable unset.

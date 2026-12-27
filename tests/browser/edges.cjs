@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const {join}=require('node:path')
-const {test, button, ready, serve}=require('./runtime.cjs')
+const {test, game, button, ready, serve}=require('./runtime.cjs')
 const {outline,save}=require('./fixture.cjs')
 test(async ({dir,pageFor})=>{
     const folder=join(dir,'input')
@@ -22,6 +22,7 @@ test(async ({dir,pageFor})=>{
         await outline(page,[0,0,0],[0,0,0])
         for(let i=0;i<2;i++){
             await button(page,'Continue').click()
+            await game(page)
             await button(page,'Adjust selection').waitFor()
             console.log('recovered',await page.locator('.building[role=alert] p').innerText())
             await button(page,'Adjust selection').click()
@@ -30,6 +31,7 @@ test(async ({dir,pageFor})=>{
         for(const y of [0,-64,319]){
             await outline(page,[0,y,0],[0,y,0])
             await button(page,'Continue').click()
+            await game(page)
             await page.locator('canvas[data-ready=true]').waitFor()
             if(!y)await page.locator('.empty-scene').waitFor()
             else{
