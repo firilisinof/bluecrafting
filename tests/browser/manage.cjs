@@ -193,6 +193,8 @@ if(require.main===module)test(async({dir,pageFor})=>{
         assert.equal((await gone).status(),204)
         await page.locator('.library').waitFor({state:'detached'})
         await button(page,'Open a world').waitFor()
+        await frames(page)
+        assert.ok(await button(page,'Open a world').evaluate(el=>document.activeElement===el))
         assert.equal(await page.locator('.library li').count(),0)
         assert.deepEqual(readdirSync(files),[])
         assert.deepEqual(await (await page.request.get(origin+'/api/builds')).json(),[])

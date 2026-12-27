@@ -12,7 +12,7 @@ mod scene;
 use blueprint::{Opening, Volume, WorldInfo};
 use gloo_net::http::{Request, RequestBuilder, Response};
 use gloo_timers::future::TimeoutFuture;
-use leptos::{prelude::*, task::spawn_local};
+use leptos::{html, prelude::*, task::spawn_local};
 use std::sync::Arc;
 use wasm_bindgen::prelude::wasm_bindgen;
 
@@ -253,8 +253,14 @@ fn Icon(name: &'static str) -> impl IntoView {
 }
 
 #[component]
-fn OpenWorld(ui: Ui) -> impl IntoView {
-    view! {<button class="primary" on:click=move |_|ui.open()>
+fn OpenWorld(ui: Ui, #[prop(optional)] focus: bool) -> impl IntoView {
+    let open = NodeRef::<html::Button>::new();
+    if focus {
+        open.on_load(|el| {
+            let _ = el.focus();
+        });
+    }
+    view! {<button node_ref=open class="primary" on:click=move |_|ui.open()>
         <Icon name="folder"/>"Open a world"
     </button>}
 }

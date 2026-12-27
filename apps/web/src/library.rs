@@ -64,15 +64,27 @@ impl Ui {
     }
 }
 
+#[derive(Clone)]
+enum Focus {
+    Search,
+    Card(String),
+}
+
 #[component]
 pub fn Library(ui: Ui) -> impl IntoView {
     let cards = RwSignal::new(None::<Result<Vec<Card>, String>>);
+    let query = RwSignal::new(String::new());
+    let focus = StoredValue::new(None::<Focus>);
     let load = move || {
         cards.set(None);
         spawn_local(async move {
             cards.try_set(Some(get("/api/builds").await));
         });
     };
+    let refresh = Callback::new(move |target: Focus| {
+        focus.set_value(Some(target));
+        load();
+    });
     load();
     view! {
         {move||match cards.get(){
@@ -84,8 +96,8 @@ pub fn Library(ui: Ui) -> impl IntoView {
                     <div class="row"><button on:click=move |_|load()>"Retry"</button><OpenWorld ui/></div>
                 </section>
             }.into_any(),
-            Some(Ok(list)) if list.is_empty()=>view!{<section class="center"><OpenWorld ui/></section>}.into_any(),
-            Some(Ok(list))=>view!{<Shelves ui list/>}.into_any()
+            Some(Ok(list)) if list.is_empty()=>view!{<section class="center"><OpenWorld ui focus=focus.get_value().is_some()/></section>}.into_any(),
+            Some(Ok(list))=>view!{<Shelves ui list query refresh focus=focus.get_value()/>}.into_any()
         }}
     }
 }
@@ -121,32 +133,59 @@ impl Actions {
 }
 
 #[component]
-fn Shelves(ui: Ui, list: Vec<Card>) -> impl IntoView {
+fn Shelves(
+    ui: Ui,
+    list: Vec<Card>,
+    query: RwSignal<String>,
+    refresh: Callback<Focus>,
+    focus: Option<Focus>,
+) -> impl IntoView {
     let actions = Actions {
         menu: RwSignal::new(None),
         dialog: RwSignal::new(None),
         trigger: StoredValue::new(None),
     };
-    let query = RwSignal::new(String::new());
     let filter = Memo::new(move |_| query.with(|text| text.trim().to_lowercase()));
     let names = list
         .iter()
         .map(|card| card.saved.name.to_lowercase())
         .collect::<Vec<_>>();
+    let search = NodeRef::<html::Input>::new();
+    let target = match focus {
+        Some(Focus::Card(id))
+            if list.iter().zip(&names).any(|(card, name)| {
+                card.saved.id == id && name.contains(&filter.get_untracked())
+            }) =>
+        {
+            Some(id)
+        }
+        Some(_) => {
+            search.on_load(|el| {
+                let _ = el.focus();
+            });
+            None
+        }
+        None => None,
+    };
     let empty = move || filter.with(|q| !names.iter().any(|name| name.contains(q)));
     let modal = move || actions.dialog.with(Option::is_some);
     let cancel = Callback::new(move |()| actions.close());
-    let done = Callback::new(move |_: (String, Option<Saved>)| ui.home());
+    let done = Callback::new(move |(_, saved): (String, Option<Saved>)| {
+        refresh.run(saved.map_or(Focus::Search, |s| Focus::Card(s.id)));
+    });
     view! {
         <header class="topbar" inert=modal on:click=move |_|actions.menu.set(None)>
             <OpenWorld ui/>
-            <input type="search" aria-label="Search builds" placeholder="Search builds" autocomplete="off"
+            <input node_ref=search type="search" aria-label="Search builds" placeholder="Search builds" autocomplete="off"
                 prop:value=move ||query.get()
                 on:input=move |e|{actions.menu.set(None);query.set(event_target_value(&e))}/>
         </header>
         <section class="library" aria-label="Saved builds" inert=modal on:click=move |_|actions.menu.set(None)>
             <ul hidden=empty.clone()>
-                {list.into_iter().map(|card|view!{<Entry ui card filter actions/>}).collect_view()}
+                {list.into_iter().map(|card|{
+                    let focus = target.as_ref() == Some(&card.saved.id);
+                    view!{<Entry ui card filter actions focus/>}
+                }).collect_view()}
             </ul>
             <div class="center" hidden=move ||!empty()>
                 <p role="status">"No matching builds"</p>
@@ -162,16 +201,21 @@ fn Shelves(ui: Ui, list: Vec<Card>) -> impl IntoView {
                     </section>
                 </div>
             }.into_any(),
-            Action::Delete(saved)=>view!{<DeleteBuild ui saved cancel/>}.into_any(),
+            Action::Delete(saved)=>view!{<DeleteBuild saved cancel refresh/>}.into_any(),
         })}
     }
 }
 
 #[component]
-fn Entry(ui: Ui, card: Card, filter: Memo<String>, actions: Actions) -> impl IntoView {
+fn Entry(ui: Ui, card: Card, filter: Memo<String>, actions: Actions, focus: bool) -> impl IntoView {
     let saved = card.saved;
     let build = StoredValue::new(saved.clone());
     let trigger = NodeRef::<html::Button>::new();
+    if focus {
+        trigger.on_load(|el| {
+            let _ = el.focus();
+        });
+    }
     let expanded = move || {
         actions
             .menu
@@ -232,7 +276,7 @@ fn Entry(ui: Ui, card: Card, filter: Memo<String>, actions: Actions) -> impl Int
 }
 
 #[component]
-fn DeleteBuild(ui: Ui, saved: Saved, cancel: Callback<()>) -> impl IntoView {
+fn DeleteBuild(saved: Saved, cancel: Callback<()>, refresh: Callback<Focus>) -> impl IntoView {
     let path = format!("/api/builds/{}/{}", saved.id, saved.token);
     let error = RwSignal::new(None::<String>);
     let busy = RwSignal::new(false);
@@ -254,7 +298,7 @@ fn DeleteBuild(ui: Ui, saved: Saved, cancel: Callback<()>) -> impl IntoView {
                 return;
             }
             match result {
-                Ok(_) => ui.home(),
+                Ok(_) => refresh.run(Focus::Search),
                 Err(why) => {
                     busy.set(false);
                     error.set(Some(why))
@@ -272,7 +316,7 @@ fn DeleteBuild(ui: Ui, saved: Saved, cancel: Callback<()>) -> impl IntoView {
                 <div class="row">
                     <button node_ref=focus disabled=move||busy.get() on:click=move |_|cancel.run(())>"Cancel"</button>
                     <button class="primary" hidden=stale disabled=move||busy.get() on:click=remove>"Delete"</button>
-                    <button class="primary" hidden=move||!stale() on:click=move |_|ui.home()>"Refresh library"</button>
+                    <button class="primary" hidden=move||!stale() on:click=move |_|refresh.run(Focus::Search)>"Refresh library"</button>
                 </div>
             </section>
         </div>

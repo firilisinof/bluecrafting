@@ -59,3 +59,9 @@ Saved selections survive a restart without the source. Editing an outer block up
 - In `conflict.cjs`, renamed from another tab with WebGPU disabled. A stale save left the edited draft and Undo history intact. Save a copy reopened with the gold block removed and the original file unchanged. Only Delete appeared on the damaged card. Cancel kept both files, confirmation removed just the damaged one. A stale delete in `manage.cjs` kept the newer name and offered Refresh library. The test originally waited for the wrong save response. It now distinguishes the conflict and successful copy. `reload.cjs` verified the local handle closed on each of six reloads and a tab close.
 - The library, editor and viewer share the same one-line name rules. Uncommitted edits remain in memory. Confirming a browser reload discards them.
 - Next, run the full regression suite and review the changed screens with Opus before M06.
+
+### M05.5 · 2026-12-27 · Keep the search and restore focus
+
+- The library lost the query on a list refresh. Reproduced the case from note 35 with four cards in Chrome 159. With spaces around a single letter, three cards matched. Renaming Lighthouse to Pier kept three cards and focused the renamed card's options. Renaming Pier to Dock showed two and focused search. Deleting Stone Bridge left one and focused search. Deleting the last saved build returned focus to Open a world.
+- Verified the two focus captures, Wasm Clippy, `library.cjs`, `manage.cjs` and `conflict.cjs`. Starting a new library visit still starts a fresh search.
+- Next, repeat regression and visual checks before the M05 review.
