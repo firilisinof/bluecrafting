@@ -1,6 +1,6 @@
 # M03 Textured models and layers
 
-**Status** Planned
+**Status** Ready
 
 **Depends on** [M02](02-region-selection.md)
 

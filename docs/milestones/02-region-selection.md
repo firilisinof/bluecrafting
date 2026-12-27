@@ -1,6 +1,6 @@
 # M02 Region selection and 3D preview
 
-**Status** In progress
+**Status** Done
 
 **Depends on** [M01](01-world-import.md)
 
@@ -81,3 +81,9 @@ Draw two different footprints across a chunk boundary and zero. Drag in both dir
 - Reopened the 185 × 206 × 250 academy crop 36 times through Back and Continue, collected browser garbage before each measurement, and picked the same center coordinate each time. Wasm linear memory stayed at 36.1 MiB. Chrome reported 105 DOM nodes and 39 listeners throughout. Summed renderer RSS rose from 406 MiB to 581 at cycle 12, 636 at cycle 24 and 640 at cycle 36. Server RSS ended at 77 MiB.
 - A separate 12-cycle trial explicitly destroying devices and textures showed similar growth. The later plateau does not establish a cause. Repeat with textured geometry in performance testing.
 - Next, re-review the M02 fixes with Opus 5.6.
+
+### M02 · 2026-12-27 · complete
+
+- After the first review, Opus 5.6 at high effort inspected 4ee189c..f4fb499 and gave GREEN FLAG M02. It verified the empty region fix and tests, Retry crop, the stronger corners and the repeated memory measurements.
+- Ran the same preview checks on the folder. Both crops matched the ZIP in face counts, palette sizes, visual details and picked center blocks. Time to presentation was 218 and 821 ms. All 87 source hashes matched. Reopen the world after adding or deleting region files. Retry rereads an existing file.
+- Next, M03.1 adds the matching local client JAR and game resource cache.
