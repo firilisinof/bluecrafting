@@ -1,6 +1,8 @@
-use blueprint::{Bounds, LIQUID, Models, SUBMERGED, Shape, TRANSLUCENT, Volume};
+use blueprint::{Bounds, LIQUID, Models, SUBMERGED, Selection, Shape, TRANSLUCENT, Volume};
+use std::collections::BTreeSet;
 
 pub type Instance = [u32; 2];
+const REMOVED: u32 = 1 << 30;
 pub const MAX_FACES: usize = 16_000_000;
 pub const CHUNK: [u32; 3] = [64, 32, 64];
 
@@ -26,6 +28,8 @@ impl Cut {
 pub struct Grid {
     pub bounds: Bounds,
     pub cells: Vec<u16>,
+    pub selection: Selection,
+    pub reveal: bool,
     pub models: Models,
     details: Vec<Vec<usize>>,
 }
@@ -49,8 +53,46 @@ impl Grid {
         Self {
             bounds: volume.bounds,
             cells: volume.expand(),
+            selection: Selection::new(volume),
+            reveal: false,
             details,
             models,
+        }
+    }
+
+    // refreshing a boundary cell can expose its neighbor in another spatial chunk
+    pub fn touched(&self, volume: &Volume, keys: impl Iterator<Item = u32>) -> BTreeSet<[u32; 3]> {
+        let mut dirty = BTreeSet::new();
+        let size = self.bounds.size();
+        for key in keys {
+            let Some(point) = volume.anchor(key) else {
+                continue;
+            };
+            let local: [u32; 3] = std::array::from_fn(|i| point[i].abs_diff(self.bounds.min[i]));
+            let start = std::array::from_fn(|i| local[i] / CHUNK[i] * CHUNK[i]);
+            dirty.insert(start);
+            for axis in 0..3 {
+                let mut next = start;
+                if local[axis] == start[axis] && start[axis] != 0 {
+                    next[axis] -= CHUNK[axis];
+                } else if local[axis] + 1 == start[axis] + CHUNK[axis]
+                    && local[axis] + 1 < size[axis]
+                {
+                    next[axis] += CHUNK[axis];
+                } else {
+                    continue;
+                }
+                dirty.insert(next);
+            }
+        }
+        dirty
+    }
+
+    fn mark(&self, key: u32) -> u32 {
+        if self.reveal && !self.selection.included(key) {
+            REMOVED
+        } else {
+            0
         }
     }
 
@@ -110,8 +152,15 @@ impl Grid {
             layers: vec![0],
         };
         let area = w * d;
-        let state = |key: u32| self.models.states[self.cells[key as usize] as usize];
         let outside = Shape::default();
+        let state = |key: u32| {
+            let slot = self.cells[key as usize];
+            if slot == 0 || (!self.reveal && !self.selection.included(key)) {
+                outside
+            } else {
+                self.models.states[slot as usize]
+            }
+        };
         for y in start[1]..end[1] {
             for z in start[2]..end[2] {
                 let base = (y * d + z) * w;
@@ -141,11 +190,12 @@ impl Grid {
                         continue;
                     }
                     let submerged = shape.liquid != 0 && adjacent[3].liquid == shape.liquid;
+                    let mark = self.mark(key);
                     for i in shape.start..shape.end {
                         let flags = self.models.faces[i as usize][5][3] as u8;
                         let side = flags & 7;
                         let fluid = flags & LIQUID != 0;
-                        let mut instance = i;
+                        let mut instance = i | mark;
                         if side != 0 {
                             let dir = (side - 1) as usize;
                             let other = adjacent[dir];
@@ -190,7 +240,8 @@ impl Grid {
             for &index in &self.details[y as usize] {
                 let extra = &self.models.extras[index];
                 let k = extra.anchor;
-                if !(start[0]..end[0]).contains(&(k % w))
+                if (!self.reveal && !self.selection.included(extra.key))
+                    || !(start[0]..end[0]).contains(&(k % w))
                     || !(start[2]..end[2]).contains(&(k / w % d))
                 {
                     continue;
@@ -203,7 +254,7 @@ impl Grid {
                         &mut batch.faces
                     };
                     // preserve anchor height for free decorations whose geometry spans layers
-                    buffer.push([extra.key, i | (y << 20)]);
+                    buffer.push([extra.key, i | (y << 20) | self.mark(extra.key)]);
                 }
             }
             batch.layers.push(batch.faces.len() as u32);
@@ -224,6 +275,8 @@ mod tests {
         let grid = Grid {
             bounds: Bounds::from_corners([0, 0], [1, 0], 0, 1),
             cells: vec![1, 1, 1, 0],
+            selection: Selection::default(),
+            reveal: false,
             details: vec![vec![], vec![]],
             models: Models {
                 states: vec![
@@ -297,7 +350,7 @@ mod tests {
                 .collect(),
             ..Default::default()
         };
-        let grid = Grid::new(&volume, models);
+        let mut grid = Grid::new(&volume, models);
         let batches = grid.batches();
         assert_eq!(batches.len(), 4);
         let faces: usize = batches
@@ -322,5 +375,15 @@ mod tests {
                 assert!(caps.iter().all(|n| *n == 1));
             }
         }
+        let key = bounds.offset([47, -1, -6]);
+        grid.selection.set_override(key, Some(false));
+        let touched = grid.touched(&volume, std::iter::once(key));
+        assert_eq!(touched, BTreeSet::from([[0, 0, 0], [64, 0, 0]]));
+        let exposed = grid.build([0; 3]).unwrap();
+        assert!(exposed.faces.contains(&[key - 1, 1]));
+        grid.reveal = true;
+        assert!(!grid.build([0; 3]).unwrap().faces.contains(&[key - 1, 1]));
+        grid.selection.set_override(0, Some(false));
+        assert!(grid.build([0; 3]).unwrap().faces.contains(&[0, REMOVED]));
     }
 }

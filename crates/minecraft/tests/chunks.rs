@@ -228,7 +228,7 @@ fn crop_keeps_interior_states_and_details_separate_from_edits() -> Result<()> {
     assert_eq!(volume.decorations.len(), 6);
     let cells = volume.expand();
     assert_eq!(cells.len(), 5 * 3 * 35);
-    let mut selection = Selection::default();
+    let mut selection = Selection::new(&volume);
     for (i, &id) in cells.iter().enumerate() {
         let key = i as u32;
         let p = bounds.point(key);
@@ -239,7 +239,7 @@ fn crop_keeps_interior_states_and_details_separate_from_edits() -> Result<()> {
         match p {
             [_, -32..=-17, _] => assert_eq!(state.id(), "stone"),
             [x @ (-1 | 0), -1, 0] => {
-                selection.overrides.insert(key, false);
+                selection.set_override(key, Some(false));
                 assert!(!selection.included(key));
                 assert_eq!(
                     volume.at(p).unwrap().property("facing"),

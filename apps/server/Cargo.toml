@@ -17,6 +17,8 @@ sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio",
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "sync", "time"] }
 tower-http = { version = "0.7", features = ["fs"] }
 tempfile = "3"
+flate2 = "1"
+crc32fast = "1"
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }

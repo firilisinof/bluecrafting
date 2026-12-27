@@ -250,6 +250,8 @@ dependencies = [
  "anyhow",
  "axum",
  "blueprint",
+ "crc32fast",
+ "flate2",
  "materials",
  "minecraft",
  "serde",

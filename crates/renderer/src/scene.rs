@@ -324,6 +324,26 @@ impl SceneGpu {
         self.add(batch, false)
     }
 
+    pub fn refresh(
+        &mut self,
+        grid: &Grid,
+        dirty: &std::collections::BTreeSet<[u32; 3]>,
+    ) -> Result<(), String> {
+        if dirty.is_empty() {
+            return Ok(());
+        }
+        // invalidate the active cut as well. set_cut rebuilds it on the next frame
+        self.cut = None;
+        self.chunks
+            .retain(|c| !c.slice && !dirty.contains(&c.start));
+        self.faces = self.chunks.iter().map(|c| c.count as usize).sum();
+        for &start in dirty {
+            self.add(grid.build(start)?, false)?;
+        }
+        self.chunks.sort_by_key(|c| !c.blend.is_empty());
+        Ok(())
+    }
+
     pub fn set_cut(&mut self, grid: &Grid, cut: Option<Cut>) -> Result<(), String> {
         if self.cut == cut {
             return Ok(());

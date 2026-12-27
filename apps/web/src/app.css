@@ -373,3 +373,33 @@ progress::-webkit-progress-value { background:var(--chalk); }
 .placement-notes small { display:block; line-height:17px; }
 .placement-notes button { background:var(--button); }
 .placement-notes button:hover:enabled { background:#3069bf; }
+.terrain { position:absolute; top:16px; left:16px; }
+.edit-tools .group { margin-left:12px; }
+.edit-tools button:disabled { background:var(--paper-deep); color:#a3b7d6; }
+.nothing,.edit-error {
+    position:absolute;
+    left:50%;
+    transform:translateX(-50%);
+    top:80px;
+    background:var(--paper-deep);
+    padding:9px 12px;
+    width:max-content;
+    max-width:min(100% - 32px,560px);
+}
+.edit-error { color:var(--pencil); }
+.edit-error button,.confirm button:not(.primary) { background:var(--button); }
+.edit-error button:hover,.confirm button:not(.primary):hover { background:#3069bf; }
+.confirm-overlay {
+    position:fixed;
+    inset:0;
+    z-index:20;
+    display:grid;
+    place-items:center;
+    background:rgb(0 5 18 / 55%);
+}
+.confirm { background:var(--paper-deep); padding:22px; max-width:min(400px,100% - 32px); overflow-wrap:anywhere; }
+.confirm .row { justify-content:flex-end; margin-top:18px; }
+@media (max-width:760px) {
+    .edit-tools { top:60px; flex-wrap:wrap; justify-content:center; }
+    .nothing,.edit-error { top:128px; }
+}

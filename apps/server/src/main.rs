@@ -1,4 +1,5 @@
 mod game;
+mod library;
 mod worlds;
 
 use std::{
@@ -20,7 +21,7 @@ use axum::{
 use serde_json::json;
 use sqlx::{
     SqlitePool,
-    sqlite::{SqliteConnectOptions, SqliteJournalMode},
+    sqlite::{SqliteConnectOptions, SqliteJournalMode, SqliteSynchronous},
 };
 use tokio::net::TcpListener;
 use tower_http::services::ServeFile;
@@ -63,14 +64,18 @@ async fn open_database(dir: &Path) -> Result<SqlitePool> {
     let options = SqliteConnectOptions::new()
         .filename(&file)
         .journal_mode(SqliteJournalMode::Wal)
+        .synchronous(SqliteSynchronous::Full)
         .create_if_missing(true);
-    SqlitePool::connect_with(options)
+    let pool = SqlitePool::connect_with(options)
         .await
-        .with_context(|| format!("Cannot open {}", file.display()))
+        .with_context(|| format!("Cannot open {}", file.display()))?;
+    library::init(&pool).await?;
+    Ok(pool)
 }
 
 fn app(pool: SqlitePool, assets: &Path, dir: &Path) -> Result<Router> {
     let game = game::Game::new(dir);
+    let library = library::Library::new(pool.clone(), dir);
     let mut router = Router::new()
         .route(
             "/",
@@ -92,6 +97,7 @@ fn app(pool: SqlitePool, assets: &Path, dir: &Path) -> Result<Router> {
         .merge(worlds::router())
         .merge(game.routes())
         .layer(axum::Extension(game))
+        .layer(axum::Extension(library))
         .merge(theme())
         .layer(middleware::from_fn(local_only)))
 }
@@ -109,6 +115,21 @@ fn theme() -> Router {
         };
     }
     Router::new()
+        .route(
+            "/icons/terrain.svg",
+            asset!("icons/terrain.svg", "image/svg+xml"),
+        )
+        .route(
+            "/icons/brush.svg",
+            asset!("icons/brush.svg", "image/svg+xml"),
+        )
+        .route("/icons/add.svg", asset!("icons/add.svg", "image/svg+xml"))
+        .route(
+            "/icons/remove.svg",
+            asset!("icons/remove.svg", "image/svg+xml"),
+        )
+        .route("/icons/undo.svg", asset!("icons/undo.svg", "image/svg+xml"))
+        .route("/icons/redo.svg", asset!("icons/redo.svg", "image/svg+xml"))
         .route(
             "/icons/folder.svg",
             asset!("icons/folder.svg", "image/svg+xml"),

@@ -3,8 +3,10 @@ pub use materials::*;
 mod models;
 pub use models::*;
 mod bounds;
+mod selection;
 mod volume;
 pub use bounds::*;
+pub use selection::*;
 pub use volume::*;
 
 use std::collections::BTreeMap;

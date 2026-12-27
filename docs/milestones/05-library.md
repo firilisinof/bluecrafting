@@ -1,6 +1,6 @@
 # M05 Library
 
-**Status** Ready
+**Status** In progress
 
 **Depends on** [M04](04-materials.md)
 
@@ -12,7 +12,7 @@ Reopen, rename and refine saved structures without the source world.
 
 ## Tasks
 
-- [ ] **M05.1** Let the player exclude and restore individual blocks. Disable Save for an empty selection. Persist the full crop, including excluded blocks, properties, decorations, origin and decisions in the versioned compressed format. Open the viewer after a successful save.
+- [x] **M05.1** Let the player exclude and restore individual blocks. Disable Save for an empty selection. Persist the full crop, including excluded blocks, properties, decorations, origin and decisions in the versioned compressed format. Open the viewer after a successful save.
 - [ ] **M05.2** Track metadata in SQLite with SQLx. Support browsing and searching. Show thumbnails and names, with occupied X × Z × Y dimensions in smaller muted text below the name. Keep damaged cards visible with a warning and no size. Connect the map, viewer and Open a world to the library.
 - [ ] **M05.5** Open the viewer from a thumbnail or name. In the card menu, Edit reopens the saved crop in the extractor without the world. Delete asks for confirmation and supports Cancel. Enable rename from the library and reuse the editable name in the extractor and viewer top bars, with a pencil, hover highlight, text input, Save and Cancel.
 
@@ -30,4 +30,10 @@ Saved selections survive a restart without the source. Editing an outer block up
 
 ## Evidence
 
-None yet.
+### M05.1 · 2026-12-27 · Recoverable edits and saves
+
+- Chrome 159 on the M1 Max ran `saves.cjs` with the local Java 1.21 archive. In a signed 7 × 4 × 3 crop, removed two ends, emptied the selection, restored a diamond frame, undid and redid, then restored the upside-down stair and planks. Empty disabled Save and Preview. Cancel kept edits. A simulated write error left the draft in place and retry opened the saved viewer. Restart without either input preserved 680 volume bytes, 85 decision bytes, four item totals and the 5 × 3 × 2 occupied extent. The file took 554 bytes. `models.cjs` also checked removal marks over a crossed missing model and white after undo.
+- `interrupted.cjs` held a SQLite write lock, stopped its disposable server after the second file reached disk, then restarted. The committed name, revision, file and crop matched the original. Unreferenced files from an interrupted write can remain on disk. Rust tests also simulated a failed statement, rejected empty builds, bad titles and stale tokens, and isolated a truncated file, changed byte, different version and wrong revision.
+- `roundtrip.cjs` saved the 185 × 206 × 250 academy crop and opened the viewer in 547 ms. The file took 885,040 bytes. Opening through the local API after restart took 137 ms with the world and archive disconnected, excluding rendering. All 8,155,849 volume bytes and 9,527,516 decision bytes matched. Layer 81 and the entire build matched, including 253 item totals and 9 notices. All 87 source hashes matched. The format and bounds are in the [file specification](../specifications/blueprint-format.md#file-format-1).
+- Formatting, 43 workspace tests and native and Wasm Clippy passed. The separate local client audit runs with the milestone suite. Browser checks here used the save and open endpoints for the restart comparison. Cards, search and access without WebGPU still need verification.
+- Next, show thumbnails, names and the occupied dimensions. Test a damaged card alongside a good one.

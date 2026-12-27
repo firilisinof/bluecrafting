@@ -33,6 +33,7 @@ struct Job {
     source: Mutex<Option<Arc<Source>>>,
     cancelled: AtomicBool,
     crop: Mutex<crops::Workspace>,
+    commit: tokio::sync::Mutex<()>,
 }
 
 impl Job {
@@ -123,14 +124,19 @@ pub fn router() -> Router {
         .with_state(jobs)
 }
 
-async fn start(State(jobs): State<Jobs>) -> Result<String, (StatusCode, &'static str)> {
+fn register(
+    jobs: &Jobs,
+    status: Opening,
+    workspace: crops::Workspace,
+) -> crate::library::Reply<(String, Arc<Job>)> {
     let id = Uuid::new_v4().simple().to_string();
     let job = Arc::new(Job {
         active: Mutex::new(Instant::now()),
-        status: Mutex::new(Opening::Picking),
+        status: Mutex::new(status),
         source: Mutex::new(None),
         cancelled: AtomicBool::new(false),
-        crop: Mutex::default(),
+        crop: Mutex::new(workspace),
+        commit: tokio::sync::Mutex::new(()),
     });
     {
         let mut jobs = jobs.lock().unwrap();
@@ -142,6 +148,11 @@ async fn start(State(jobs): State<Jobs>) -> Result<String, (StatusCode, &'static
         }
         jobs.insert(id.clone(), job.clone());
     }
+    Ok((id, job))
+}
+
+async fn start(State(jobs): State<Jobs>) -> Result<String, (StatusCode, &'static str)> {
+    let (id, job) = register(&jobs, Opening::Picking, crops::Workspace::default())?;
     tokio::spawn(async move {
         let worker = job.clone();
         let result = spawn_blocking(move || match pick("world", &worker.cancelled)? {

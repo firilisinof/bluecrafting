@@ -26,16 +26,34 @@ Bounds describe the saved crop. The active build can be smaller. Show the crop s
 
 ## Coordinate contract
 
-The source uses X increasing east, Z increasing south and Y increasing up. A player selects inclusive block endpoints in either order. Normalize the smaller coordinate on each axis as the origin. A span from -2 to 2 has five cells. The proposed internal range uses the minimum inclusive and maximum plus one exclusive.
+The source uses X increasing east, Z increasing south and Y increasing up. A player selects inclusive block endpoints in either order. Normalize the smaller coordinate on each axis as the origin. A span from -2 to 2 has five cells. The stored minimum and maximum are both inclusive.
 
 Store block positions relative to the crop origin. Restore source positions by adding the origin. Count the bottom layer as layer 1 in the interface. Keep empty intermediate layers so the height stays accurate.
 
 A build keeps its source position and orientation, as recorded in [D12](../decisions/README.md#d12-keep-the-original-position-and-orientation). Moving the camera must never rotate the blueprint. The viewer does not show coordinates.
 
-## Persistence proposal for M05
+## File format 1
 
-Use a versioned header and compressed sections with palette indices. Store membership separately from geometry. Keep thumbnails, meshes, map tiles and calculated totals disposable. Use SQLite for listing and finding entries. Agree on the exact binary encoding, compression and limits after the import and rendering probes.
+Each save creates an immutable `.mcbp` file in the local `blueprints` directory. All fixed-width numbers use little-endian order. Both the file and the expanded payload are capped at 220 MiB.
 
-Write a new file revision, validate it, then commit its reference in SQLite. Keep the previous revision readable until that commit succeeds. Treat an unsupported format version or failed integrity check as a recoverable load error. Never replace the last good copy with a partial decode.
+| Bytes | Meaning |
+| --- | --- |
+| 0 to 3 | ASCII `MCBP` |
+| 4 to 7 | Unsigned 32-bit file version, currently 1 |
+| 8 to 11 | Unsigned 32-bit expanded payload length |
+| 12 to 15 | CRC-32 of the remaining compressed bytes |
+| 16 onward | One zlib stream with the following fields in order |
+
+1. A 32-bit header length followed by up to 4,096 bytes of UTF-8 JSON. Fields are `id`, `name` at save time, `source` world label, `game_version` (3953) and `volume_bytes`.
+2. The volume starts with a 32-bit length followed by up to 16 MiB of UTF-8 JSON for bounds, palette and decorations. Entry zero is air. World-aligned 16 × 16 × 16 sections follow in X-fastest, then Z, then Y order, clipped to the bounds. Each has a 16-bit count followed by that many 16-bit palette indices in the same axis order. A uniform section stores a single index.
+3. One byte for each cell in crop order, then one per decoration in metadata order. The low two bits give the class (0 unassessed, 1 construction, 2 terrain, 3 uncertain). Bit 2 marks a cell outside the initial selection. Bit 3 forces exclusion, bit 4 inclusion. Setting both is invalid. The remaining bits must be zero. Attached details use the block's decision and leave their extra slot zero. Free decorations contribute their anchor to the occupied bounds.
+
+Decode checks the version, lengths, checksums, game version, structure ID, bounds, sections, palette, decorations, decisions and included dimensions. The same crop limits apply on import and reopen, including 64 million positions, 4,096 chunks, 65,536 palette entries and 65,536 decorations. Corrupt and incompatible files report separate recoverable errors.
+
+## Library publication
+
+SQLite stores the stable ID, current name, edit token, revision, occupied size, whole-file CRC-32, update time and disposable thumbnail. Use the SQLite name for display so renaming never requires a volume rewrite. Keep the database and blueprint files together. Meshes, game assets, map tiles and calculated totals stay outside the file.
+
+A save writes and syncs a temporary file, decodes it and compares the complete draft. It publishes the verified bytes under a fresh revision ID without overwriting an existing file. A single SQLite statement commits the reference in WAL mode with full synchronization. A stale token cannot replace a newer build. The previous revision can be removed only after commit. Interruption can leave unreferenced files. The library ignores them and reads only committed revisions.
 
 **Round-trip checks.** Save a crop crossing zero with an excluded basement, a directional block and an item frame. Remove access to the source. Reopen, restore the basement and compare states, memberships, item counts and coordinates. Repeat with a truncated copy and an unknown format version. Confirm the original saved revision still loads.

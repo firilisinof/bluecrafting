@@ -29,6 +29,7 @@ struct Surface {
     @location(5) @interpolate(flat) material:f32,
     @location(6) @interpolate(flat) lower:u32,
     @location(7) @interpolate(flat) light:f32,
+    @location(8) @interpolate(flat) mark:u32,
 }
 
 @vertex
@@ -54,7 +55,7 @@ fn surface(@builtin(vertex_index) i:u32,@location(0) item:vec2u)->Surface {
     let inner=mix(vec2f(0.001),vec2f(0.999),uv);
     let tex=f.uv.xy+f.uv.zw*inner.x+f.style.xy*inner.y;
     let flatColor=vec3f(f.base.w,f.along.w,f.rise.w);
-    return Surface(project(p+cell),uv,flatColor*f.style.z,key+1u,tex,vec4f(f.color.rgb*f.style.z,f.color.w),f.style.w,lower,f.style.z);
+    return Surface(project(p+cell),uv,flatColor*f.style.z,key+1u,tex,vec4f(f.color.rgb*f.style.z,f.color.w),f.style.w,lower,f.style.z,(item.y>>29u)&3u);
 }
 
 struct Pixel {
@@ -66,6 +67,8 @@ struct Pixel {
 fn paint(s:Surface)->Pixel {
     let unit=max(fwidth(s.uv),vec2f(0.00001));
     let dist=min(s.uv,1.-s.uv)/unit;
+    var color=s.color;
+    var alpha=1.;
     if s.material == -1. {
         let diag=min(abs(s.uv.x-s.uv.y),abs(1.-s.uv.x-s.uv.y))/length(unit);
         let line=smoothstep(0.6,1.35,min(diag,min(dist.x,dist.y)));
@@ -73,11 +76,8 @@ fn paint(s:Surface)->Pixel {
             let ghost=mix(camera.ink.rgb,vec3f(0.4,0.64,0.89),line);
             return Pixel(vec4f(ghost,0.78),s.block);
         }
-        return Pixel(vec4f(vec3f(line),1.),s.block);
-    }
-    var color=s.color;
-    var alpha=1.;
-    if s.material>=0. {
+        color=vec3f(line);
+    } else if s.material>=0. {
         let texel=textureLoad(atlas,vec2i(floor(s.sampleUV)),0);
         if texel.a<0.08 {discard;}
         alpha=texel.a;
@@ -91,6 +91,11 @@ fn paint(s:Surface)->Pixel {
         let value=clamp(dot(s.color,vec3f(0.21,0.72,0.07))*1.5-0.1,0.13,0.92)*s.light;
         color=mix(camera.ink.rgb,vec3f(0.24,0.55,0.92)*s.light,step(threshold,value));
         alpha*=0.87;
+    }
+    if (s.mark & 2u)!=0u {
+        let pencil=1.-smoothstep(0.055,0.19,abs(fract((s.clip.x+s.clip.y)/8.)-0.5));
+        color=mix(color*0.71,vec3f(0.83,0.20,0.11),0.29);
+        color=mix(color,vec3f(1.,0.68,0.54),pencil*0.88);
     }
     return Pixel(vec4f(color,alpha),s.block);
 }

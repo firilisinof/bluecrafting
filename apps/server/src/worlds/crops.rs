@@ -12,6 +12,7 @@ use blueprint::{Bounds, CropStatus, MaterialRequest, Selection, Volume};
 use tokio::task::spawn_blocking;
 
 use super::{Jobs, WORKERS, lookup};
+mod saves;
 
 #[derive(Default)]
 pub(super) struct Workspace {
@@ -19,6 +20,9 @@ pub(super) struct Workspace {
     status: Option<CropStatus>,
     volume: Option<Arc<Volume>>,
     selection: Arc<Selection>,
+    source: String,
+    saved: Option<blueprint::Saved>,
+    sequence: u32,
 }
 
 impl Workspace {
@@ -37,6 +41,7 @@ impl Workspace {
 
 pub(super) fn routes() -> Router<Jobs> {
     Router::new()
+        .merge(saves::routes())
         .route("/api/worlds/{id}/crops/{revision}/models", get(models))
         .route(
             "/api/worlds/{id}/crops/{revision}/materials",
@@ -77,7 +82,8 @@ async fn start(
             revision,
             status: Some(CropStatus::Reading(0)),
             volume: None,
-            selection: Arc::default(),
+            source: source.worlds()[index].name.chars().take(128).collect(),
+            ..Default::default()
         };
     }
     tokio::spawn(async move {
@@ -102,6 +108,7 @@ async fn start(
         }
         current.status = Some(match result {
             Ok(Ok(volume)) => {
+                current.selection = Arc::new(Selection::new(&volume));
                 current.volume = Some(Arc::new(volume));
                 CropStatus::Ready
             }

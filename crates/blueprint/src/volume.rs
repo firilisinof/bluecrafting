@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 
@@ -14,18 +14,6 @@ pub struct Volume {
     pub palette: Vec<State>,
     pub decorations: Vec<Decoration>,
     pub sections: Vec<Vec<u16>>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Selection {
-    // keys below bounds.volume() are blocks, the rest index free decorations
-    pub overrides: BTreeMap<u32, bool>,
-}
-
-impl Selection {
-    pub fn included(&self, key: u32) -> bool {
-        self.overrides.get(&key).copied().unwrap_or(true)
-    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]

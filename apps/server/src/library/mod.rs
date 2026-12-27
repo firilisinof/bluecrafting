@@ -1,0 +1,210 @@
+mod format;
+
+use axum::http::StatusCode;
+use blueprint::{Saved, Selection, Volume, title};
+use sqlx::{Row, SqlitePool, sqlite::SqliteRow};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+use tokio::{sync::Mutex, task::spawn_blocking};
+use uuid::Uuid;
+
+pub type Error = (StatusCode, &'static str);
+pub type Reply<T> = Result<T, Error>;
+pub const STALE: Error = (
+    StatusCode::CONFLICT,
+    "This build changed or was deleted. Reopen it from the library.",
+);
+const DAMAGED: Error = (
+    StatusCode::UNPROCESSABLE_ENTITY,
+    "Cannot read this blueprint. Check its file or restore a backup.",
+);
+const WRITE: Error = (
+    StatusCode::INSUFFICIENT_STORAGE,
+    "Could not save this build. Check disk space and permissions, then try again.",
+);
+const BUSY: Error = (
+    StatusCode::SERVICE_UNAVAILABLE,
+    "Cannot open the library. Restart the app and try again.",
+);
+
+pub async fn init(pool: &SqlitePool) -> anyhow::Result<()> {
+    sqlx::query(include_str!("schema.sql"))
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+#[derive(Clone)]
+pub struct Library {
+    pool: SqlitePool,
+    dir: PathBuf,
+    writes: Arc<Mutex<()>>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Draft {
+    pub source: String,
+    pub volume: Arc<Volume>,
+    pub selection: Arc<Selection>,
+}
+
+struct Record {
+    saved: Saved,
+    revision: String,
+    checksum: u32,
+}
+
+impl Record {
+    fn read(row: &SqliteRow) -> Result<Self, sqlx::Error> {
+        Ok(Self {
+            saved: Saved {
+                id: row.try_get("id")?,
+                token: row.try_get("token")?,
+                name: row.try_get("name")?,
+                size: [
+                    row.try_get("width")?,
+                    row.try_get("height")?,
+                    row.try_get("depth")?,
+                ],
+            },
+            revision: row.try_get("revision")?,
+            checksum: row.try_get("checksum")?,
+        })
+    }
+}
+
+fn db_error(err: sqlx::Error) -> Error {
+    eprintln!(
+        "{}",
+        serde_json::json!({"event":"library_error","error":err.to_string()})
+    );
+    BUSY
+}
+
+impl Library {
+    pub fn new(pool: SqlitePool, dir: &Path) -> Self {
+        Self {
+            pool,
+            dir: dir.join("blueprints"),
+            writes: Arc::default(),
+        }
+    }
+
+    async fn record(&self, id: &str) -> Reply<Record> {
+        let row = sqlx::query(
+            "SELECT id,token,name,width,height,depth,revision,checksum FROM builds WHERE id=?",
+        )
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(db_error)?
+        .ok_or(STALE)?;
+        Record::read(&row).map_err(db_error)
+    }
+
+    pub async fn open(&self, id: &str) -> Reply<(Saved, Draft)> {
+        let record = self.record(id).await?;
+        let dir = self.dir.clone();
+        let permit = crate::worlds::WORKERS.acquire().await.map_err(|_| BUSY)?;
+        spawn_blocking(move || {
+            let _permit = permit;
+            let file = format::path(&dir, &record.revision).map_err(|_| DAMAGED)?;
+            let build = format::load(&file, record.checksum, &record.saved).map_err(|e| {
+                if e.to_string() == format::UNSUPPORTED {
+                    (StatusCode::UNPROCESSABLE_ENTITY, format::UNSUPPORTED)
+                } else {
+                    DAMAGED
+                }
+            })?;
+            Ok((record.saved, build))
+        })
+        .await
+        .map_err(|_| DAMAGED)?
+    }
+
+    pub async fn save(&self, draft: Draft, name: &str, previous: Option<&Saved>) -> Reply<Saved> {
+        let name = title(name)
+            .map_err(|e| (StatusCode::BAD_REQUEST, e))?
+            .to_owned();
+        let _lock = self.writes.lock().await;
+        let old = if let Some(prev) = previous {
+            let current = self.record(&prev.id).await?;
+            if current.saved.token != prev.token {
+                return Err(STALE);
+            }
+            Some(current.revision)
+        } else {
+            None
+        };
+        let id = previous
+            .map(|s| s.id.clone())
+            .unwrap_or_else(|| Uuid::new_v4().simple().to_string());
+        let dir = self.dir.clone();
+        let (saved, checksum) = spawn_blocking(move || {
+            let occupied = draft.selection.occupied(&draft.volume).ok_or((
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "Add at least one block or decoration before saving.",
+            ))?;
+            let saved = Saved {
+                id,
+                token: Uuid::new_v4().simple().to_string(),
+                name,
+                size: occupied.bounds.size(),
+            };
+            let checksum = format::write(&dir, &draft, &saved).map_err(|err| {
+                eprintln!(
+                    "{}",
+                    serde_json::json!({"event":"save_failed","error":format!("{err:#}")})
+                );
+                WRITE
+            })?;
+            Ok((saved, checksum))
+        })
+        .await
+        .map_err(|_| WRITE)??;
+        // one statement is the commit point. a stale editor cannot replace a newer snapshot
+        let query = if previous.is_some() {
+            "UPDATE builds SET token=?1,revision=?1,name=?2,width=?3,height=?4,depth=?5,checksum=?6,
+                updated=CAST(unixepoch('subsec')*1000 AS INTEGER),thumbnail=NULL WHERE id=?7 AND token=?8"
+        } else {
+            "INSERT INTO builds(token,revision,name,width,height,depth,checksum,updated,id)
+                VALUES(?1,?1,?2,?3,?4,?5,?6,CAST(unixepoch('subsec')*1000 AS INTEGER),?7)"
+        };
+        let [w, h, d] = saved.size;
+        let mut statement = sqlx::query(query)
+            .bind(&saved.token)
+            .bind(&saved.name)
+            .bind(w)
+            .bind(h)
+            .bind(d)
+            .bind(checksum)
+            .bind(&saved.id);
+        if let Some(prev) = previous {
+            statement = statement.bind(&prev.token);
+        }
+        let result = statement.execute(&self.pool).await.map_err(db_error)?;
+        if result.rows_affected() != 1 {
+            return Err(STALE);
+        }
+        if let Some(revision) = old {
+            self.retire(revision).await;
+        }
+        Ok(saved)
+    }
+
+    async fn retire(&self, revision: String) {
+        let dir = self.dir.clone();
+        let _ = spawn_blocking(move || {
+            if let Ok(file) = format::path(&dir, &revision) {
+                let _ = fs::remove_file(file);
+            }
+        })
+        .await;
+    }
+}
+
+#[cfg(test)]
+mod tests;

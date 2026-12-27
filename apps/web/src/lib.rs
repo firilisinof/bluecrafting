@@ -59,6 +59,8 @@ struct World {
 #[derive(Clone)]
 struct Project {
     volume: Arc<Volume>,
+    saved: Option<blueprint::Saved>,
+    viewer: bool,
     world: World,
     path: String,
 }

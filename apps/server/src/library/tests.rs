@@ -1,0 +1,159 @@
+use super::*;
+use blueprint::{Bounds, Class, Decoration, State};
+use tempfile::tempdir;
+
+fn sample() -> Draft {
+    let bounds = Bounds::from_corners([-2, -1], [3, 2], -2, 1);
+    let palette = ["air", "stone_brick_stairs", "dirt"].map(|id| State {
+        name: format!("minecraft:{id}"),
+        properties: if id.ends_with("stairs") {
+            [
+                ("facing".into(), "west".into()),
+                ("half".into(), "top".into()),
+                ("waterlogged".into(), "true".into()),
+            ]
+            .into()
+        } else {
+            Default::default()
+        },
+    });
+    let mut sections = vec![];
+    for i in 0..bounds.sections().volume() {
+        let section = bounds.section(i);
+        sections.push(
+            (0..section.volume())
+                .map(|key| match section.point(key) {
+                    [-1, 0, 1] => 1,
+                    [-2, -2, -1] | [2, 0, 2] => 2,
+                    _ => 0,
+                })
+                .collect(),
+        )
+    }
+    let volume = Volume {
+        bounds,
+        palette: palette.into(),
+        sections,
+        decorations: vec![Decoration {
+            kind: "minecraft:item_frame".into(),
+            id: "unique".into(),
+            anchor: [3, 1, 1],
+            position: [3.421234567890123, 1.51, 1.96875],
+            rotation: [-90.1, 0.],
+            details: [("Item".into(), r#"{"id":"minecraft:diamond"}"#.into())].into(),
+        }],
+    };
+    volume.validate().unwrap();
+    let mut selection = Selection::new(&volume);
+    selection.set_suggestion(0, Class::Construction, false);
+    selection.set_override(0, Some(false));
+    selection.set_suggestion(bounds.offset([-1, 0, 1]), Class::Uncertain, false);
+    selection.set_suggestion(bounds.offset([2, 0, 2]), Class::Terrain, false);
+    selection.set_override(bounds.offset([2, 0, 2]), Some(true));
+    Draft {
+        volume: Arc::new(volume),
+        selection: Arc::new(selection),
+        source: "Harbor".into(),
+    }
+}
+
+#[tokio::test]
+async fn stable_identity_round_trip_and_stale_editor() {
+    let dir = tempdir().unwrap();
+    let pool = crate::open_database(dir.path()).await.unwrap();
+    let library = Library::new(pool.clone(), dir.path());
+    let before = sample();
+    let first = library.save(before.clone(), " Quay ", None).await.unwrap();
+    assert_eq!(first.name, "Quay");
+    assert_eq!(first.size, [5, 2, 2]);
+    pool.close().await;
+    let library = Library::new(crate::open_database(dir.path()).await.unwrap(), dir.path());
+    let (meta, mut draft) = library.open(&first.id).await.unwrap();
+    assert_eq!(meta, first);
+    assert_eq!(before, draft);
+    Arc::make_mut(&mut draft.selection).set_override(0, Some(true));
+    let second = library
+        .save(draft.clone(), "Harbor", Some(&first))
+        .await
+        .unwrap();
+    assert_eq!(first.id, second.id);
+    assert_ne!(first.token, second.token);
+    assert_eq!(second.size, [6, 4, 4]);
+    assert_eq!(
+        library.save(before, "Old", Some(&first)).await.unwrap_err(),
+        STALE
+    );
+    assert_eq!(library.open(&first.id).await.unwrap(), (second, draft));
+    assert!(!format::path(&library.dir, &first.token).unwrap().exists());
+}
+
+#[tokio::test]
+async fn failed_sql_publication_keeps_last_good_file() {
+    let dir = tempdir().unwrap();
+    let pool = crate::open_database(dir.path()).await.unwrap();
+    let library = Library::new(pool.clone(), dir.path());
+    let first = library.save(sample(), "Steps", None).await.unwrap();
+    sqlx::query("CREATE TRIGGER stop_save BEFORE UPDATE ON builds BEGIN SELECT RAISE(FAIL,'simulate interruption'); END")
+        .execute(&pool).await.unwrap();
+    assert!(library.save(sample(), "Lost", Some(&first)).await.is_err());
+    pool.close().await;
+    let again = Library::new(crate::open_database(dir.path()).await.unwrap(), dir.path());
+    assert_eq!(again.open(&first.id).await.unwrap(), (first, sample()));
+}
+
+#[tokio::test]
+async fn corrupted_revisions_never_replace_a_good_build() {
+    let dir = tempdir().unwrap();
+    let library = Library::new(crate::open_database(dir.path()).await.unwrap(), dir.path());
+    let first = library.save(sample(), "Original", None).await.unwrap();
+    let file = format::path(&library.dir, &first.token).unwrap();
+    let bytes = fs::read(&file).unwrap();
+    for change in 0..4 {
+        let saved = library.save(sample(), "Copy", None).await.unwrap();
+        let other = format::path(&library.dir, &saved.token).unwrap();
+        let mut bad = fs::read(&other).unwrap();
+        match change {
+            0 => bad.truncate(bad.len() - 1),
+            1 => bad[4] = 2,
+            2 => bad[21] ^= 1,
+            _ => bad = bytes.clone(),
+        }
+        fs::write(other, bad).unwrap();
+        let error = library.open(&saved.id).await.unwrap_err();
+        assert_eq!(
+            error.1,
+            if change == 1 {
+                format::UNSUPPORTED
+            } else {
+                DAMAGED.1
+            }
+        );
+        assert_eq!(
+            library.open(&first.id).await.unwrap(),
+            (first.clone(), sample())
+        );
+    }
+    assert!(format::path(&library.dir, "../library.sqlite").is_err());
+    assert_eq!(fs::read(file).unwrap(), bytes);
+}
+
+#[tokio::test]
+async fn reject_empty_builds_and_invalid_titles() {
+    let dir = tempdir().unwrap();
+    let library = Library::new(crate::open_database(dir.path()).await.unwrap(), dir.path());
+    let mut draft = sample();
+    for title in ["", "  ", "First\nSecond", &"a".repeat(101)] {
+        assert!(library.save(draft.clone(), title, None).await.is_err());
+    }
+    for key in [
+        draft.volume.bounds.offset([-1, 0, 1]),
+        draft.volume.bounds.offset([2, 0, 2]),
+        draft.volume.decoration_key(0),
+    ] {
+        Arc::make_mut(&mut draft.selection).set_override(key, Some(false));
+    }
+    assert_eq!(
+        library.save(draft, "Empty", None).await.unwrap_err().0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+}

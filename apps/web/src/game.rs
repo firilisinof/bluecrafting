@@ -100,6 +100,10 @@ pub fn GameGate(ui: Ui, project: Arc<Project>) -> impl IntoView {
     let previous = project.clone();
     let back = move |_| {
         setup.cancel();
+        if previous.saved.is_some() {
+            ui.home();
+            return;
+        }
         let path = previous.path.clone();
         spawn_local(async move {
             let _ = Request::delete(&path).send().await;

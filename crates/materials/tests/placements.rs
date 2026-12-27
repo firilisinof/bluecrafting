@@ -170,8 +170,8 @@ fn multipart_uses_full_selection_and_crosses_section_seams() {
         let top = report(&v, &g, Some(16));
         assert!(top.items.is_empty());
         assert_eq!(top.notices[0].kind, NoticeKind::FromBelow);
-        let mut selection = Selection::default();
-        selection.overrides.insert(15, false);
+        let mut selection = Selection::new(&v);
+        selection.set_override(15, Some(false));
         let split =
             materials::count(&v, &selection, &g, MaterialRequest::default(), || Ok(())).unwrap();
         assert_eq!(split.notices[0].kind, NoticeKind::Split);
@@ -274,9 +274,9 @@ fn orientations_hidden_interiors_and_multiple_decorations() {
             ("diamond_helmet", 1)
         ])
     );
-    let mut exclude = Selection::default();
-    exclude.overrides.insert(v.decoration_key(4), false);
-    exclude.overrides.insert(2, false);
+    let mut exclude = Selection::new(&v);
+    exclude.set_override(v.decoration_key(4), Some(false));
+    exclude.set_override(2, Some(false));
     let r = materials::count(&v, &exclude, &g, MaterialRequest::default(), || Ok(())).unwrap();
     let items = totals(&r);
     assert_eq!(items["diamond"], 1);

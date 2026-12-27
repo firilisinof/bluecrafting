@@ -1,3 +1,4 @@
+mod edit;
 mod inspection;
 mod materials;
 use inspection::{InspectTools, Readout};
@@ -37,6 +38,7 @@ fn theme(canvas: &web_sys::HtmlCanvasElement) -> Theme {
 
 #[derive(Clone, Copy)]
 struct Scene {
+    edits: edit::Edits,
     viewer: RwSignal<bool>,
     layers: RwSignal<bool>,
     layer: RwSignal<u32>,
@@ -70,7 +72,9 @@ impl Scene {
 
     fn show(self, viewer: bool) {
         self.pick_id.update_value(|n| *n += 1);
+        self.change_view(!viewer && self.edits.terrain.get_untracked());
         self.viewer.set(viewer);
+        self.materials.set(false);
         self.options.set(false);
         self.schedule();
     }
@@ -165,7 +169,33 @@ impl Scene {
         if self.camera.is_disposed() {
             return Ok(());
         }
-        let grid = Grid::new(&project.volume, models);
+        let mut grid = Grid::new(&project.volume, models);
+        let total = grid
+            .selection
+            .occupied(&project.volume)
+            .map_or(0, |o| o.count);
+        self.edits.total.set(total);
+        if project.saved.is_some() {
+            let bytes = crate::send(gloo_net::http::Request::get(&format!(
+                "{}/selection",
+                project.path
+            )))
+            .await?
+            .binary()
+            .await
+            .map_err(|_| "Could not read the saved selection.")?;
+            if self.viewer.is_disposed() {
+                return Ok(());
+            }
+            grid.selection = blueprint::Selection::decode(bytes, &project.volume)?;
+            self.edits.count.set(
+                grid.selection
+                    .occupied(&project.volume)
+                    .map_or(0, |o| o.count),
+            );
+        } else {
+            self.edits.count.set(total);
+        }
         let batches = grid.batches();
         let total = batches.len();
         for (i, pos) in batches.into_iter().enumerate() {
@@ -209,6 +239,13 @@ impl Scene {
                 return;
             }
             match result {
+                Ok(Some(key))
+                    if !self.viewer.get_untracked()
+                        && self.edits.brush.get_untracked()
+                        && !self.edits.busy.get_untracked() =>
+                {
+                    self.edit_key(key)
+                }
                 Ok(key) => self.select(key),
                 Err(reason) => self.failure.set(Some(reason)),
             }
@@ -235,7 +272,8 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     let size = format!("{w} × {d} × {h}");
     let canvas = NodeRef::<html::Canvas>::new();
     let scene = Scene {
-        viewer: RwSignal::new(false),
+        edits: edit::Edits::new(&project),
+        viewer: RwSignal::new(project.viewer),
         layers: RwSignal::new(false),
         layer: RwSignal::new(0),
         lower: RwSignal::new(Lower::Dimmed),
@@ -257,13 +295,27 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         faces: RwSignal::new(0),
         ready: RwSignal::new(false),
     };
-    let back = move |_| {
+    let edits = scene.edits;
+    let leave = move || {
         let p = scene.project.get_value();
+        if p.saved.is_some() || edits.saved.with_untracked(Option::is_some) {
+            ui.home();
+            return;
+        }
         let path = p.path.clone();
         spawn_local(async move {
             let _ = gloo_net::http::Request::delete(&path).send().await;
         });
         ui.page.set(Page::Map(p.world.clone()));
+    };
+    let back = move |_| {
+        if scene.viewer.get_untracked() && edits.preview.get_untracked() {
+            scene.show(false);
+        } else if edits.dirty.get_untracked() {
+            edits.confirm.set(true);
+        } else {
+            leave()
+        }
     };
     canvas.on_load(move |el| {
         scene.resize(canvas);
@@ -276,13 +328,16 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     let resize = window_event_listener(ev::resize, move |_| scene.resize(canvas));
     let escape = window_event_listener(ev::keydown, move |e| {
         if e.key() == "Escape" {
-            if scene.options.get_untracked() {
+            if edits.confirm.get_untracked() {
+                edits.confirm.set(false);
+            } else if scene.options.get_untracked() {
                 scene.options.set(false)
             } else if scene.viewer.get_untracked() && scene.materials.get_untracked() {
                 scene.materials.set(false)
             } else {
                 scene.pick_id.update_value(|n| *n += 1);
                 scene.select(None);
+                edits.brush.set(false);
             }
         }
     });
@@ -347,18 +402,23 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     };
     let usable = move || scene.ready.get() && scene.failure.with(Option::is_none);
     let active = move || usable() && scene.viewer.get();
+    let unable = move || !usable() || edits.count.get() == 0 || edits.busy.get();
+    let library = move || scene.viewer.get() && !edits.preview.get();
     view! {
-        <header class="topbar">
+        <header class="topbar" inert=move||edits.confirm.get()>
             <div class="row">
-                <button on:click=move |e| if scene.viewer.get_untracked(){scene.show(false)}else{back(e)}>"← Back"</button>
-                <strong>{project.world.info.name.clone()}</strong>
+                <button on:click=back disabled=move||edits.busy.get()>{move||if library(){"Library"}else{"← Back"}}</button>
+                <strong>{move||edits.name.get()}</strong>
             </div>
             <div class="row" hidden=move ||scene.viewer.get()>
                 <span class="crop-size" title=info>{size}</span>
-                <button class="primary" disabled=move ||!usable() || scene.faces.get()==0 on:click=move |_|scene.show(true)>"Preview"</button>
+                <button disabled=unable on:click=move |_|scene.finish(false)>"Preview"</button>
+                <button class="primary" aria-label="Save" disabled=unable on:click=move |_|scene.finish(true)>
+                    {move||if edits.busy.get(){"Working…"}else{"Save"}}
+                </button>
             </div>
         </header>
-        <section class="stage scene">
+        <section class="stage scene" inert=move||edits.confirm.get()>
             <canvas node_ref=canvas hidden=move ||scene.failure.with(Option::is_some) aria-label="3D preview" data-ready=move ||scene.ready.get().to_string()
                 data-layer=move ||scene.presented.get().map(|n|n.to_string())
                 data-faces=move ||scene.faces.get() class:dragging=move ||drag.get().is_some()
@@ -372,11 +432,12 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             <div class="building center" role="alert" hidden=move ||scene.failure.get().is_none()>
                 <h1>"Cannot draw this preview"</h1>
                 <p>{move ||scene.failure.get()}</p>
-                <button on:click=back>"Adjust selection"</button>
+                <button hidden=project.saved.is_some() on:click=back>"Adjust selection"</button>
                 <button on:click=move |_|ui.home()>"Back to library"</button>
             </div>
+            <edit::Controls scene/>
             <Readout scene/>
-            <small class="empty-scene" hidden=move ||!usable()||scene.faces.get()!=0>"No blocks in this range. Go back to adjust the bounds."</small>
+            <small class="empty-scene" hidden=move ||!usable()||edits.total.get()!=0>"No blocks in this range. Go back to adjust the bounds."</small>
             <div class="view-tools panel row" hidden=move ||!active()>
                 <button aria-pressed=move ||(!scene.layers.get()).to_string()
                     on:click=move |_|{scene.layers.set(false);scene.schedule()}><Icon name="model"/>"Complete model"</button>
@@ -410,6 +471,13 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
                 </div>
             </div>
         </section>
+        <div class="confirm-overlay" hidden=move||!edits.confirm.get() role="dialog" aria-modal="true" aria-labelledby="discard-title">
+            <section class="confirm">
+                <h1 id="discard-title">"Discard unsaved changes?"</h1>
+                <div class="row"><button on:click=move |_|edits.confirm.set(false)>"Cancel"</button>
+                <button class="primary" on:click=move |_|leave()>"Discard"</button></div>
+            </section>
+        </div>
     }
 }
 
