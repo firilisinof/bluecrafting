@@ -16,7 +16,10 @@ use crate::{
     worlds::{Jobs, WORKERS, lookup, register},
 };
 
-const CLOSED: Error = (StatusCode::CONFLICT, "This crop has closed. Open it again.");
+const CLOSED: Error = (
+    StatusCode::CONFLICT,
+    "This crop has closed. Unsaved changes cannot be saved. Reopen the build or world.",
+);
 const BUSY: Error = (
     StatusCode::SERVICE_UNAVAILABLE,
     "Cannot update this selection. Try again.",

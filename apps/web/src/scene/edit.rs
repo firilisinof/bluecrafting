@@ -2,12 +2,19 @@ use std::collections::BTreeSet;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use blueprint::{SaveRequest, Saved};
-use gloo_net::http::Request;
+use gloo_net::http::{Request, Response};
 use leptos::{prelude::*, task::spawn_local};
 use web_sys::js_sys::Uint8Array;
 
 use super::Scene;
 use crate::{Icon, Project, check_response};
+
+async fn draft_response(reply: Result<Response, gloo_net::Error>) -> Result<Response, String> {
+    let Ok(response) = reply else {
+        return Err("Cannot reach the local server. Keep this page open and retry. If the server restarted, this draft can no longer be saved.".into());
+    };
+    check_response(Ok(response)).await
+}
 
 #[derive(Clone, Copy)]
 struct Change {
@@ -266,7 +273,7 @@ impl Scene {
                 .header("Content-Type", "application/octet-stream")
                 .body(bytes)
                 .map_err(|_| "Cannot send the selection.")?;
-            check_response(request.send().await).await?;
+            draft_response(request.send().await).await?;
             if self.viewer.is_disposed() {
                 return Ok(());
             }
@@ -297,7 +304,7 @@ impl Scene {
             let request = Request::post(&format!("{path}/save"))
                 .json(&req)
                 .map_err(|_| "Check the name and try again.")?;
-            let response = match check_response(request.send().await).await {
+            let response = match draft_response(request.send().await).await {
                 Err(why) if !copy && req.token.is_some() && why == blueprint::STALE_BUILD => {
                     e.conflict.try_set(true);
                     return Err(

@@ -27,7 +27,7 @@ async fn send(request: RequestBuilder) -> Result<Response, String> {
 
 async fn check_response(response: Result<Response, gloo_net::Error>) -> Result<Response, String> {
     let response =
-        response.map_err(|_| "Local server unreachable. Restart the app and try again.")?;
+        response.map_err(|_| "Local server unreachable. Check the connection and try again.")?;
     if response.ok() {
         Ok(response)
     } else {
@@ -48,7 +48,7 @@ async fn get<T: serde::de::DeserializeOwned>(url: &str) -> Result<T, String> {
         .await?
         .json()
         .await
-        .map_err(|_| "The local server returned an unreadable response. Reload the page.".into())
+        .map_err(|_| "The local server returned an unreadable response. Try again.".into())
 }
 
 #[derive(Clone)]

@@ -54,6 +54,8 @@ Choose **Remove** and use the **Brush** to click a block or decoration. **Terrai
 
 Select **Library** to search by name. Each card shows the width × depth × height of the included build. Click its picture or name to view the guide. The card menu offers **Edit**, **Rename** and **Delete**. Edit brings back the entire crop, including excluded blocks, even when the original world is unavailable. Deletion requires confirmation and leaves the world alone. If another tab changed or deleted the build, **Save a copy** keeps your draft as a separate build.
 
+Save changes before closing the tab or stopping the local server. A server restart ends the editing session. Reopen the last saved version from the library.
+
 Stop the server before backing up the whole `data/` directory, or the directory you set with `BLUEPRINTS_DATA_DIR`. Keep the SQLite database, blueprint files and game cache together. A damaged or missing file leaves a warning on its card. Other cards still work. To recover a backup, stop the server and point `BLUEPRINTS_DATA_DIR` at a separate copy of the complete backup.
 
 ## Run the terrain experiment

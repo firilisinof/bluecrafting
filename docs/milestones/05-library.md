@@ -98,3 +98,8 @@ Saved selections survive a restart without the source. Editing an outer block up
 - The Opus review and note 39 identified a race between reading metadata and reading its file. Readers now hold the referenced files until open or listing finishes. Saving can still write and publish a new revision. Retiring a superseded file waits for current readers.
 - Ran all 11 server tests. A concurrent test saved 18 revisions while 32 list and open cycles ran. Each read returned the expected crop without a false damage warning and only one revision remained afterward. In Chrome 159, `manage.cjs` tried renaming an outdated card while another tab changed the build. Refresh library showed the newer name. Reviewed the stale rename capture and reran `conflict.cjs`.
 - Next, verify and document the message for a disconnected server and repeat the M05 gate.
+
+### M05.1 · 2026-12-27 · Explain a disconnected editing session
+
+- In `disconnect.cjs`, stopped the server with an edited draft on screen. Chrome 159 kept Undo and explained that retry requires the same server session. After restart the request returned 409 and asked to reopen. The draft cannot be saved after the in-memory crop expires. Discard left the previous 7 × 3 × 3 build and all six item totals intact. Reviewed both messages at 820 × 610.
+- Next, repeat regression, then ask Opus to check the revised M05 recovery paths.
