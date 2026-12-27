@@ -230,3 +230,62 @@ async fn each_card_has_its_own_warning_and_thumbnail() {
     );
     assert_eq!(library.open(&first.id).await.unwrap().0, first);
 }
+
+#[tokio::test]
+async fn renames_preserve_files_and_deletion_requires_the_current_token() {
+    let dir = tempdir().unwrap();
+    let library = Library::new(crate::open_database(dir.path()).await.unwrap(), dir.path());
+    let saved = library
+        .save(sample(), "The Quay", None, None)
+        .await
+        .unwrap();
+    let file = format::path(&library.dir, &saved.token).unwrap();
+    let before = fs::read(&file).unwrap();
+    assert!(
+        library
+            .rename(&saved.id, &saved.token, "   ")
+            .await
+            .is_err()
+    );
+    let renamed = library
+        .rename(&saved.id, &saved.token, "  East Quay  ")
+        .await
+        .unwrap();
+    assert_ne!(saved.token, renamed.token);
+    assert_eq!(renamed.name, "East Quay");
+    assert_eq!(renamed.size, saved.size);
+    assert_eq!(
+        library
+            .rename(&saved.id, &saved.token, "Stale")
+            .await
+            .unwrap_err(),
+        STALE
+    );
+    assert_eq!(
+        library.delete(&saved.id, &saved.token).await.unwrap_err(),
+        STALE
+    );
+    assert_eq!(
+        library
+            .save(sample(), "Old", Some(&saved), None)
+            .await
+            .unwrap_err(),
+        STALE
+    );
+    assert_eq!(
+        library.open(&saved.id).await.unwrap(),
+        (renamed.clone(), sample())
+    );
+    assert_eq!(fs::read(&file).unwrap(), before);
+    library.delete(&renamed.id, &renamed.token).await.unwrap();
+    assert!(!file.exists());
+    assert!(library.cards().await.unwrap().is_empty());
+    assert_eq!(library.open(&saved.id).await.unwrap_err(), STALE);
+    assert_eq!(
+        library
+            .save(sample(), "Deleted", Some(&renamed), None)
+            .await
+            .unwrap_err(),
+        STALE
+    );
+}

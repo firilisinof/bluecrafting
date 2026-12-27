@@ -6,6 +6,7 @@ mod game;
 mod images;
 mod library;
 mod map;
+mod name;
 mod scene;
 
 use blueprint::{Opening, Volume, WorldInfo};

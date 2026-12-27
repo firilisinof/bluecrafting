@@ -17,13 +17,22 @@ struct Change {
 }
 type Operation = Vec<Change>;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Finish {
+    Preview,
+    Save,
+    Copy,
+}
+
 #[derive(Clone, Copy)]
 pub(super) struct Edits {
     pub name: RwSignal<String>,
+    pub renaming: RwSignal<bool>,
     pub saved: RwSignal<Option<Saved>>,
     pub preview: RwSignal<bool>,
     pub busy: RwSignal<bool>,
     pub error: RwSignal<Option<String>>,
+    conflict: RwSignal<bool>,
     pub count: RwSignal<u32>,
     pub total: RwSignal<u32>,
     pub brush: RwSignal<bool>,
@@ -58,10 +67,12 @@ impl Edits {
         };
         Self {
             name: RwSignal::new(initial),
+            renaming: RwSignal::new(false),
             saved: RwSignal::new(project.saved().cloned()),
             preview: RwSignal::new(false),
             busy: RwSignal::new(false),
             error: RwSignal::new(None),
+            conflict: RwSignal::new(false),
             count: RwSignal::new(0),
             total: RwSignal::new(0),
             brush: RwSignal::new(false),
@@ -188,16 +199,17 @@ impl Scene {
         self.select(None);
     }
 
-    pub fn finish(self, save: bool) {
+    pub(super) fn finish(self, action: Finish) {
         let e = self.edits;
         if e.busy.get_untracked() || e.count.get_untracked() == 0 {
             return;
         }
         self.pick_id.update_value(|n| *n += 1);
         e.error.set(None);
+        e.conflict.set(false);
         e.busy.set(true);
         spawn_local(async move {
-            let result = self.submit(save).await;
+            let result = self.submit(action).await;
             if self.viewer.is_disposed() {
                 return;
             }
@@ -208,14 +220,14 @@ impl Scene {
                     e.error.set(Some(message))
                 }
                 Ok(()) => {
-                    e.preview.set(!save);
+                    e.preview.set(action == Finish::Preview);
                     self.show(true);
                 }
             }
         });
     }
 
-    async fn submit(self, save: bool) -> Result<(), String> {
+    async fn submit(self, action: Finish) -> Result<(), String> {
         let path = self.project.with_value(|p| p.path.clone());
         let e = self.edits;
         if e.pending.get_value() {
@@ -239,7 +251,7 @@ impl Scene {
             }
             e.pending.set_value(false);
         }
-        if save {
+        if action != Finish::Preview {
             self.change_view(false);
             let camera = self
                 .grid
@@ -256,17 +268,35 @@ impl Scene {
             if self.viewer.is_disposed() {
                 return Ok(());
             }
+            let copy = action == Finish::Copy;
+            let name = e.name.get_untracked();
             let req = SaveRequest {
+                copy,
                 thumbnail,
-                name: e.name.get_untracked(),
+                name: if copy {
+                    format!(
+                        "{} (copy)",
+                        name.chars().take(93).collect::<String>().trim_end()
+                    )
+                } else {
+                    name
+                },
                 selection: e.sequence.get_value(),
                 token: e.saved.get_untracked().map(|s| s.token),
             };
             let request = Request::post(&format!("{path}/save"))
                 .json(&req)
                 .map_err(|_| "Check the name and try again.")?;
-            let saved = check_response(request.send().await)
-                .await?
+            let response = match check_response(request.send().await).await {
+                Err(why) if !copy && req.token.is_some() && why == blueprint::STALE_BUILD => {
+                    e.conflict.try_set(true);
+                    return Err(
+                        "This build changed or was deleted. Your edits are still here.".into(),
+                    );
+                }
+                result => result?,
+            };
+            let saved = response
                 .json::<Saved>()
                 .await
                 .map_err(|_| "Cannot confirm the save. Check the library.")?;
@@ -302,8 +332,44 @@ pub(super) fn Controls(scene: Scene) -> impl IntoView {
             <small class="nothing" hidden=move||e.count.get()!=0||e.total.get()==0>"Nothing selected. Use Add or Undo to restore blocks."</small>
             <div role="alert" class="edit-error row" hidden=move||e.error.with(Option::is_none)>
                 <span>{move||e.error.get()}</span>
+                <button hidden=move||!e.conflict.get() on:click=move |_|scene.finish(Finish::Copy)>"Save a copy"</button>
                 <button on:click=move |_|e.error.set(None)>"Dismiss"</button>
             </div>
         </div>
+    }
+}
+
+#[component]
+pub(super) fn BuildName(scene: Scene, ui: crate::Ui) -> impl IntoView {
+    use crate::name::NameField;
+    let e = scene.edits;
+    let pencil = NodeRef::<leptos::html::Button>::new();
+    let close = move || {
+        e.renaming.set(false);
+        request_animation_frame(move || {
+            if let Some(el) = pencil.get_untracked() {
+                let _ = el.focus();
+            }
+        });
+    };
+    let done = Callback::new(move |(name, saved): (String, Option<Saved>)| {
+        if saved.is_none() {
+            e.dirty.set(true);
+        }
+        e.name.set(name);
+        e.saved.set(saved);
+        close();
+    });
+    let cancel = Callback::new(move |()| close());
+    view! {
+        <button node_ref=pencil class="build-name" hidden=move ||e.renaming.get()
+            title=move ||e.name.get() aria-label=move ||format!("Rename {}",e.name.get())
+            disabled=move||e.busy.get()||!scene.ready.get()||scene.failure.with(Option::is_some)
+            on:click=move |_|{scene.options.set(false);e.renaming.set(true)}>
+            <strong>{move||e.name.get()}</strong><Icon name="edit"/>
+        </button>
+        {move||e.renaming.get().then(||view!{
+            <NameField initial=e.name.get_untracked() saved=e.saved.get_untracked() job=ui.job.get_untracked() done cancel/>
+        })}
     }
 }

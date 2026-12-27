@@ -56,7 +56,7 @@ test(async ({dir,pageFor})=>{
         await page.setViewportSize({width:980,height:700})
         await page.waitForTimeout(100)
         await ready(page)
-        await button(page,'← Library').click()
+        await button(page,'Library').click()
         await open.waitFor()
         await page.close()
         console.log('Signed coordinates, zoom, drag, spawn, resize, library passed')

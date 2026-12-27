@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict')
+const {join}=require('node:path')
+const {test,button,serve,origin}=require('./runtime.cjs')
+const {sampleBuild,enterBuild,store}=require('./saves.cjs')
+
+test(async({dir,pageFor})=>{
+    const folder=join(dir,'input')
+    sampleBuild(folder)
+    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+        const page=await pageFor()
+        await enterBuild(page)
+        const saved=await store(page)
+        const active=()=>page.locator('main').getAttribute('data-world')
+        const status=async id=>(await page.request.get(origin+'/api/worlds/'+id)).status()
+        let previous=await active()
+        assert.equal(await status(previous),200)
+        for(let i=0;i<6;i++){
+            await page.reload()
+            await button(page,saved.name).waitFor()
+            assert.equal(await status(previous),404,'reload must release the previous viewer')
+            await button(page,saved.name).click()
+            await page.locator('canvas[data-ready=true]').waitFor()
+            previous=await active()
+            assert.equal(await status(previous),200)
+        }
+        await page.close()
+        const fresh=await pageFor()
+        await button(fresh,saved.name).waitFor()
+        assert.equal((await fresh.request.get(origin+'/api/worlds/'+previous)).status(),404,'closing a viewer releases its slot')
+        await fresh.close()
+        console.log('Six consecutive reloads and closing a saved guide released the local crop each time')
+    })
+}).catch(error=>{console.error(error);process.exitCode=1})

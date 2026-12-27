@@ -297,7 +297,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     };
     let edits = scene.edits;
     Effect::new(move |_| {
-        if edits.dirty.get() {
+        if edits.dirty.get() || edits.renaming.get() {
             let unload = leptos::leptos_dom::helpers::window_event_listener_untyped(
                 "beforeunload",
                 |event| event.prevent_default(),
@@ -332,7 +332,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     });
     let resize = window_event_listener(ev::resize, move |_| scene.resize(canvas));
     let escape = window_event_listener(ev::keydown, move |e| {
-        if e.key() == "Escape" {
+        if e.key() == "Escape" && !edits.renaming.get_untracked() {
             if edits.confirm.get_untracked() {
                 edits.confirm.set(false);
             } else if scene.options.get_untracked() {
@@ -412,18 +412,18 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     view! {
         <header class="topbar" inert=move||edits.confirm.get()>
             <div class="row">
-                <button on:click=back disabled=move||edits.busy.get()>{move||if library(){"Library"}else{"← Back"}}</button>
-                <strong>{move||edits.name.get()}</strong>
+                <button on:click=back disabled=move||edits.busy.get()||edits.renaming.get()>{move||if library(){"Library"}else{"← Back"}}</button>
+                <edit::BuildName scene ui/>
             </div>
-            <div class="row" hidden=move ||scene.viewer.get()>
+            <div class="row" hidden=move ||scene.viewer.get()||edits.renaming.get()>
                 <span class="crop-size" title=info>{size}</span>
-                <button disabled=unable on:click=move |_|scene.finish(false)>"Preview"</button>
-                <button class="primary" aria-label="Save" disabled=unable on:click=move |_|scene.finish(true)>
+                <button disabled=unable on:click=move |_|scene.finish(edit::Finish::Preview)>"Preview"</button>
+                <button class="primary" aria-label="Save" disabled=unable on:click=move |_|scene.finish(edit::Finish::Save)>
                     {move||if edits.busy.get(){"Working…"}else{"Save"}}
                 </button>
             </div>
         </header>
-        <section class="stage scene" inert=move||edits.confirm.get()>
+        <section class="stage scene" inert=move||edits.confirm.get()||edits.renaming.get()>
             <canvas node_ref=canvas hidden=move ||scene.failure.with(Option::is_some) aria-label="3D preview" data-ready=move ||scene.ready.get().to_string()
                 data-layer=move ||scene.presented.get().map(|n|n.to_string())
                 data-faces=move ||scene.faces.get() class:dragging=move ||drag.get().is_some()

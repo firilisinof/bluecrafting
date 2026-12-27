@@ -59,7 +59,7 @@ test(async({dir,pageFor})=>{
             await button(page,'← Back').click()
             await button(page,'← Back').click()
             await ready(page)
-            await button(page,'← Library').click()
+            await button(page,'Library').click()
         }
         console.log('Both sides, water and stained glass RGB',seen)
         for(const side of ['south','north','above','below'])for(const i of [0,1]){

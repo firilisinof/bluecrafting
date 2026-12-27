@@ -15,10 +15,7 @@ use uuid::Uuid;
 
 pub type Error = (StatusCode, &'static str);
 pub type Reply<T> = Result<T, Error>;
-pub const STALE: Error = (
-    StatusCode::CONFLICT,
-    "This build changed or was deleted. Reopen it from the library.",
-);
+pub const STALE: Error = (StatusCode::CONFLICT, blueprint::STALE_BUILD);
 const DAMAGED: Error = (
     StatusCode::UNPROCESSABLE_ENTITY,
     "Cannot read this blueprint. Check its file or restore a backup.",
@@ -205,11 +202,49 @@ impl Library {
         Ok(saved)
     }
 
+    pub async fn rename(&self, id: &str, token: &str, name: &str) -> Reply<Saved> {
+        let name = title(name).map_err(|why| (StatusCode::BAD_REQUEST, why))?;
+        let _lock = self.writes.lock().await;
+        let next = Uuid::new_v4().simple().to_string();
+        let row = sqlx::query(
+            "UPDATE builds SET name=?, token=?, updated=CAST(unixepoch('subsec')*1000 AS INTEGER)
+             WHERE id=? AND token=? RETURNING id,token,name,width,height,depth,revision,checksum",
+        )
+        .bind(name)
+        .bind(next)
+        .bind(id)
+        .bind(token)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(db_error)?
+        .ok_or(STALE)?;
+        Ok(Record::read(&row).map_err(db_error)?.saved)
+    }
+
+    pub(super) async fn delete(&self, id: &str, token: &str) -> Reply<()> {
+        let _lock = self.writes.lock().await;
+        let current = self.record(id).await?;
+        let deleted = sqlx::query("DELETE FROM builds WHERE id=? AND token=?")
+            .bind(id)
+            .bind(token)
+            .execute(&self.pool)
+            .await
+            .map_err(db_error)?;
+        if deleted.rows_affected() != 1 {
+            return Err(STALE);
+        }
+        self.retire(current.revision).await;
+        Ok(())
+    }
+
     async fn retire(&self, revision: String) {
         let dir = self.dir.clone();
         let _ = spawn_blocking(move || {
-            if let Ok(file) = format::path(&dir, &revision) {
-                let _ = fs::remove_file(file);
+            if let Ok(file) = format::path(&dir, &revision)
+                && let Err(error) = fs::remove_file(file)
+                && error.kind()!=std::io::ErrorKind::NotFound
+            {
+                eprintln!("{}",serde_json::json!({"event":"unused_revision","revision":revision,"error":error.to_string()}));
             }
         })
         .await;

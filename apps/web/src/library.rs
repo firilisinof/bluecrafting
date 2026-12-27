@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use blueprint::{Card, OpenBuild, Volume};
+use blueprint::{Card, OpenBuild, Saved, Volume};
 use gloo_net::http::Request;
-use leptos::{prelude::*, task::spawn_local};
+use leptos::{html, prelude::*, task::spawn_local};
 
 use crate::{Import, OpenWorld, Page, Project, Source, Ui, get, release, send};
 
@@ -90,8 +90,43 @@ pub fn Library(ui: Ui) -> impl IntoView {
     }
 }
 
+#[derive(Clone)]
+enum Action {
+    Rename(Saved),
+    Delete(Saved),
+}
+
+#[derive(Clone, Copy)]
+struct Actions {
+    menu: RwSignal<Option<String>>,
+    dialog: RwSignal<Option<Action>>,
+    trigger: StoredValue<Option<NodeRef<html::Button>>>,
+}
+
+impl Actions {
+    fn close(self) {
+        self.menu.set(None);
+        self.dialog.set(None);
+        request_animation_frame(move || {
+            if let Some(el) = self
+                .trigger
+                .try_get_value()
+                .flatten()
+                .and_then(|b| b.get_untracked())
+            {
+                let _ = el.focus();
+            }
+        });
+    }
+}
+
 #[component]
 fn Shelves(ui: Ui, list: Vec<Card>) -> impl IntoView {
+    let actions = Actions {
+        menu: RwSignal::new(None),
+        dialog: RwSignal::new(None),
+        trigger: StoredValue::new(None),
+    };
     let query = RwSignal::new(String::new());
     let filter = Memo::new(move |_| query.with(|text| text.trim().to_lowercase()));
     let names = list
@@ -99,28 +134,49 @@ fn Shelves(ui: Ui, list: Vec<Card>) -> impl IntoView {
         .map(|card| card.saved.name.to_lowercase())
         .collect::<Vec<_>>();
     let empty = move || filter.with(|q| !names.iter().any(|name| name.contains(q)));
+    let modal = move || actions.dialog.with(Option::is_some);
+    let cancel = Callback::new(move |()| actions.close());
+    let done = Callback::new(move |_: (String, Option<Saved>)| ui.home());
     view! {
-        <header class="topbar">
+        <header class="topbar" inert=modal on:click=move |_|actions.menu.set(None)>
             <OpenWorld ui/>
             <input type="search" aria-label="Search builds" placeholder="Search builds" autocomplete="off"
                 prop:value=move ||query.get()
-                on:input=move |e|query.set(event_target_value(&e))/>
+                on:input=move |e|{actions.menu.set(None);query.set(event_target_value(&e))}/>
         </header>
-        <section class="library" aria-label="Saved builds">
+        <section class="library" aria-label="Saved builds" inert=modal on:click=move |_|actions.menu.set(None)>
             <ul hidden=empty.clone()>
-                {list.into_iter().map(|card|view!{<Entry ui card filter/>}).collect_view()}
+                {list.into_iter().map(|card|view!{<Entry ui card filter actions/>}).collect_view()}
             </ul>
             <div class="center" hidden=move ||!empty()>
                 <p role="status">"No matching builds"</p>
                 <button on:click=move |_|query.set(String::new())>"Clear search"</button>
             </div>
         </section>
+        {move||actions.dialog.get().map(|action|match action{
+            Action::Rename(saved)=>view!{
+                <div class="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="rename-title">
+                    <section class="confirm rename">
+                        <h1 id="rename-title">"Rename build"</h1>
+                        <crate::name::NameField initial=saved.name.clone() saved=Some(saved) job=None done cancel/>
+                    </section>
+                </div>
+            }.into_any(),
+            Action::Delete(saved)=>view!{<DeleteBuild ui saved cancel/>}.into_any(),
+        })}
     }
 }
 
 #[component]
-fn Entry(ui: Ui, card: Card, filter: Memo<String>) -> impl IntoView {
+fn Entry(ui: Ui, card: Card, filter: Memo<String>, actions: Actions) -> impl IntoView {
     let saved = card.saved;
+    let build = StoredValue::new(saved.clone());
+    let trigger = NodeRef::<html::Button>::new();
+    let expanded = move || {
+        actions
+            .menu
+            .with(|active| build.with_value(|s| active.as_ref() == Some(&s.id)))
+    };
     let [x, y, z] = saved.size;
     let size = format!("{x} × {z} × {y}");
     let name = saved.name;
@@ -153,7 +209,72 @@ fn Entry(ui: Ui, card: Card, filter: Memo<String>) -> impl IntoView {
                     <button class="card-name" title=name.clone() disabled=damaged on:click=open>{name.clone()}</button>
                     <small hidden=damaged>{size}</small>
                 </div>
+                <div class="card-actions"
+                    on:keydown=move |e|if e.key()=="Escape"&&expanded(){actions.close()}>
+                    <button class="more" node_ref=trigger aria-label=format!("{name} options")
+                        aria-expanded=move||expanded().to_string()
+                        on:click=move |e|{
+                            e.stop_propagation();
+                            if expanded(){actions.close()}else{
+                                actions.trigger.set_value(Some(trigger));
+                                actions.menu.set(Some(build.get_value().id));
+                            }
+                        }>"•••"</button>
+                    <div class="options" role="group" aria-label="Build options" hidden=move ||!expanded()>
+                        <button hidden=damaged on:click=move |_|ui.resume(build.get_value().id,false)>"Edit"</button>
+                        <button hidden=damaged on:click=move |_|actions.dialog.set(Some(Action::Rename(build.get_value())))>"Rename"</button>
+                        <button on:click=move |_|actions.dialog.set(Some(Action::Delete(build.get_value())))>"Delete"</button>
+                    </div>
+                </div>
             </div>
         </li>
+    }
+}
+
+#[component]
+fn DeleteBuild(ui: Ui, saved: Saved, cancel: Callback<()>) -> impl IntoView {
+    let path = format!("/api/builds/{}/{}", saved.id, saved.token);
+    let error = RwSignal::new(None::<String>);
+    let busy = RwSignal::new(false);
+    let stale = move || error.with(|text| text.as_deref() == Some(blueprint::STALE_BUILD));
+    let focus = NodeRef::<html::Button>::new();
+    focus.on_load(move |el| {
+        let _ = el.focus();
+    });
+    let remove = move |_| {
+        if busy.get_untracked() {
+            return;
+        }
+        busy.set(true);
+        error.set(None);
+        let req = Request::delete(&path);
+        spawn_local(async move {
+            let result = send(req).await;
+            if busy.is_disposed() {
+                return;
+            }
+            match result {
+                Ok(_) => ui.home(),
+                Err(why) => {
+                    busy.set(false);
+                    error.set(Some(why))
+                }
+            }
+        });
+    };
+    view! {
+        <div class="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="delete-title"
+            on:keydown=move |e|if e.key()=="Escape"&&!busy.get_untracked(){cancel.run(())}>
+            <section class="confirm">
+                <h1 id="delete-title">{format!("Delete “{}”?",saved.name)}</h1>
+                <p>"This removes the saved build and its excluded blocks. Your world stays unchanged."</p>
+                <p role="alert" hidden=move||error.with(Option::is_none)>{move||error.get()}</p>
+                <div class="row">
+                    <button node_ref=focus disabled=move||busy.get() on:click=move |_|cancel.run(())>"Cancel"</button>
+                    <button class="primary" hidden=stale disabled=move||busy.get() on:click=remove>"Delete"</button>
+                    <button class="primary" hidden=move||!stale() on:click=move |_|ui.home()>"Refresh library"</button>
+                </div>
+            </section>
+        </div>
     }
 }

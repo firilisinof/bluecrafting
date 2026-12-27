@@ -406,7 +406,7 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
         world.info.name, world.info.version
     );
     view! {
-        <header class="topbar"><button on:click=move |_|ui.home()>"← Library"</button>
+        <header class="topbar"><button on:click=move |_|ui.home()>"Library"</button>
             <span class="world-name" title=title>{world.info.name}</span>
         </header>
         <section class="stage map-stage">

@@ -7,7 +7,7 @@ use axum::{
     http::StatusCode,
     routing::{get, post},
 };
-use blueprint::{OpenBuild, Opening, SaveRequest, Saved, Selection};
+use blueprint::{OpenBuild, Opening, Rename, SaveRequest, Saved, Selection};
 use tokio::task::spawn_blocking;
 
 use super::Workspace;
@@ -25,6 +25,7 @@ const BUSY: Error = (
 pub(super) fn routes() -> Router<Jobs> {
     Router::new()
         .route("/api/builds/{id}/open", post(open))
+        .route("/api/builds/{id}/rename", post(rename))
         .route(
             "/api/worlds/{id}/crops/{revision}/selection",
             get(selection),
@@ -134,11 +135,40 @@ async fn save(
             current.saved.clone(),
         )
     };
+    let target = if req.copy { None } else { previous.as_ref() };
     let saved = library
-        .save(draft, &req.name, previous.as_ref(), req.thumbnail)
+        .save(draft, &req.name, target, req.thumbnail)
         .await?;
     let mut current = job.crop.lock().unwrap();
     if current.revision == revision && current.volume.is_some() {
+        current.saved = Some(saved.clone());
+    }
+    Ok(Json(saved))
+}
+
+async fn rename(
+    State(jobs): State<Jobs>,
+    Extension(library): Extension<Library>,
+    Path(id): Path<String>,
+    Json(req): Json<Rename>,
+) -> Reply<Json<Saved>> {
+    let Some(handle) = req.job else {
+        return library.rename(&id, &req.token, &req.name).await.map(Json);
+    };
+    let job = lookup(&jobs, &handle).map_err(|_| CLOSED)?;
+    let _guard = job.commit.lock().await;
+    let valid = |state: &Workspace| {
+        state
+            .saved
+            .as_ref()
+            .is_some_and(|s| s.id == id && s.token == req.token)
+    };
+    if !valid(&job.crop.lock().unwrap()) {
+        return Err(STALE);
+    }
+    let saved = library.rename(&id, &req.token, &req.name).await?;
+    let mut current = job.crop.lock().unwrap();
+    if valid(&current) {
         current.saved = Some(saved.clone());
     }
     Ok(Json(saved))

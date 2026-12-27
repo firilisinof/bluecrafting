@@ -76,6 +76,8 @@ if(require.main===module)test(async({dir,pageFor})=>{
     const saved=[]
     await serve(env,async()=>{
         const page=await pageFor()
+        await button(page,'Open a world').waitFor()
+        await shot(page,'first-launch')
         for(const sample of samples)saved.push(await create(page,folder,sample))
         console.log('Thumbnail bounds and nonempty pixels',await pictures(page,4))
         await page.close()
@@ -120,7 +122,8 @@ if(require.main===module)test(async({dir,pageFor})=>{
         assert.equal(await visible.count(),4)
         await button(page,'Open a world').click()
         await ready(page)
-        await button(page,'← Library').click()
+        await shot(page,'library-map')
+        await button(page,'Library').click()
         await pictures(page,3)
         const bytes=readFileSync(file(1))
         const newer=Buffer.from(bytes)

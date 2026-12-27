@@ -4,7 +4,7 @@ use axum::{
     extract::Path as RoutePath,
     http::header,
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{delete, get},
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use blueprint::{Card, THUMBNAIL};
@@ -12,6 +12,7 @@ use blueprint::{Card, THUMBNAIL};
 pub(crate) fn routes() -> Router {
     Router::new()
         .route("/api/builds", get(list))
+        .route("/api/builds/{id}/{token}", delete(remove))
         .route("/api/builds/{id}/{token}/thumbnail", get(image))
 }
 
@@ -48,6 +49,14 @@ async fn image(
     .map_err(db_error)?
     .ok_or((StatusCode::NOT_FOUND, "Thumbnail unavailable."))?;
     Ok(([(header::CONTENT_TYPE, "image/png")], bytes).into_response())
+}
+
+async fn remove(
+    Extension(library): Extension<Library>,
+    RoutePath((id, token)): RoutePath<(String, String)>,
+) -> Reply<StatusCode> {
+    library.delete(&id, &token).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn list(Extension(library): Extension<Library>) -> Reply<Json<Vec<Card>>> {

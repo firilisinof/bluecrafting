@@ -166,6 +166,7 @@ pub struct Saved {
     pub size: [u32; 3],
 }
 
+pub const STALE_BUILD: &str = "This build changed or was deleted. Reopen it from the library.";
 pub const THUMBNAIL: [u32; 2] = [512, 320];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -177,10 +178,19 @@ pub struct Card {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SaveRequest {
+    #[serde(default)]
+    pub copy: bool,
     pub name: String,
     pub selection: u32,
     pub token: Option<String>,
     pub thumbnail: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Rename {
+    pub name: String,
+    pub token: String,
+    pub job: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

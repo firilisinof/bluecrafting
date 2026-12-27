@@ -116,6 +116,7 @@ fn theme() -> Router {
         };
     }
     Router::new()
+        .route("/icons/edit.svg", asset!("icons/edit.svg", "image/svg+xml"))
         .route(
             "/icons/terrain.svg",
             asset!("icons/terrain.svg", "image/svg+xml"),
