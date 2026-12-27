@@ -8,6 +8,7 @@ test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     const min=[0,0,0],max=[66,40,4]
     const column=['stone','copper_block','lapis_block','diamond_block','emerald_block']
+    const names=['stone','block of copper','block of lapis lazuli','block of diamond','block of emerald']
     save(folder,{min:[0,-64,0],max:[66,319,4],block:(x,y,z)=>{
         if(x>=62&&x<=66&&z>=0&&z<=4)return column[(y+65)%5]
         if(x<=4&&y>=0&&y<6&&z<=4){
@@ -84,7 +85,7 @@ test(async({dir,pageFor})=>{
         await pick(64,'stone')
         for(const n of [2,16,17,31,32,33,34,41]){
             await set(n)
-            for(const x of [63,64])await pick(x,column[(n-1)%5].replaceAll('_',' '))
+            for(const x of [63,64])await pick(x,names[(n-1)%5])
         }
         assert.ok(await next.isDisabled())
         console.log('Selectable top faces across vertical and horizontal seams')
@@ -109,23 +110,23 @@ test(async({dir,pageFor})=>{
         await set(3)
         await pick(14,null)
         await set(4)
-        await pick(2,'gold block')
-        await pick(6,'iron block')
+        await pick(2,'block of gold')
+        await pick(6,'block of iron')
         await lower('visible')
-        await pick(6,'iron block')
+        await pick(6,'block of iron')
         await lower('hidden')
         await label.waitFor({state:'hidden'})
         await pick(6,null)
         await pick(2,null)
         await pick(12,'water')
         await set(5)
-        await pick(6,'coal block')
+        await pick(6,'block of coal')
         await set(6)
         await pick(2,'bricks')
         await pick(-1,null)
         await set(33)
         await look(0,-400)
-        await pick(64,column[32%5].replaceAll('_',' '))
+        await pick(64,names[32%5])
         console.log('Room, stair, fence, water, decoration, empty level, grid and hidden underside passed')
         const box=await slider.boundingBox()
         const sx=box.x+5.5,ex=box.x+box.width-5.5,sy=box.y+box.height/2

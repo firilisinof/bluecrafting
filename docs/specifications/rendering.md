@@ -19,6 +19,8 @@ Support stepping through layers and scrubbing with a slider without marking anyt
 
 Picking must resolve the visible shape under the pointer, including non-cubic geometry. Return the block identifier, readable name, full properties and source position. The viewer shows [only the name](../decisions/README.md#d14-show-only-what-the-player-needs-in-the-viewer). Hide that label when the block is above the current layer, and restore it when the block is visible again. Respect clipping and selection so hidden blocks cannot intercept picks.
 
+Measure takes two visible block picks. Show the inclusive span and the intervening space along one axis. For diagonal picks give the straight line between block centers, rounded to hundredths of a block. Keep the two endpoints fixed as the camera moves. Picking another block starts a fresh measurement. Escape or a click on empty space clears the active tool. Switching to Inspect recovers the earlier selection.
+
 ## Fidelity
 
 Resolve models from locally imported Java 1.21 block states, geometry and textures. For example, [stone brick stairs](https://raw.githubusercontent.com/misode/mcmeta/1.21-assets/assets/minecraft/blockstates/stone_brick_stairs.json) use facing, half and shape together. Preserve connections, transparent surfaces, fluid levels and waterlogging. Render the supported decorations and block details listed in [world import](world-import.md). Show stored redstone states without simulating updates.

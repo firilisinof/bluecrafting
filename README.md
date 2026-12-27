@@ -34,6 +34,7 @@ Click **Open a world**. Choose a folder or ZIP containing `level.dat` beside `re
 - Drag a rectangle to select blocks, or click for one column. Both corner blocks and both heights count. Edit Bottom and Top between -64 and 319. The dimensions show width × depth × height. Select at most 64 million positions across 4,096 chunks.
 - Continue opens the 3D preview. Drag to orbit, Shift-drag to pan and scroll to zoom. Click a block to inspect it. Fit resets the camera. Back restores the map and your outline.
 - **Preview** opens the viewer on the same canvas. Switch between **Complete model** and **Layers**. Drag or click the slider, use the arrow keys or step with Previous and Next. Layer 1 is the bottom of the crop. View options can dim or hide lower layers, reset the camera or simplify the original texture colors. Back returns to editing.
+- **Inspect** shows the name beside the selected block. **Measure** takes two clicks. On a straight line the first number includes both endpoints and the second counts blocks between them. Diagonals use center distance. Click empty space or press Escape to clear.
 - Unexplored areas show the blue paper. Hatching and a warning indicate unreadable chunks. The lower left reports the surface height or missing terrain. Return to the library to open a different save.
 - For repeatable local tests, set `BLUEPRINTS_WORLD` to an existing folder or ZIP before starting the server. This replaces the picker for Open a world until the server restarts without it.
 

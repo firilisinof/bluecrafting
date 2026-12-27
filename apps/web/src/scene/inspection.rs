@@ -1,0 +1,177 @@
+use leptos::prelude::*;
+
+use super::Scene;
+use crate::Icon;
+
+impl Scene {
+    pub(super) fn measuring(self) -> bool {
+        self.viewer.get() && self.measure.get()
+    }
+
+    fn included_at_cut(self, key: u32) -> Option<u32> {
+        let cut = self.cut();
+        self.project.with_value(|p| {
+            let pos = p.volume.anchor(key)?;
+            let y = pos[1].abs_diff(p.volume.bounds.min[1]);
+            cut.is_none_or(|c| c.includes(y)).then_some(key)
+        })
+    }
+
+    pub(super) fn visible(self) -> Option<u32> {
+        if self.measuring() {
+            return None;
+        }
+        self.included_at_cut(self.picked.get()?)
+    }
+
+    pub(super) fn highlights(self) -> [Option<u32>; 2] {
+        let keys = if self.measuring() {
+            let points = self
+                .ends
+                .get()
+                .map(|key| key.and_then(|k| self.included_at_cut(k)));
+            if points[0].is_none() {
+                [None; 2]
+            } else {
+                points
+            }
+        } else {
+            [self.visible(), None]
+        };
+        self.project
+            .with_value(|p| keys.map(|key| Some(p.volume.bounds.offset(p.volume.anchor(key?)?))))
+    }
+
+    pub(super) fn select(self, key: Option<u32>) {
+        if untrack(|| self.measuring()) {
+            self.ends.set(match (key, untrack(|| self.highlights())) {
+                (Some(_), [Some(_), None]) => [self.ends.get_untracked()[0], key],
+                _ => [key, None],
+            });
+        } else {
+            self.picked.set(key);
+        }
+        self.schedule();
+    }
+
+    fn tool(self, measure: bool) {
+        self.pick_id.update_value(|n| *n += 1);
+        self.options.set(false);
+        self.measure.set(measure);
+        self.schedule();
+    }
+
+    fn distance(self) -> String {
+        let [a, b] = self.highlights();
+        let Some(a) = a else {
+            return "Pick the first block".into();
+        };
+        let Some(b) = b else {
+            return "Pick the second block".into();
+        };
+        let bounds = self.project.with_value(|p| p.volume.bounds);
+        let (a, b) = (bounds.point(a), bounds.point(b));
+        let delta: [u32; 3] = std::array::from_fn(|i| a[i].abs_diff(b[i]));
+        match delta.iter().filter(|n| **n != 0).count() {
+            0 => "1 block".into(),
+            1 => {
+                let d = delta.into_iter().sum::<u32>();
+                format!("{} blocks · {} between", d + 1, d - 1)
+            }
+            _ => {
+                let d = delta
+                    .into_iter()
+                    .map(|n| f64::from(n).powi(2))
+                    .sum::<f64>()
+                    .sqrt();
+                format!("{d:.2} blocks between centers")
+            }
+        }
+    }
+
+    fn label(self) -> String {
+        let Some(key) = self.visible() else {
+            return String::new();
+        };
+        self.project.with_value(|p| {
+            let Some([x, y, z]) = p.volume.anchor(key) else {
+                return String::new();
+            };
+            let id = p.volume.identifier(key).unwrap_or_default();
+            if self.viewer.get() {
+                return self.grid.with_value(|grid| {
+                    grid.as_ref()
+                        .and_then(|grid| grid.models.names.get(id))
+                        .cloned()
+                        .unwrap_or_else(|| "Unknown block".into())
+                });
+            }
+            let name = id.trim_start_matches("minecraft:").replace('_', " ");
+            format!("{name} · X {x} · Y {y} · Z {z}")
+        })
+    }
+
+    // project the same cell as the GPU outline, flipping the leader near the right edge
+    fn label_style(self) -> String {
+        if !self.viewer.get() {
+            return String::new();
+        }
+        let Some(key) = self.highlights()[0] else {
+            return String::new();
+        };
+        let camera = self.camera.get();
+        let [w, h] = camera.viewport;
+        let [x, y] = camera.center_of(key);
+        let (sin, cos) = camera.yaw.sin_cos();
+        let radius = (sin.abs() + cos.abs()) * camera.scale() * 0.5;
+        if x < -radius || y < -camera.scale() || x > w + radius || y > h + camera.scale() {
+            return "visibility:hidden".into();
+        }
+        let offset = radius + 42.;
+        let left = x + offset + 215. > w && x > w * 0.5;
+        let (edge, transform) = if left {
+            (x - offset, "-100%")
+        } else {
+            (x + offset, "0%")
+        };
+        let edge = if left {
+            edge.max(220.)
+        } else {
+            edge.min(w - 220.)
+        };
+        let top = y
+            .max(98.)
+            .min(h - if self.cut().is_some() { 105. } else { 30. });
+        let leader = if left { "100%" } else { "0%" };
+        let dx = x - edge + if left { -radius } else { radius };
+        let dy = y - top;
+        let width = dx.hypot(dy);
+        let angle = dy.atan2(dx);
+        format!(
+            "left:{edge}px;top:{top}px;transform:translate({transform},-50%);--leader:{leader};--length:{width}px;--angle:{angle}rad"
+        )
+    }
+}
+
+#[component]
+pub(super) fn InspectTools(scene: Scene) -> impl IntoView {
+    view! {
+        <button class="inspect" aria-pressed=move ||(!scene.measure.get()).to_string()
+            on:click=move |_|scene.tool(false)><Icon name="inspect"/>"Inspect"</button>
+        <button aria-pressed=move ||scene.measure.get().to_string()
+            on:click=move |_|scene.tool(true)><Icon name="measure"/>"Measure"</button>
+    }
+}
+
+#[component]
+pub(super) fn Readout(scene: Scene) -> impl IntoView {
+    let ready = move || scene.ready.get() && scene.failure.with(Option::is_none);
+    view! {
+        <output class="pick-label" class:beside=move ||scene.viewer.get()
+            style=move ||scene.label_style()
+            hidden=move ||!ready()||scene.visible().is_none()>{move ||scene.label()}</output>
+        <output class="measurement" hidden=move ||!ready()||!scene.measuring()>
+            {move ||scene.measuring().then(||scene.distance())}
+        </output>
+    }
+}

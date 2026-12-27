@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 pub const ATLAS_WIDTH: usize = 1024;
@@ -30,6 +32,7 @@ pub struct Detail {
 
 #[derive(Default)]
 pub struct Models {
+    pub names: BTreeMap<String, String>,
     pub faces: Vec<Template>,
     pub states: Vec<Shape>,
     pub extras: Vec<Detail>,
@@ -39,8 +42,11 @@ pub struct Models {
 impl Models {
     pub fn encode(&self) -> Result<Vec<u8>, &'static str> {
         let mut bytes = vec![0; 4];
-        serde_json::to_writer(&mut bytes, &(&self.states, &self.extras, self.faces.len()))
-            .map_err(|_| "Cannot encode models.")?;
+        serde_json::to_writer(
+            &mut bytes,
+            &(&self.states, &self.extras, self.faces.len(), &self.names),
+        )
+        .map_err(|_| "Cannot encode models.")?;
         let n = bytes.len() - 4;
         if n > 32 << 20 || self.faces.len() > MAX_TEMPLATES {
             return Err("Too much model detail for one crop.");
@@ -60,8 +66,12 @@ impl Models {
         if n > 32 << 20 {
             return Err(BAD);
         }
-        let (states, extras, count): (Vec<Shape>, Vec<Detail>, usize) =
-            serde_json::from_slice(bytes.split_off(..n).ok_or(BAD)?).map_err(|_| BAD)?;
+        let (states, extras, count, names): (
+            Vec<Shape>,
+            Vec<Detail>,
+            usize,
+            BTreeMap<String, String>,
+        ) = serde_json::from_slice(bytes.split_off(..n).ok_or(BAD)?).map_err(|_| BAD)?;
         let valid = |s: &Shape| s.start <= s.end && s.end as usize <= count && s.level < 8;
         if count > MAX_TEMPLATES
             || states.len() != volume.palette.len()
@@ -97,6 +107,7 @@ impl Models {
             return Err(BAD);
         }
         Ok(Self {
+            names,
             states,
             extras,
             faces,
@@ -131,6 +142,9 @@ mod tests {
         for len in [0, 1, 3, 4, 50, data.len() - 1] {
             assert!(Models::decode(&data[..len], &volume).is_err());
         }
+        models.states[0].level = 8;
+        assert!(Models::decode(&models.encode().unwrap(), &volume).is_err());
+        models.states[0].level = 0;
         models.states[0].end = 2;
         assert!(Models::decode(&models.encode().unwrap(), &volume).is_err());
         models.states[0].end = 1;

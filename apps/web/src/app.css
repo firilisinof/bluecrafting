@@ -301,3 +301,34 @@ progress::-webkit-progress-value { background:var(--chalk); }
     .scrub { bottom:16px; }
     .scene-nav.viewer { top:76px; }
 }
+.view-tools .inspect { margin-left:16px; }
+.pick-label.beside {
+    bottom:auto;
+    width:max-content;
+    max-width:208px;
+    overflow-wrap:anywhere;
+}
+.pick-label.beside::before {
+    content:"";
+    position:absolute;
+    top:50%;
+    left:var(--leader);
+    width:var(--length);
+    transform-origin:left;
+    transform:rotate(var(--angle));
+    height:1px;
+    background:var(--chalk);
+}
+.measurement {
+    position:absolute;
+    top:76px;
+    left:50%;
+    transform:translateX(-50%);
+    padding:7px 12px;
+    background:var(--paper-deep);
+    pointer-events:none;
+}
+@media (max-width:660px) {
+    .view-tools button { padding:6px; gap:4px; }
+    .view-tools .inspect { margin-left:4px; }
+}

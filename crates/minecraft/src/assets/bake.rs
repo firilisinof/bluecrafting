@@ -178,7 +178,15 @@ impl GameData {
             states.push(shape);
         }
         let extras = bake.details(volume, check)?;
+        let names = volume
+            .palette
+            .iter()
+            .map(|state| &state.name)
+            .chain(volume.decorations.iter().map(|d| &d.kind))
+            .map(|name| (name.clone(), self.label(name)))
+            .collect();
         Ok(Models {
+            names,
             faces: bake.faces,
             states,
             extras,

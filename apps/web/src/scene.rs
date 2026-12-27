@@ -1,3 +1,6 @@
+mod inspection;
+use inspection::{InspectTools, Readout};
+
 use std::sync::Arc;
 
 use gloo_timers::future::TimeoutFuture;
@@ -46,6 +49,8 @@ struct Scene {
     camera: RwSignal<Camera>,
     scheduled: StoredValue<bool>,
     picked: RwSignal<Option<u32>>,
+    measure: RwSignal<bool>,
+    ends: RwSignal<[Option<u32>; 2]>,
     pick_id: StoredValue<u32>,
     failure: RwSignal<Option<String>>,
     progress: RwSignal<u8>,
@@ -61,17 +66,8 @@ impl Scene {
         })
     }
 
-    fn visible(self) -> Option<u32> {
-        let key = self.picked.get()?;
-        let cut = self.cut();
-        self.project.with_value(|p| {
-            let pos = p.volume.anchor(key)?;
-            let y = pos[1].abs_diff(p.volume.bounds.min[1]);
-            cut.is_none_or(|c| c.includes(y)).then_some(key)
-        })
-    }
-
     fn show(self, viewer: bool) {
+        self.pick_id.update_value(|n| *n += 1);
         self.viewer.set(viewer);
         self.options.set(false);
         self.schedule();
@@ -104,10 +100,7 @@ impl Scene {
             return;
         };
         let cut = untrack(|| self.cut());
-        let picked = untrack(|| self.visible()).and_then(|key| {
-            self.project
-                .with_value(|p| p.volume.anchor(key).map(|pos| p.volume.bounds.offset(pos)))
-        });
+        let picked = untrack(|| self.highlights());
         let ratio = window().device_pixel_ratio().min(2.) as f32;
         self.gpu.update_value(|gpu| {
             if let Some(gpu) = gpu {
@@ -214,43 +207,10 @@ impl Scene {
                 return;
             }
             match result {
-                Ok(key) => {
-                    self.picked.set(key);
-                    self.schedule();
-                }
+                Ok(key) => self.select(key),
                 Err(reason) => self.failure.set(Some(reason)),
             }
         });
-    }
-
-    fn label(self) -> String {
-        let Some(key) = self.visible() else {
-            return String::new();
-        };
-        self.project.with_value(|p| {
-            let Some(pos) = p.volume.anchor(key) else {
-                return String::new();
-            };
-            let name = p
-                .volume
-                .identifier(key)
-                .unwrap_or_default()
-                .trim_start_matches("minecraft:")
-                .replace('_', " ");
-            if self.viewer.get() {
-                return name
-                    .split_whitespace()
-                    .map(|word| {
-                        let mut chars = word.chars();
-                        let first = chars.next().unwrap();
-                        format!("{}{}", first.to_uppercase(), chars.as_str())
-                    })
-                    .collect::<Vec<_>>()
-                    .join(" ");
-            }
-            let [x, y, z] = pos;
-            format!("{name} · X {x} · Y {y} · Z {z}")
-        })
     }
 }
 
@@ -286,6 +246,8 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         gpu: StoredValue::new_local(None),
         scheduled: StoredValue::new(false),
         picked: RwSignal::new(None),
+        measure: RwSignal::new(false),
+        ends: RwSignal::new([None; 2]),
         pick_id: StoredValue::new(0),
         failure: RwSignal::new(None),
         progress: RwSignal::new(0),
@@ -309,7 +271,20 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         });
     });
     let resize = window_event_listener(ev::resize, move |_| scene.resize(canvas));
-    on_cleanup(move || resize.remove());
+    let escape = window_event_listener(ev::keydown, move |e| {
+        if e.key() == "Escape" {
+            if scene.options.get_untracked() {
+                scene.options.set(false)
+            } else {
+                scene.pick_id.update_value(|n| *n += 1);
+                scene.select(None);
+            }
+        }
+    });
+    on_cleanup(move || {
+        resize.remove();
+        escape.remove()
+    });
     let drag = RwSignal::new(None::<Drag>);
     let point = |e: &PointerEvent| [e.offset_x() as f32, e.offset_y() as f32];
     let down = move |e: PointerEvent| {
@@ -395,13 +370,14 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
                 <button on:click=back>"Adjust selection"</button>
                 <button on:click=move |_|ui.home()>"Back to library"</button>
             </div>
-            <output class="pick-label" hidden=move ||!usable()||scene.visible().is_none()>{move ||scene.label()}</output>
+            <Readout scene/>
             <small class="empty-scene" hidden=move ||!usable()||scene.faces.get()!=0>"No blocks in this range. Go back to adjust the bounds."</small>
             <div class="view-tools panel row" hidden=move ||!active()>
                 <button aria-pressed=move ||(!scene.layers.get()).to_string()
                     on:click=move |_|{scene.layers.set(false);scene.schedule()}><Icon name="model"/>"Complete model"</button>
                 <button aria-pressed=move ||scene.layers.get().to_string()
                     on:click=move |_|{scene.layers.set(true);scene.schedule()}><Icon name="layers"/>"Layers"</button>
+                <InspectTools scene/>
             </div>
             <LayerTools scene height=h/>
             <div class="scene-nav row" class:viewer=move ||scene.viewer.get() hidden=move ||!usable()>

@@ -156,13 +156,23 @@ fn pipeline(gpu: &Gpu, shader: &ShaderModule, pass: Pass) -> RenderPipeline {
         })
 }
 
-fn append_box(lines: &mut Vec<[f32; 8]>, min: [f32; 3], max: [f32; 3], style: f32) {
+fn append_box(lines: &mut Vec<[f32; 8]>, min: [f32; 3], max: [f32; 3], facing: Option<[f32; 4]>) {
+    let style = if facing.is_some() { 1. } else { 0. };
     let vertex = |k: u32| {
         std::array::from_fn::<_, 3, _>(|i| if k & (1 << i) == 0 { min[i] } else { max[i] })
     };
     for k in 0..8 {
         for mask in [1, 2, 4] {
             if k & mask != 0 {
+                continue;
+            }
+            // only outline the near faces of a pick, keeping the three rear edges off its texture
+            if let Some(depth) = facing
+                && !(0..3).any(|axis| {
+                    let bit = 1 << axis;
+                    bit != mask && (k & bit != 0) == (depth[axis] < 0.)
+                })
+            {
                 continue;
             }
             let [x, y, z] = vertex(k);
@@ -387,7 +397,7 @@ impl SceneGpu {
         camera: Camera,
         ratio: f32,
         boundary: bool,
-        picked: Option<u32>,
+        picked: [Option<u32>; 2],
     ) -> Result<(), String> {
         let dimensions = camera.viewport.map(|p| (p * ratio).round() as u32);
         if self.gpu.resize(dimensions[0], dimensions[1]) {
@@ -501,12 +511,21 @@ impl SceneGpu {
         }
         let mut lines = Vec::new();
         if boundary {
-            append_box(&mut lines, [0.; 3], size, 0.)
+            append_box(&mut lines, [0.; 3], size, None)
         }
-        if let Some(key) = picked {
+        for key in picked.into_iter().flatten() {
             let [w, _, d] = camera.extent;
             let min = [key % w, key / w / d, key / w % d].map(|p| p as f32);
-            append_box(&mut lines, min, min.map(|p| p + 1.), 1.);
+            append_box(&mut lines, min, min.map(|p| p + 1.), Some(c));
+        }
+        if let [Some(a), Some(b)] = picked
+            && a != b
+        {
+            let [w, _, d] = camera.extent;
+            let center = |key| [key % w, key / w / d, key / w % d].map(|p| p as f32 + 0.5);
+            let [x, y, z] = center(a);
+            let [u, v, w] = center(b);
+            lines.push([x, y, z, 1., u, v, w, 0.]);
         }
         if !lines.is_empty() {
             let buffer = self

@@ -25,6 +25,7 @@ const MAX_TOTAL: u64 = 64 << 20;
 #[derive(Default)]
 pub struct GameData {
     files: BTreeMap<String, Vec<u8>>,
+    language: BTreeMap<String, String>,
 }
 
 fn wanted(name: &str) -> bool {
@@ -131,8 +132,38 @@ impl GameData {
             .all(|prefix| out.files.keys().any(|s| s.starts_with(prefix))),
             "The archive is missing game resources. Choose the full Java 1.21 client JAR."
         );
+        out.language = out
+            .json("assets/minecraft/lang/en_us.json")
+            .unwrap_or_default();
         progress(100)?;
         Ok(out)
+    }
+
+    pub fn label(&self, name: &str) -> String {
+        let id = name.strip_prefix("minecraft:").unwrap_or(name);
+        for prefix in ["block", "item", "entity"] {
+            if let Some(label) = self.language.get(&format!("{prefix}.minecraft.{id}"))
+                && !label.is_empty()
+                && label.len() <= 160
+                && !label.contains(char::is_control)
+            {
+                return label.clone();
+            }
+        }
+        id.rsplit(':')
+            .next()
+            .unwrap_or(id)
+            .split('_')
+            .filter_map(|word| {
+                let mut chars = word.chars();
+                Some(format!(
+                    "{}{}",
+                    chars.next()?.to_uppercase(),
+                    chars.as_str()
+                ))
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 
     pub fn write_cache(
