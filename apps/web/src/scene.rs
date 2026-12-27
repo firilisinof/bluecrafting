@@ -57,6 +57,8 @@ struct Scene {
     ends: RwSignal<[Option<u32>; 2]>,
     pick_id: StoredValue<u32>,
     failure: RwSignal<Option<String>>,
+    device_id: StoredValue<u32>,
+    can_retry: RwSignal<bool>,
     progress: RwSignal<u8>,
     faces: RwSignal<usize>,
     ready: RwSignal<bool>,
@@ -105,6 +107,9 @@ impl Scene {
         let Some(camera) = self.camera.try_get_untracked() else {
             return;
         };
+        if self.failure.with_untracked(Option::is_some) {
+            return;
+        }
         let cut = untrack(|| self.cut());
         let picked = untrack(|| self.highlights());
         let ratio = window().device_pixel_ratio().min(2.) as f32;
@@ -149,7 +154,6 @@ impl Scene {
 
     async fn prepare(self, canvas: web_sys::HtmlCanvasElement) -> Result<(), String> {
         let project = self.project.get_value();
-        let colors = theme(&canvas);
         let path = format!("{}/models", project.path);
         let bytes = crate::send(gloo_net::http::Request::get(&path))
             .await?
@@ -161,14 +165,6 @@ impl Scene {
         }
         let models = Models::decode(&bytes, &project.volume)?;
         drop(bytes);
-        let failure = self.failure;
-        let mut gpu = SceneGpu::open(canvas, &models, colors, move |msg| {
-            failure.try_set(Some(msg));
-        })
-        .await?;
-        if self.camera.is_disposed() {
-            return Ok(());
-        }
         let mut grid = Grid::new(&project.volume, models);
         let total = grid
             .selection
@@ -196,6 +192,47 @@ impl Scene {
         } else {
             self.edits.count.set(total);
         }
+        self.present(canvas, grid).await
+    }
+
+    async fn present(self, canvas: web_sys::HtmlCanvasElement, grid: Grid) -> Result<(), String> {
+        let result = self.upload(canvas, &grid).await;
+        if self.camera.is_disposed() {
+            return Ok(());
+        }
+        // preserve the full selection through a second failed device request
+        self.grid.set_value(Some(grid));
+        self.can_retry.set(true);
+        self.gpu.set_value(Some(result?));
+        self.progress.set(100);
+        self.schedule();
+        Ok(())
+    }
+
+    async fn upload(
+        self,
+        canvas: web_sys::HtmlCanvasElement,
+        grid: &Grid,
+    ) -> Result<SceneGpu, String> {
+        let generation = self.device_id;
+        let id = generation
+            .try_update_value(|n| {
+                *n += 1;
+                *n
+            })
+            .unwrap();
+        self.gpu.set_value(None);
+        let failure = self.failure;
+        let colors = theme(&canvas);
+        let mut gpu = SceneGpu::open(canvas, &grid.models, colors, move |msg| {
+            if generation.try_get_value() == Some(id) {
+                failure.try_set(Some(msg));
+            }
+        })
+        .await?;
+        if self.camera.is_disposed() {
+            return Err("Preview closed.".into());
+        }
         let batches = grid.batches();
         let total = batches.len();
         for (i, pos) in batches.into_iter().enumerate() {
@@ -204,15 +241,32 @@ impl Scene {
                 self.progress.set(((i + 1) * 99 / total) as u8);
                 TimeoutFuture::new(0).await;
                 if self.camera.is_disposed() {
-                    return Ok(());
+                    return Err("Preview closed.".into());
                 }
             }
         }
-        self.grid.set_value(Some(grid));
-        self.gpu.set_value(Some(gpu));
-        self.progress.set(100);
-        self.schedule();
-        Ok(())
+        Ok(gpu)
+    }
+
+    fn retry(self, canvas: NodeRef<html::Canvas>) {
+        let Some(el) = canvas.get_untracked() else {
+            return;
+        };
+        let Some(grid) = self.grid.try_update_value(Option::take).flatten() else {
+            return;
+        };
+        self.pick_id.update_value(|n| *n += 1);
+        self.ready.set(false);
+        self.progress.set(0);
+        self.can_retry.set(false);
+        self.failure.set(None);
+        spawn_local(async move {
+            if let Err(why) = self.present(el, grid).await {
+                self.failure.try_set(Some(why));
+            } else if !self.camera.is_disposed() {
+                self.resize(canvas);
+            }
+        });
     }
 
     fn pick(self, point: [f32; 2]) {
@@ -291,6 +345,8 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         ends: RwSignal::new([None; 2]),
         pick_id: StoredValue::new(0),
         failure: RwSignal::new(None),
+        device_id: StoredValue::new(0),
+        can_retry: RwSignal::new(false),
         progress: RwSignal::new(0),
         faces: RwSignal::new(0),
         ready: RwSignal::new(false),
@@ -305,21 +361,37 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             on_cleanup(move || unload.remove());
         }
     });
+    let exit_to_library = StoredValue::new(false);
+    let cancel_discard = NodeRef::<html::Button>::new();
     let leave = move || {
         let p = scene.project.get_value();
-        if edits.saved.with_untracked(Option::is_some) {
+        if exit_to_library.get_value() || edits.saved.with_untracked(Option::is_some) {
             ui.home();
         } else {
             p.back(ui)
         }
     };
-    let back = move |_| {
-        if scene.viewer.get_untracked() && edits.preview.get_untracked() {
-            scene.show(false);
-        } else if edits.dirty.get_untracked() {
+    let request_exit = move |library: bool| {
+        exit_to_library.set_value(library);
+        if edits.dirty.get_untracked() {
             edits.confirm.set(true);
+            request_animation_frame(move || {
+                if let Some(el) = cancel_discard.get_untracked() {
+                    let _ = el.focus();
+                }
+            });
         } else {
             leave()
+        }
+    };
+    let back = move |_| {
+        if scene.viewer.get_untracked()
+            && edits.preview.get_untracked()
+            && scene.failure.with_untracked(Option::is_none)
+        {
+            scene.show(false);
+        } else {
+            request_exit(false)
         }
     };
     canvas.on_load(move |el| {
@@ -437,8 +509,12 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             <div class="building center" role="alert" hidden=move ||scene.failure.get().is_none()>
                 <h1>"Cannot draw this preview"</h1>
                 <p>{move ||scene.failure.get()}</p>
-                <button hidden=project.saved().is_some() on:click=back>"Adjust selection"</button>
-                <button on:click=move |_|ui.home()>"Back to library"</button>
+                <div class="row">
+                    <button class="primary" hidden=move||!scene.can_retry.get() disabled=move||edits.busy.get()
+                        on:click=move |_|scene.retry(canvas)>"Retry preview"</button>
+                    <button hidden=move||edits.saved.with(Option::is_some) disabled=move||edits.busy.get() on:click=back>"Adjust selection"</button>
+                    <button disabled=move||edits.busy.get() on:click=move |_|request_exit(true)>"Back to library"</button>
+                </div>
             </div>
             <edit::Controls scene/>
             <Readout scene/>
@@ -479,7 +555,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         <div class="confirm-overlay" hidden=move||!edits.confirm.get() role="dialog" aria-modal="true" aria-labelledby="discard-title">
             <section class="confirm">
                 <h1 id="discard-title">"Discard unsaved changes?"</h1>
-                <div class="row"><button on:click=move |_|edits.confirm.set(false)>"Cancel"</button>
+                <div class="row"><button node_ref=cancel_discard on:click=move |_|edits.confirm.set(false)>"Cancel"</button>
                 <button class="primary" on:click=move |_|leave()>"Discard"</button></div>
             </section>
         </div>

@@ -24,7 +24,7 @@ test(async ({dir,pageFor})=>{
             await button(page,'Continue').click()
             await game(page)
             await button(page,'Adjust selection').waitFor()
-            if(process.env.QA)await page.screenshot({path:join(process.env.QA,'cannot-draw.png')})
+            if(process.env.QA)await page.screenshot({path:join(process.env.QA,i?'cannot-draw.png':'cannot-start.png')})
             console.log('recovered',await page.locator('.building[role=alert] p').innerText())
             await button(page,'Adjust selection').click()
             await ready(page)

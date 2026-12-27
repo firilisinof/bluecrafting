@@ -61,7 +61,7 @@ The [wand modes](extraction.md#selection-tools), block limit, polygon footprints
 
 ## Recovery in the running app
 
-M00 reviewed these frames as images. Exercise each failure and recovery in the owning task.
+M00 reviewed these frames as images. Exercise each failure and recovery in the owning task. If the graphics device fails after loading a crop, Retry preview rebuilds the drawing from memory. Keep the edits, camera, cut and history. Ask before discarding unsaved changes on any exit.
 
 | Figma reference | What the player sees | Task |
 | --- | --- | --- |

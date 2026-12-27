@@ -22,6 +22,7 @@ test(async ({dir,pageFor})=>{
             await button(page,'Open a world').click()
             await page.getByText('This browser cannot show 3D').waitFor()
             assert.doesNotMatch(await page.locator('body').innerText(),/wasm-function|__wbg_|<anonymous>|JsValue/)
+            if(process.env.QA)await page.screenshot({path:join(process.env.QA,'map-'+issue+'.png')})
             await button(page,'Back to library').click()
             await button(page,'Open a world').waitFor()
             await page.close()

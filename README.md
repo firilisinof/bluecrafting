@@ -46,6 +46,16 @@ The map works without installed game files. On the first 3D preview, click **Cho
 
 The app reads the version from the archive and stores the game data it needs under `data/cache/`. It never launches the JAR. After setup you can reopen previews offline without the original JAR. Set `BLUEPRINTS_JAR` before launch to provide the file for local tests. Click **Choose its file** as usual.
 
+## Save and reopen a build
+
+Choose **Remove** and use the **Brush** to click a block or decoration. **Terrain** shows excluded blocks with red pencil marks. **Add** reveals them so you can click one to put it back. Use **Undo** and **Redo** to correct edits. If you remove everything, add something back before saving.
+
+**Preview** lets you check the guide and totals, then go back to editing. **Save** opens the saved viewer. Use the pencil beside the name to rename a build. Press Return or click **Save** in the name field to accept the change. Escape or **Cancel** keeps the old name. Renaming a saved build takes effect immediately. If the graphics device fails while you are working, **Retry preview** restores the drawing from memory. If you leave with unsaved edits, choose **Cancel** to keep working or **Discard** to leave.
+
+Select **Library** to search by name. Each card shows the width × depth × height of the included build. Click its picture or name to view the guide. The card menu offers **Edit**, **Rename** and **Delete**. Edit brings back the entire crop, including excluded blocks, even when the original world is unavailable. Deletion requires confirmation and leaves the world alone. If another tab changed or deleted the build, **Save a copy** keeps your draft as a separate build.
+
+Stop the server before backing up the whole `data/` directory, or the directory you set with `BLUEPRINTS_DATA_DIR`. Keep the SQLite database, blueprint files and game cache together. A damaged or missing file leaves a warning on its card. Other cards still work. To recover a backup, stop the server and point `BLUEPRINTS_DATA_DIR` at a separate copy of the complete backup.
+
 ## Run the terrain experiment
 
 ```sh

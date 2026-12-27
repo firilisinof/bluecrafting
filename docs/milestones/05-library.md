@@ -65,3 +65,10 @@ Saved selections survive a restart without the source. Editing an outer block up
 - The library lost the query on a list refresh. Reproduced the case from note 35 with four cards in Chrome 159. With spaces around a single letter, three cards matched. Renaming Lighthouse to Pier kept three cards and focused the renamed card's options. Renaming Pier to Dock showed two and focused search. Deleting Stone Bridge left one and focused search. Deleting the last saved build returned focus to Open a world.
 - Verified the two focus captures, Wasm Clippy, `library.cjs`, `manage.cjs` and `conflict.cjs`. Starting a new library visit still starts a fresh search.
 - Next, repeat regression and visual checks before the M05 review.
+
+### M05.1 · 2026-12-27 · Protect the draft when the graphics device fails
+
+- The preview error screen could leave unsaved changes without a prompt. Applied the same discard guard to both exits, focused Cancel and added Retry preview. It reuses the loaded crop and edit history. Closing the tab or restarting the app still loses unsaved work.
+- Ran `draft.cjs` in Chrome 159 at 820 × 610. Destroyed the device after removing the first edge, rejected the first retry and recovered the drawing, camera position, Undo and Redo on the next try. Removed the opposite edge. Destroyed the device again on layer 2 with Materials open. Recovered that layer and all four totals, saved the 5 × 3 × 2 selection, reopened in Edit, restored an edge and repeated the loss. Confirmed discard from the error screen left the saved size intact. Reviewed both failure captures and the recovered layer.
+- Checked Wasm Clippy, map failure cases, height extremes and the save and restore tests. The player guide now covers library actions, offline copies, backup recovery and choosing whether to discard edits.
+- Next, run the full suite including the new failure case before the Opus gate.

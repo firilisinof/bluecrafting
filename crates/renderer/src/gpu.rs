@@ -24,18 +24,20 @@ impl Gpu {
         let adapter = instance
             .request_adapter(&Default::default())
             .await
-            .map_err(|_| "WebGPU adapter unavailable. Check hardware acceleration and reload.")?;
+            .map_err(
+                |_| "WebGPU adapter unavailable. Check hardware acceleration and try again.",
+            )?;
         let (device, queue) = adapter
             .request_device(&Default::default())
             .await
-            .map_err(|_| "WebGPU device unavailable. Close other GPU-intensive tabs and reload.")?;
+            .map_err(|_| "WebGPU device unavailable. Close other graphics tabs and retry.")?;
         device.set_device_lost_callback(move |_, _| {
             on_loss("The WebGPU device was lost. Close other graphics tabs and retry.".into());
         });
         let (width, height) = (canvas.width(), canvas.height());
         let surface = instance
             .create_surface(wgpu::SurfaceTarget::Canvas(canvas.clone()))
-            .map_err(|_| "Cannot create a WebGPU canvas. Reload the page to retry.")?;
+            .map_err(|_| "Cannot create a WebGPU canvas. Check hardware acceleration and retry.")?;
         let mut config = surface
             .get_default_config(&adapter, width, height)
             .ok_or("No supported WebGPU canvas format")?;
@@ -70,7 +72,9 @@ impl Gpu {
             CurrentSurfaceTexture::Success(frame) | CurrentSurfaceTexture::Suboptimal(frame) => {
                 Ok(frame)
             }
-            _ => Err("WebGPU could not draw this frame. Return to the library and retry.".into()),
+            _ => {
+                Err("WebGPU could not draw this frame. Close other graphics tabs and retry.".into())
+            }
         }
     }
 }
