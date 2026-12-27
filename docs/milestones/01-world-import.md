@@ -1,6 +1,6 @@
 # M01 World import and map
 
-**Status** In progress
+**Status** Done
 
 **Depends on** [M00](00-foundation.md)
 
@@ -60,7 +60,7 @@ The same world opens from a folder and a nested ZIP with matching metadata and b
 - `node tests/browser/import.cjs` ran offline in Chrome 159 against a disposable input and database. Held a completed response while the progress bar showed, canceled, observed DELETE 204 and GET 404 for the old handle, opened a new save immediately and released the stale response. The new name and map stayed visible. The Rust source test separately interrupts indexing.
 - Missing tiles showed Ungenerated. Jumping from spawn into damaged r.2.0.mca marked only unreadable tiles. Spawn returned to the intact map in the same session. A truncated region identified chunk (0, 0), r.0.0.mca and the header error. Choose another recovered from that, Java 1.21.1 and a malformed ZIP, then opened the second of two saves without a restart.
 - Cancel discards input handles, including the native picker process if pending. No archive members are written to disk. Expired sessions are reaped. The browser checks run with remote requests blocked.
-- All M01 tasks are checked. The milestone remains in progress pending the independent code review.
+- The first review covered the implementation and evidence above.
 
 ### M01.2 follow-up · 2026-12-27 · repeated region reads
 
@@ -72,3 +72,9 @@ The same world opens from a folder and a nested ZIP with matching metadata and b
 - Opus 5.6 requested changes on 8bdb0f2..7d72aff. The original cancel path discarded a previous map, and Retry could reuse a damaged region. The importer now keeps active and pending handles separate, preserves the underlying page and evicts cached region data on a user retry.
 - `node tests/browser/import.cjs` canceled Choose another on a damaged map and on a version error. The map retained the same handle, returned HTTP 200 on that handle, and kept X 12, Z 9. The version error reappeared on the other cancel. The test repaired a cached invalid length inside a correctly framed region, clicked Retry and observed Y 15 on the replacement stone layer, then navigated to fresh tiles.
 - A damaged chunk marks its whole 64 × 64 map tile unreadable. The rest of the map remains usable. Reopen a ZIP if the archive itself has been replaced.
+
+### M01 · 2026-12-27 · complete
+
+- After the first review, Opus 5.6 at high effort read 7d72aff..4188353, the regression tests and their output. It cleared both findings and gave GREEN FLAG M01. Formatting, all 17 Rust tests, native and Wasm Clippy with warnings denied, both browser tests and the native Cancel path passed.
+- Repeating the academy comparison with the shared region buffer found the same 12,855 full and 6,930 incomplete chunks and the same decorations in both inputs. Peak server-side diagnostic RSS was 305 MiB. All 87 source hashes still matched. Reopen the world to discover a newly added region or external chunk file.
+- Next, draw and revise a rectangular footprint in M02.1.

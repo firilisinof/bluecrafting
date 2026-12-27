@@ -1,6 +1,6 @@
 # M02 Region selection and 3D preview
 
-**Status** Planned
+**Status** Ready
 
 **Depends on** [M01](01-world-import.md)
 
