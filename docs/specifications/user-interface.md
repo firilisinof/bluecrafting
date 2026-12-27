@@ -77,7 +77,7 @@ Use the reviewed frames for layout and the linked specifications for behavior be
 
 ## Visual review
 
-The Blueprint style page in [Figma](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=60-2) supplies the paper, lettering and controls. Follow [D17](../decisions/README.md#d17-give-the-app-the-feel-of-a-physical-blueprint). Use a single panel border with a filled active control. Anchor print texture to the map as the player pans. The one-block grid moves with the active 3D layer. It stays behind the active blocks and lets lower layers show through.
+The Blueprint style page in [Figma](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=57-1934) supplies the paper, lettering and controls. Follow [D17](../decisions/README.md#d17-give-the-app-the-feel-of-a-physical-blueprint). Use a single panel border with a filled active control. Keep the paper fixed at the top right at three times its native resolution, with deep blue beyond its edges. Keep error text on a panel. The one-block grid moves with the active 3D layer. It stays behind the active blocks and lets lower layers show through.
 
 Review the running screens against the product owner's twenty checks.
 

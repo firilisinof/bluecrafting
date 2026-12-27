@@ -89,4 +89,12 @@ Lucas clarified the grid and review criteria in two follow-up messages, relayed 
 
 Keep the blue paper free of grids. In Layers, draw one horizontal plane at the base of the active layer, with a square per block and a two-block margin. Move it with the cut. It never takes a pick. This keeps D10 and D11 in effect. There is still just one 3D canvas.
 
-Use a five-blue print for the map and dither thumbnails and dimmed context. Preserve game colors on the current layer, the complete model, extractor and material icons. Use red pencil hatching for removals. Ship any required fonts and textures locally with permission for redistribution. Review each screen against the [design checks](../specifications/user-interface.md#visual-review) before closing its milestone.
+Lucas clarified the treatment of blocks and paper in notes 13 and 15.
+
+> All Minecraft-related should render the original Minecraft block instead of a colored blueprint-ish. This is allowed for the transparent mode to visualize the layers.
+
+> Apply dithering to the background of the app.
+
+Keep the original look of blocks in the map, thumbnails, complete model, extractor, active layer and material icons. Only see-through lower layers may take on a blueprint tint. Put red pencil hatching over the original textures of blocks marked for removal. Use a neutral shade outside the map selection.
+
+Use a fixed dithered blue background behind every screen, including the 3D canvas. First launch shows only the button on that background. Ship fonts and paper locally with permission for redistribution. Review each screen against the [design checks](../specifications/user-interface.md#visual-review) before closing its milestone.
