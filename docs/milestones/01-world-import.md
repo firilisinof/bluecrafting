@@ -61,3 +61,8 @@ The same world opens from a folder and a nested ZIP with matching metadata and b
 - Missing tiles showed Ungenerated. Jumping from spawn into damaged r.2.0.mca marked only unreadable tiles. Spawn returned to the intact map in the same session. A truncated region identified chunk (0, 0), r.0.0.mca and the header error. Choose another recovered from that, Java 1.21.1 and a malformed ZIP, then opened the second of two saves without a restart.
 - Cancel discards input handles, including the native picker process if pending. No archive members are written to disk. Expired sessions are reaped. The browser checks run with remote requests blocked.
 - All M01 tasks are checked. The milestone remains in progress pending the independent code review.
+
+### M01.2 follow-up · 2026-12-27 · repeated region reads
+
+- Repeatedly opened the private ZIP, jumped to both world limits and (635, 1225) and returned to the library. On Chrome 159 after 18 opens, server RSS rose to 419 MiB. A separate 24-cycle API check showed 546 MiB of empty large allocations in vmmap with only 290 KiB live in the default heap.
+- Read each capped file or ZIP member into one buffer of its advertised size and share that buffer with fastanvil. The same browser sequence ended at 46 MiB RSS, with Y 290 at the main academy roof on each completed visit. The API sequence ended at 32 MiB RSS. All source hashes and reader tests passed.

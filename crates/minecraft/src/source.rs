@@ -55,21 +55,33 @@ enum Input {
     Zip(Mutex<ZipArchive<Budget>>),
 }
 
+fn read_sized(mut input: impl Read, size: u64, max: u64) -> Result<Vec<u8>> {
+    ensure!(size <= max, "input exceeds {max} bytes");
+    let mut buffer = vec![0; size as usize];
+    input.read_exact(&mut buffer)?;
+    ensure!(
+        input.read(&mut [0])? == 0,
+        "input changed size while reading"
+    );
+    Ok(buffer)
+}
+
 impl Input {
     fn read(&self, path: &Path, max: u64) -> Result<Vec<u8>> {
         match self {
             Self::Folder(dir) => {
                 let file = dir.open(path)?;
-                ensure!(file.metadata()?.is_file(), "not a regular file");
-                limited(file, max)
+                let metadata = file.metadata()?;
+                ensure!(metadata.is_file(), "not a regular file");
+                read_sized(file, metadata.len(), max)
             }
             Self::Zip(archive) => {
                 let mut zip = archive
                     .lock()
                     .map_err(|_| anyhow::anyhow!("could not read ZIP"))?;
                 let member = zip.by_name(path.to_str().context("invalid filename")?)?;
-                ensure!(member.size() <= max, "ZIP entry exceeds {max} bytes");
-                limited(member, max)
+                let size = member.size();
+                read_sized(member, size, max)
             }
         }
     }

@@ -21,10 +21,19 @@ struct Key {
     z: i32,
 }
 
+#[derive(Clone)]
+struct RegionBytes(Arc<Vec<u8>>);
+
+impl AsRef<[u8]> for RegionBytes {
+    fn as_ref(&self) -> &[u8] {
+        &self.0
+    }
+}
+
 struct Indexed {
     key: Key,
-    raw: Arc<[u8]>,
-    reader: Region<Cursor<Arc<[u8]>>>,
+    raw: Arc<Vec<u8>>,
+    reader: Region<Cursor<RegionBytes>>,
 }
 
 #[derive(Default)]
@@ -50,8 +59,8 @@ impl Source {
             "truncated region header ({} bytes, expected at least 8192)",
             bytes.len()
         );
-        let raw: Arc<[u8]> = bytes.into();
-        let reader = Region::from_stream(Cursor::new(raw.clone()))?;
+        let raw = Arc::new(bytes);
+        let reader = Region::from_stream(Cursor::new(RegionBytes(raw.clone())))?;
         let item = Arc::new(Indexed { key, raw, reader });
         let mut size = cache.iter().map(|r| r.raw.len()).sum::<usize>() + item.raw.len();
         while size > CACHE_BYTES || cache.len() >= 24 {
