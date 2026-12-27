@@ -10,7 +10,10 @@ use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
-use tokio::{sync::Mutex, task::spawn_blocking};
+use tokio::{
+    sync::{Mutex, RwLock},
+    task::spawn_blocking,
+};
 use uuid::Uuid;
 
 pub type Error = (StatusCode, &'static str);
@@ -53,6 +56,8 @@ pub struct Library {
     pool: SqlitePool,
     dir: PathBuf,
     writes: Arc<Mutex<()>>,
+    // pin immutable files from metadata lookup through the last read
+    revisions: Arc<RwLock<()>>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -115,6 +120,7 @@ impl Library {
             pool,
             dir: dir.join("blueprints"),
             writes: Arc::default(),
+            revisions: Arc::default(),
         }
     }
 
@@ -131,9 +137,10 @@ impl Library {
     }
 
     pub async fn open(&self, id: &str) -> Reply<(Saved, Draft)> {
+        let permit = crate::worlds::WORKERS.acquire().await.map_err(|_| BUSY)?;
+        let _read = self.revisions.read().await;
         let record = self.record(id, BUSY).await?;
         let dir = self.dir.clone();
-        let permit = crate::worlds::WORKERS.acquire().await.map_err(|_| BUSY)?;
         spawn_blocking(move || {
             let _permit = permit;
             let file = format::path(&dir, &record.revision).map_err(|_| DAMAGED)?;
@@ -267,6 +274,8 @@ impl Library {
     }
 
     async fn retire(&self, revision: String) {
+        // writers may publish immediately, but cannot unlink a file a reader just looked up
+        let _retire = self.revisions.write().await;
         let dir = self.dir.clone();
         let _ = spawn_blocking(move || {
             if let Ok(file) = format::path(&dir, &revision)

@@ -320,3 +320,29 @@ async fn renames_preserve_files_and_deletion_requires_the_current_token() {
         STALE
     );
 }
+
+#[tokio::test]
+async fn saving_and_listing_simultaneously_never_report_damage() {
+    let dir = tempdir().unwrap();
+    let library = Library::new(crate::open_database(dir.path()).await.unwrap(), dir.path());
+    let first = library.save(sample(), "Pier", None, None).await.unwrap();
+    let write = async {
+        let mut current = first.clone();
+        for i in 0..18 {
+            current = library
+                .save(sample(), &format!("Pier {i}"), Some(&current), None)
+                .await
+                .unwrap();
+        }
+    };
+    let read = async {
+        for _ in 0..32 {
+            let cards = library.cards().await.unwrap();
+            assert_eq!(cards.len(), 1);
+            assert!(cards[0].warning.is_none());
+            assert_eq!(library.open(&first.id).await.unwrap().1, sample());
+        }
+    };
+    tokio::join!(write, read);
+    assert_eq!(fs::read_dir(&library.dir).unwrap().count(), 1);
+}

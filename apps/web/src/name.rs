@@ -27,11 +27,14 @@ pub fn NameField(
     job: Option<String>,
     done: Callback<(String, Option<Saved>)>,
     cancel: Callback<()>,
+    #[prop(optional)] refresh: Option<Callback<()>>,
 ) -> impl IntoView {
     let field = NodeRef::<html::Input>::new();
     let value = RwSignal::new(initial.clone());
     let busy = RwSignal::new(false);
     let error = RwSignal::new(None::<String>);
+    let stale =
+        move || refresh.is_some() && error.with(|e| e.as_deref() == Some(blueprint::STALE_BUILD));
     let warning = move || {
         value
             .with(|s| title(s).err().map(String::from))
@@ -39,7 +42,7 @@ pub fn NameField(
     };
     let submit = move |e: ev::SubmitEvent| {
         e.prevent_default();
-        if busy.get_untracked() {
+        if busy.get_untracked() || untrack(stale) {
             return;
         }
         let input = value.get_untracked();
@@ -81,7 +84,9 @@ pub fn NameField(
             <input node_ref=field type="text" aria-label="Build name" aria-describedby="name-warning" autocomplete="off" disabled=move||busy.get()
                 prop:value=move ||value.get() aria-invalid=move||warning().is_some().to_string()
                 on:input=move |e|{value.set(event_target_value(&e));error.set(None)}/>
-            <button type="submit" class="primary" disabled=move||busy.get()||value.with(|s|title(s).is_err())>"Save"</button>
+            <button type="submit" class="primary" hidden=stale disabled=move||busy.get()||value.with(|s|title(s).is_err())>"Save"</button>
+            {refresh.map(|reload|view!{<button type="button" class="primary" hidden=move||!stale()
+                on:click=move |_|reload.run(())>"Refresh library"</button>})}
             <button type="button" disabled=move||busy.get() on:click=move |_|cancel.run(())>"Cancel"</button>
             <p id="name-warning" role="alert" hidden=move||warning().is_none()>{warning}</p>
         </form>

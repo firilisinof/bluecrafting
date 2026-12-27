@@ -65,6 +65,8 @@ async fn list(Extension(library): Extension<Library>) -> Reply<Json<Vec<Card>>> 
 
 impl Library {
     pub(super) async fn cards(&self) -> Reply<Vec<Card>> {
+        let permit = crate::worlds::WORKERS.acquire().await.map_err(|_| BUSY)?;
+        let _read = self.revisions.read().await;
         let rows = sqlx::query(
             "SELECT id,token,name,width,height,depth,revision,checksum,
              thumbnail IS NOT NULL AS picture FROM builds ORDER BY updated DESC, id",
@@ -73,7 +75,6 @@ impl Library {
         .await
         .map_err(db_error(BUSY))?;
         let dir = self.dir.clone();
-        let permit = crate::worlds::WORKERS.acquire().await.map_err(|_| BUSY)?;
         spawn_blocking(move || {
             let _permit = permit;
             rows.into_iter()

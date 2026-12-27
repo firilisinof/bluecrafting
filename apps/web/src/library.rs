@@ -170,6 +170,7 @@ fn Shelves(
     let empty = move || filter.with(|q| !names.iter().any(|name| name.contains(q)));
     let modal = move || actions.dialog.with(Option::is_some);
     let cancel = Callback::new(move |()| actions.close());
+    let reload = Callback::new(move |()| refresh.run(Focus::Search));
     let done = Callback::new(move |(_, saved): (String, Option<Saved>)| {
         refresh.run(saved.map_or(Focus::Search, |s| Focus::Card(s.id)));
     });
@@ -197,7 +198,7 @@ fn Shelves(
                 <div class="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="rename-title">
                     <section class="confirm rename">
                         <h1 id="rename-title">"Rename build"</h1>
-                        <crate::name::NameField initial=saved.name.clone() saved=Some(saved) job=None done cancel/>
+                        <crate::name::NameField initial=saved.name.clone() saved=Some(saved) job=None done cancel refresh=reload/>
                     </section>
                 </div>
             }.into_any(),

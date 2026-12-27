@@ -92,3 +92,9 @@ Saved selections survive a restart without the source. Editing an outer block up
 - Checked the actual failure in Chrome 159 at 820 × 610. Extended `interrupted.cjs` to hold SQLite's write lock until Save timed out. The response was 503 and the player saw “The library is busy. Keep this page open and try saving again.” Released the lock, used Undo and Redo and saved the same draft under the same ID. Repeated the lock for Rename and Delete. Rename kept the input and succeeded on retry. Cancel after a failed Delete reopened the same build. Reviewed all three captures. The server tests now check the exact response to a failed trigger for each operation and a closed database during lookup.
 - Opus also noted the duplicate header in the compact screenshot. Resized the library 20 times. The DOM always had one header. Twelve immediate captures repeated the header and zero did after two animation frames. Checked the replacement capture and added a one-header layout assertion. `library.cjs`, server Clippy and the trigger test passed.
 - Next, verify concurrent library reads and stale rename recovery before the re-review.
+
+### M05.5 · 2026-12-27 · Protect an open revision during a save
+
+- The Opus review and note 39 identified a race between reading metadata and reading its file. Readers now hold the referenced files until open or listing finishes. Saving can still write and publish a new revision. Retiring a superseded file waits for current readers.
+- Ran all 11 server tests. A concurrent test saved 18 revisions while 32 list and open cycles ran. Each read returned the expected crop without a false damage warning and only one revision remained afterward. In Chrome 159, `manage.cjs` tried renaming an outdated card while another tab changed the build. Refresh library showed the newer name. Reviewed the stale rename capture and reran `conflict.cjs`.
+- Next, verify and document the message for a disconnected server and repeat the M05 gate.
