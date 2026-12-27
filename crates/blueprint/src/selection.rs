@@ -166,11 +166,21 @@ pub struct Saved {
     pub size: [u32; 3],
 }
 
+pub const THUMBNAIL: [u32; 2] = [512, 320];
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Card {
+    pub saved: Saved,
+    pub thumbnail: bool,
+    pub warning: Option<String>,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SaveRequest {
     pub name: String,
     pub selection: u32,
     pub token: Option<String>,
+    pub thumbnail: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

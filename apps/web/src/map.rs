@@ -288,9 +288,8 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
             let path = crop.path(crop.revision.get_untracked());
             ui.page.set(Page::Editor(Arc::new(crate::Project {
                 volume,
-                saved: None,
+                source: crate::Source::Map(world),
                 viewer: false,
-                world,
                 path,
             })));
         }

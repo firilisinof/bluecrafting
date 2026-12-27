@@ -3,6 +3,23 @@ use super::*;
 const TILE: u32 = 64;
 
 impl SceneGpu {
+    // a separate target keeps the user's camera, layer, picks and overlays out of the picture
+    pub fn thumbnail(
+        &mut self,
+        camera: Camera,
+    ) -> impl Future<Output = Result<Vec<u8>, String>> + use<> {
+        let [w, h] = blueprint::THUMBNAIL;
+        let texture = |format| target(&self.gpu, format, w, h);
+        let output = texture(self.gpu.config.format);
+        let attachments = [
+            output.create_view(&Default::default()),
+            texture(TextureFormat::Depth24Plus).create_view(&Default::default()),
+            texture(TextureFormat::R32Uint).create_view(&Default::default()),
+        ];
+        let encoder = self.encode(camera, attachments, None);
+        self.read_image(encoder, &output)
+    }
+
     // one strip per batch, using the same atlas layout, depth test and shader as the model
     pub fn icons(&self, models: &Models) -> impl Future<Output = Result<Vec<u8>, String>> + use<> {
         let submitted = self.icon_strip(models);

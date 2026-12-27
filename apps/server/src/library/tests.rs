@@ -63,7 +63,10 @@ async fn stable_identity_round_trip_and_stale_editor() {
     let pool = crate::open_database(dir.path()).await.unwrap();
     let library = Library::new(pool.clone(), dir.path());
     let before = sample();
-    let first = library.save(before.clone(), " Quay ", None).await.unwrap();
+    let first = library
+        .save(before.clone(), " Quay ", None, None)
+        .await
+        .unwrap();
     assert_eq!(first.name, "Quay");
     assert_eq!(first.size, [5, 2, 2]);
     pool.close().await;
@@ -73,14 +76,17 @@ async fn stable_identity_round_trip_and_stale_editor() {
     assert_eq!(before, draft);
     Arc::make_mut(&mut draft.selection).set_override(0, Some(true));
     let second = library
-        .save(draft.clone(), "Harbor", Some(&first))
+        .save(draft.clone(), "Harbor", Some(&first), None)
         .await
         .unwrap();
     assert_eq!(first.id, second.id);
     assert_ne!(first.token, second.token);
     assert_eq!(second.size, [6, 4, 4]);
     assert_eq!(
-        library.save(before, "Old", Some(&first)).await.unwrap_err(),
+        library
+            .save(before, "Old", Some(&first), None)
+            .await
+            .unwrap_err(),
         STALE
     );
     assert_eq!(library.open(&first.id).await.unwrap(), (second, draft));
@@ -92,10 +98,15 @@ async fn failed_sql_publication_keeps_last_good_file() {
     let dir = tempdir().unwrap();
     let pool = crate::open_database(dir.path()).await.unwrap();
     let library = Library::new(pool.clone(), dir.path());
-    let first = library.save(sample(), "Steps", None).await.unwrap();
+    let first = library.save(sample(), "Steps", None, None).await.unwrap();
     sqlx::query("CREATE TRIGGER stop_save BEFORE UPDATE ON builds BEGIN SELECT RAISE(FAIL,'simulate interruption'); END")
         .execute(&pool).await.unwrap();
-    assert!(library.save(sample(), "Lost", Some(&first)).await.is_err());
+    assert!(
+        library
+            .save(sample(), "Lost", Some(&first), None)
+            .await
+            .is_err()
+    );
     pool.close().await;
     let again = Library::new(crate::open_database(dir.path()).await.unwrap(), dir.path());
     assert_eq!(again.open(&first.id).await.unwrap(), (first, sample()));
@@ -105,11 +116,14 @@ async fn failed_sql_publication_keeps_last_good_file() {
 async fn corrupted_revisions_never_replace_a_good_build() {
     let dir = tempdir().unwrap();
     let library = Library::new(crate::open_database(dir.path()).await.unwrap(), dir.path());
-    let first = library.save(sample(), "Original", None).await.unwrap();
+    let first = library
+        .save(sample(), "Original", None, None)
+        .await
+        .unwrap();
     let file = format::path(&library.dir, &first.token).unwrap();
     let bytes = fs::read(&file).unwrap();
     for change in 0..4 {
-        let saved = library.save(sample(), "Copy", None).await.unwrap();
+        let saved = library.save(sample(), "Copy", None, None).await.unwrap();
         let other = format::path(&library.dir, &saved.token).unwrap();
         let mut bad = fs::read(&other).unwrap();
         match change {
@@ -143,7 +157,12 @@ async fn reject_empty_builds_and_invalid_titles() {
     let library = Library::new(crate::open_database(dir.path()).await.unwrap(), dir.path());
     let mut draft = sample();
     for title in ["", "  ", "First\nSecond", &"a".repeat(101)] {
-        assert!(library.save(draft.clone(), title, None).await.is_err());
+        assert!(
+            library
+                .save(draft.clone(), title, None, None)
+                .await
+                .is_err()
+        );
     }
     for key in [
         draft.volume.bounds.offset([-1, 0, 1]),
@@ -153,7 +172,61 @@ async fn reject_empty_builds_and_invalid_titles() {
         Arc::make_mut(&mut draft.selection).set_override(key, Some(false));
     }
     assert_eq!(
-        library.save(draft, "Empty", None).await.unwrap_err().0,
+        library
+            .save(draft, "Empty", None, None)
+            .await
+            .unwrap_err()
+            .0,
         StatusCode::UNPROCESSABLE_ENTITY
     );
+}
+
+#[tokio::test]
+async fn each_card_has_its_own_warning_and_thumbnail() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    let dir = tempdir().unwrap();
+    let library = Library::new(crate::open_database(dir.path()).await.unwrap(), dir.path());
+    assert!(library.cards().await.unwrap().is_empty());
+    let [w, h] = blueprint::THUMBNAIL;
+    let image = STANDARD.encode(vec![255u8; (w * h * 4) as usize]);
+    let first = library
+        .save(sample(), "East", None, Some(image))
+        .await
+        .unwrap();
+    let bad = library.save(sample(), "West", None, None).await.unwrap();
+    let path = format::path(&library.dir, &bad.token).unwrap();
+    fs::write(&path, "broken").unwrap();
+    let cards = library.cards().await.unwrap();
+    assert_eq!(cards.len(), 2);
+    assert!(
+        cards
+            .iter()
+            .any(|c| c.saved == first && c.thumbnail && c.warning.is_none())
+    );
+    assert!(
+        cards
+            .iter()
+            .any(|c| c.saved == bad && !c.thumbnail && c.warning.is_some())
+    );
+    fs::remove_file(path).unwrap();
+    assert!(
+        library
+            .cards()
+            .await
+            .unwrap()
+            .iter()
+            .any(|c| c.saved == bad && c.warning.is_some())
+    );
+    assert!(
+        library
+            .save(
+                sample(),
+                "Broken image",
+                Some(&first),
+                Some("invalid".to_owned())
+            )
+            .await
+            .is_err()
+    );
+    assert_eq!(library.open(&first.id).await.unwrap().0, first);
 }

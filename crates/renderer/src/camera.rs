@@ -84,6 +84,70 @@ impl Camera {
         .to_array()
     }
 
+    // project each palette entry once, then fit the actual included shapes and decorations
+    pub fn thumbnail(grid: &crate::Grid) -> Self {
+        let viewport = blueprint::THUMBNAIL.map(|v| v as f32);
+        let extent = grid.bounds.size();
+        let mut camera = Self::new(extent, viewport);
+        let [right, up, _] = camera.basis();
+        let project = |p: Vec3| Vec2::new(right.dot(p), -up.dot(p));
+        let blank = (Vec2::splat(f32::INFINITY), Vec2::splat(f32::NEG_INFINITY));
+        let shape_bounds = |s: &blueprint::Shape| {
+            let (mut min, mut max) = blank;
+            for face in &grid.models.faces[s.start as usize..s.end as usize] {
+                let v = |i: usize| Vec3::from_slice(&face[i]);
+                let origin = project(v(0));
+                let u = project(v(1));
+                let v = project(v(2));
+                min = min.min(origin + u.min(Vec2::ZERO) + v.min(Vec2::ZERO));
+                max = max.max(origin + u.max(Vec2::ZERO) + v.max(Vec2::ZERO));
+            }
+            (min, max)
+        };
+        let shapes = grid
+            .models
+            .states
+            .iter()
+            .map(shape_bounds)
+            .collect::<Vec<_>>();
+        let [w, _, d] = extent;
+        let cell = |k: u32| {
+            project(Vec3::new(
+                (k % w) as f32,
+                (k / w / d) as f32,
+                (k / w % d) as f32,
+            ))
+        };
+        let (mut min, mut max) = blank;
+        let mut merge = |(a, b): (Vec2, Vec2), offset: Vec2| {
+            min = min.min(a + offset);
+            max = max.max(b + offset);
+        };
+        for (i, &id) in grid.cells.iter().enumerate() {
+            if id != 0 && grid.selection.included(i as u32) {
+                merge(shapes[id as usize], cell(i as u32));
+            }
+        }
+        for detail in &grid.models.extras {
+            if grid.selection.included(detail.key) {
+                let origin = if detail.key < grid.bounds.volume() {
+                    cell(detail.key)
+                } else {
+                    Vec2::ZERO
+                };
+                merge(shape_bounds(&detail.shape), origin);
+            }
+        }
+        if min.is_finite() && max.is_finite() {
+            let size = (max - min).max(Vec2::splat(0.1));
+            let scale = (Vec2::from(viewport) / size).min_element() * 0.82;
+            camera.zoom = scale / camera.scale();
+            let center = project(Vec3::from(extent.map(|v| v as f32)) * 0.5);
+            camera.shift = ((center - (min + max) * 0.5) * scale).to_array();
+        }
+        camera
+    }
+
     pub fn center_of(self, key: u32) -> [f32; 2] {
         let [w, _, d] = self.extent;
         self.project([key % w, key / w / d, key / w % d].map(|v| v as f32 + 0.5))

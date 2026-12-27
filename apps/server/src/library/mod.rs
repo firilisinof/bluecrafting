@@ -1,4 +1,6 @@
+mod cards;
 mod format;
+pub(crate) use cards::routes;
 
 use axum::http::StatusCode;
 use blueprint::{Saved, Selection, Volume, title};
@@ -125,7 +127,13 @@ impl Library {
         .map_err(|_| DAMAGED)?
     }
 
-    pub async fn save(&self, draft: Draft, name: &str, previous: Option<&Saved>) -> Reply<Saved> {
+    pub async fn save(
+        &self,
+        draft: Draft,
+        name: &str,
+        previous: Option<&Saved>,
+        picture: Option<String>,
+    ) -> Reply<Saved> {
         let name = title(name)
             .map_err(|e| (StatusCode::BAD_REQUEST, e))?
             .to_owned();
@@ -143,7 +151,8 @@ impl Library {
             .map(|s| s.id.clone())
             .unwrap_or_else(|| Uuid::new_v4().simple().to_string());
         let dir = self.dir.clone();
-        let (saved, checksum) = spawn_blocking(move || {
+        let (saved, checksum, thumbnail) = spawn_blocking(move || {
+            let thumbnail = picture.as_deref().map(cards::picture).transpose()?;
             let occupied = draft.selection.occupied(&draft.volume).ok_or((
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "Add at least one block or decoration before saving.",
@@ -161,17 +170,17 @@ impl Library {
                 );
                 WRITE
             })?;
-            Ok((saved, checksum))
+            Ok((saved, checksum, thumbnail))
         })
         .await
         .map_err(|_| WRITE)??;
         // one statement is the commit point. a stale editor cannot replace a newer snapshot
         let query = if previous.is_some() {
             "UPDATE builds SET token=?1,revision=?1,name=?2,width=?3,height=?4,depth=?5,checksum=?6,
-                updated=CAST(unixepoch('subsec')*1000 AS INTEGER),thumbnail=NULL WHERE id=?7 AND token=?8"
+                updated=CAST(unixepoch('subsec')*1000 AS INTEGER),thumbnail=?8 WHERE id=?7 AND token=?9"
         } else {
-            "INSERT INTO builds(token,revision,name,width,height,depth,checksum,updated,id)
-                VALUES(?1,?1,?2,?3,?4,?5,?6,CAST(unixepoch('subsec')*1000 AS INTEGER),?7)"
+            "INSERT INTO builds(token,revision,name,width,height,depth,checksum,updated,id,thumbnail)
+                VALUES(?1,?1,?2,?3,?4,?5,?6,CAST(unixepoch('subsec')*1000 AS INTEGER),?7,?8)"
         };
         let [w, h, d] = saved.size;
         let mut statement = sqlx::query(query)
@@ -181,7 +190,8 @@ impl Library {
             .bind(h)
             .bind(d)
             .bind(checksum)
-            .bind(&saved.id);
+            .bind(&saved.id)
+            .bind(thumbnail);
         if let Some(prev) = previous {
             statement = statement.bind(&prev.token);
         }

@@ -96,6 +96,7 @@ fn app(pool: SqlitePool, assets: &Path, dir: &Path) -> Result<Router> {
         .with_state(pool)
         .merge(worlds::router())
         .merge(game.routes())
+        .merge(library::routes())
         .layer(axum::Extension(game))
         .layer(axum::Extension(library))
         .merge(theme())

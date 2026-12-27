@@ -10,7 +10,7 @@ use leptos::{ev, html, prelude::*, task::spawn_local};
 use renderer::{Camera, Cut, Grid, Lower, Models, SceneGpu, Theme};
 use web_sys::{PointerEvent, WheelEvent};
 
-use crate::{Icon, Page, Project, Ui};
+use crate::{Icon, Project, Ui};
 
 fn theme(canvas: &web_sys::HtmlCanvasElement) -> Theme {
     let styles = window().get_computed_style(canvas).ok().flatten();
@@ -175,7 +175,7 @@ impl Scene {
             .occupied(&project.volume)
             .map_or(0, |o| o.count);
         self.edits.total.set(total);
-        if project.saved.is_some() {
+        if project.saved().is_some() {
             let bytes = crate::send(gloo_net::http::Request::get(&format!(
                 "{}/selection",
                 project.path
@@ -307,15 +307,11 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     });
     let leave = move || {
         let p = scene.project.get_value();
-        if p.saved.is_some() || edits.saved.with_untracked(Option::is_some) {
+        if edits.saved.with_untracked(Option::is_some) {
             ui.home();
-            return;
+        } else {
+            p.back(ui)
         }
-        let path = p.path.clone();
-        spawn_local(async move {
-            let _ = gloo_net::http::Request::delete(&path).send().await;
-        });
-        ui.page.set(Page::Map(p.world.clone()));
     };
     let back = move |_| {
         if scene.viewer.get_untracked() && edits.preview.get_untracked() {
@@ -441,7 +437,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             <div class="building center" role="alert" hidden=move ||scene.failure.get().is_none()>
                 <h1>"Cannot draw this preview"</h1>
                 <p>{move ||scene.failure.get()}</p>
-                <button hidden=project.saved.is_some() on:click=back>"Adjust selection"</button>
+                <button hidden=project.saved().is_some() on:click=back>"Adjust selection"</button>
                 <button on:click=move |_|ui.home()>"Back to library"</button>
             </div>
             <edit::Controls scene/>

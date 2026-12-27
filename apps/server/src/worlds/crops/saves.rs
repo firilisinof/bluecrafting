@@ -134,7 +134,9 @@ async fn save(
             current.saved.clone(),
         )
     };
-    let saved = library.save(draft, &req.name, previous.as_ref()).await?;
+    let saved = library
+        .save(draft, &req.name, previous.as_ref(), req.thumbnail)
+        .await?;
     let mut current = job.crop.lock().unwrap();
     if current.revision == revision && current.volume.is_some() {
         current.saved = Some(saved.clone());

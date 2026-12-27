@@ -1,0 +1,97 @@
+use super::*;
+use axum::{
+    Extension, Json, Router,
+    extract::Path as RoutePath,
+    http::header,
+    response::{IntoResponse, Response},
+    routing::get,
+};
+use base64::{Engine as _, engine::general_purpose::STANDARD};
+use blueprint::{Card, THUMBNAIL};
+
+pub(crate) fn routes() -> Router {
+    Router::new()
+        .route("/api/builds", get(list))
+        .route("/api/builds/{id}/{token}/thumbnail", get(image))
+}
+
+// accept a fixed number of pixels, never arbitrary file bytes or an unbounded image
+pub(super) fn picture(pixels: &str) -> Reply<Vec<u8>> {
+    const BAD: Error = (StatusCode::BAD_REQUEST, "Invalid thumbnail.");
+    let [width, height] = THUMBNAIL;
+    let data = STANDARD.decode(pixels).map_err(|_| BAD)?;
+    if data.len() != (width * height * 4) as usize {
+        return Err(BAD);
+    }
+    let mut png = Vec::new();
+    let mut encoder = png::Encoder::new(&mut png, width, height);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_compression(png::Compression::Fast);
+    let mut writer = encoder.write_header().map_err(|_| WRITE)?;
+    writer.write_image_data(&data).map_err(|_| WRITE)?;
+    writer.finish().map_err(|_| WRITE)?;
+    Ok(png)
+}
+
+async fn image(
+    Extension(library): Extension<Library>,
+    RoutePath((id, token)): RoutePath<(String, String)>,
+) -> Reply<Response> {
+    let bytes = sqlx::query_scalar::<_, Vec<u8>>(
+        "SELECT thumbnail FROM builds WHERE id=? AND token=? AND thumbnail IS NOT NULL",
+    )
+    .bind(id)
+    .bind(token)
+    .fetch_optional(&library.pool)
+    .await
+    .map_err(db_error)?
+    .ok_or((StatusCode::NOT_FOUND, "Thumbnail unavailable."))?;
+    Ok(([(header::CONTENT_TYPE, "image/png")], bytes).into_response())
+}
+
+async fn list(Extension(library): Extension<Library>) -> Reply<Json<Vec<Card>>> {
+    library.cards().await.map(Json)
+}
+
+impl Library {
+    pub(super) async fn cards(&self) -> Reply<Vec<Card>> {
+        let rows = sqlx::query(
+            "SELECT id,token,name,width,height,depth,revision,checksum,
+             thumbnail IS NOT NULL AS picture FROM builds ORDER BY updated DESC, id",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(db_error)?;
+        let dir = self.dir.clone();
+        let permit = crate::worlds::WORKERS.acquire().await.map_err(|_| BUSY)?;
+        spawn_blocking(move || {
+            let _permit = permit;
+            rows.into_iter()
+                .map(|row| {
+                    let record = Record::read(&row).map_err(db_error)?;
+                    let thumbnail = row.try_get("picture").map_err(db_error)?;
+                    // check the file and both checksums without decompressing every crop
+                    let warning = format::path(&dir, &record.revision)
+                        .and_then(|file| format::read(&file, record.checksum))
+                        .err()
+                        .map(|error| {
+                            if error.to_string() == format::UNSUPPORTED {
+                                "Incompatible file version"
+                            } else {
+                                "This file is damaged or missing"
+                            }
+                            .to_string()
+                        });
+                    Ok(Card {
+                        saved: record.saved,
+                        thumbnail,
+                        warning,
+                    })
+                })
+                .collect()
+        })
+        .await
+        .map_err(|_| BUSY)?
+    }
+}

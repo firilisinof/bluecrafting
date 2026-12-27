@@ -249,11 +249,13 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "axum",
+ "base64",
  "blueprint",
  "crc32fast",
  "flate2",
  "materials",
  "minecraft",
+ "png",
  "serde",
  "serde_json",
  "sqlx",

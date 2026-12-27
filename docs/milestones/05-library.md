@@ -13,7 +13,7 @@ Reopen, rename and refine saved structures without the source world.
 ## Tasks
 
 - [x] **M05.1** Let the player exclude and restore individual blocks. Disable Save for an empty selection. Persist the full crop, including excluded blocks, properties, decorations, origin and decisions in the versioned compressed format. Open the viewer after a successful save.
-- [ ] **M05.2** Track metadata in SQLite with SQLx. Support browsing and searching. Show thumbnails and names, with occupied X × Z × Y dimensions in smaller muted text below the name. Keep damaged cards visible with a warning and no size. Connect the map, viewer and Open a world to the library.
+- [x] **M05.2** Track metadata in SQLite with SQLx. Support browsing and searching. Show thumbnails and names, with occupied X × Z × Y dimensions in smaller muted text below the name. Keep damaged cards visible with a warning and no size. Connect the map, viewer and Open a world to the library.
 - [ ] **M05.5** Open the viewer from a thumbnail or name. In the card menu, Edit reopens the saved crop in the extractor without the world. Delete asks for confirmation and supports Cancel. Enable rename from the library and reuse the editable name in the extractor and viewer top bars, with a pencil, hover highlight, text input, Save and Cancel.
 
 M05.3 and M05.4, named substructures and their materials, are deferred by [D13](../decisions/README.md#d13-defer-named-parts).
@@ -43,3 +43,11 @@ Saved selections survive a restart without the source. Editing an outer block up
 - Chrome 159 showed its native reload prompt with unsaved edits. Dismissing it kept the draft and Undo. The cancelable event check in `saves.cjs` also verified that a clean draft and a successful save allowed navigation.
 - Reviewed Terrain and a removed missing model after notes 31 and 32. Red strokes now repeat every 15 pixels across the screen diagonal. The intervening texture is dimmed without tint. `models.cjs` confirmed the crossed block returns to white after undo. The edge treatment for uncertain blocks belongs to M06.2.
 - Next, verify library browsing, search, thumbnails and damaged cards in M05.2.
+
+### M05.2 · 2026-12-27 · Browse and reopen a local library
+
+- Checked the [library](../specifications/user-interface.md#library-and-extractor-layout) with `library.cjs` at 1440 × 900 and 820 × 610. All four 512 × 320 PNGs showed the actual saved geometry, within the frame. Harbor Gate occupied 7 × 6 × 6, Lighthouse 9 × 9 × 16 and Stone Bridge 17 × 5 × 8. Truncating Old Mill left its card and a warning without dimensions. Replacing a file with an unsupported version after the listing produced a distinct error. A simulated missing thumbnail showed a text fallback and still opened the guide.
+- A case-insensitive partial name search survived canceling a world import. Cleared an empty search and returned from the map. Canceling a delayed card open released its job. Clicked both the name and thumbnail after restarting with the source unavailable. All usable entries remained searchable with WebGPU disabled. Opening one showed the compatibility message and Back returned to the library. Retried a failed list request.
+- With PNG creation enabled, `roundtrip.cjs` saved the academy in 665 ms. After restart without either input it took 171 ms from a thumbnail click through local decode and 1,031 ms to the visible viewer. The crop bytes, selection bytes, whole and layer 81 totals and notices matched again. The file took 885,038 bytes. These are individual Chrome 159 observations on the M1 Max.
+- Passed 44 workspace tests, native and Wasm lint and the save, interruption, map, preview and layer regressions. Rechecked contrast on the lightest paper pixel at 6.5 to 1 for names and 4.7 for dimensions. Error text stays on a solid panel. Browser search filters the local list. Listing checks the compressed bytes of each referenced file, so time grows with library size.
+- Next, share the rename field, reopen saved crops in Edit, and verify both outcomes of Delete.

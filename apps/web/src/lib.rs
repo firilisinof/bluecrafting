@@ -4,6 +4,7 @@ mod crop;
 mod footprint;
 mod game;
 mod images;
+mod library;
 mod map;
 mod scene;
 
@@ -57,12 +58,37 @@ struct World {
 }
 
 #[derive(Clone)]
+enum Source {
+    Map(World),
+    Library(blueprint::Saved),
+}
+
 struct Project {
     volume: Arc<Volume>,
-    saved: Option<blueprint::Saved>,
+    source: Source,
     viewer: bool,
-    world: World,
     path: String,
+}
+
+impl Project {
+    fn saved(&self) -> Option<&blueprint::Saved> {
+        match &self.source {
+            Source::Library(saved) => Some(saved),
+            Source::Map(_) => None,
+        }
+    }
+
+    fn back(&self, ui: Ui) {
+        let Source::Map(world) = &self.source else {
+            ui.home();
+            return;
+        };
+        let path = self.path.clone();
+        spawn_local(async move {
+            let _ = Request::delete(&path).send().await;
+        });
+        ui.page.set(Page::Map(world.clone()));
+    }
 }
 
 #[derive(Clone)]
@@ -76,6 +102,8 @@ enum Page {
 #[derive(Clone)]
 enum Import {
     Opening,
+    Restoring,
+    Unavailable(String),
     Choose(Vec<WorldInfo>, Vec<String>),
     Error(String),
 }
@@ -151,12 +179,16 @@ impl Ui {
     }
 
     fn activate(self, world: World) {
+        self.adopt(Page::Map(world))
+    }
+
+    fn adopt(self, page: Page) {
         let Some(id) = self.pending.try_update(Option::take).flatten() else {
             return;
         };
         self.close();
         self.job.set(Some(id.clone()));
-        self.page.set(Page::Map(world));
+        self.page.set(page);
         spawn_local(async move {
             loop {
                 TimeoutFuture::new(300_000).await;
@@ -242,7 +274,7 @@ fn App() -> impl IntoView {
         <style>{include_str!("app.css")}</style>
         <main data-world=move ||ui.job.get() data-pending=move ||ui.pending.get()>
         <div class="workspace" inert=move ||ui.dialog.with(Option::is_some)>{move ||match ui.page.get() {
-            Page::Library => view!{<section class="center"><OpenWorld ui/></section>}.into_any(),
+            Page::Library => view!{<library::Library ui/>}.into_any(),
             Page::Map(world) => view!{<map::MapScreen ui world/>}.into_any(),
             Page::Editor(project) => view!{<game::GameGate ui project/>}.into_any(),
             Page::NoGpu(reason) => view!{
@@ -259,6 +291,19 @@ fn App() -> impl IntoView {
                     <h1>"Opening world"</h1>
                     <progress max="100" value=move ||ui.progress.get().max(2) aria-label="Opening world"></progress>
                     <button on:click=move |_|ui.cancel_import()>"Cancel"</button>
+                </section>
+            }.into_any(),
+            Import::Restoring => view!{
+                <section class="center">
+                    <h1>"Opening build"</h1>
+                    <button on:click=move |_|ui.cancel_import()>"Cancel"</button>
+                </section>
+            }.into_any(),
+            Import::Unavailable(reason) => view!{
+                <section class="center" role="alert">
+                    <h1>"Cannot open this build"</h1>
+                    <p>{reason}</p>
+                    <button on:click=move |_|ui.home()>"Back to library"</button>
                 </section>
             }.into_any(),
             Import::Choose(worlds,warnings) => view!{

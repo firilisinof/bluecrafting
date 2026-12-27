@@ -4,6 +4,8 @@ mod gpu;
 mod map;
 #[cfg(target_arch = "wasm32")]
 pub use map::MapGpu;
+#[cfg(target_arch = "wasm32")]
+pub use wgpu::util::is_browser_webgpu_supported;
 
 mod map_view;
 pub use map_view::{MapView, Tile, parse_location};

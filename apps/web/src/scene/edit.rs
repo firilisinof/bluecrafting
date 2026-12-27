@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use blueprint::{SaveRequest, Saved};
 use gloo_net::http::Request;
 use leptos::{prelude::*, task::spawn_local};
@@ -37,13 +38,10 @@ pub(super) struct Edits {
 
 impl Edits {
     pub fn new(project: &Project) -> Self {
-        let initial = project
-            .saved
-            .as_ref()
-            .map(|s| s.name.clone())
-            .unwrap_or_else(|| {
-                let label: String = project
-                    .world
+        let initial = match &project.source {
+            crate::Source::Library(saved) => saved.name.clone(),
+            crate::Source::Map(world) => {
+                let label: String = world
                     .info
                     .name
                     .trim()
@@ -56,10 +54,11 @@ impl Edits {
                 } else {
                     label
                 }
-            });
+            }
+        };
         Self {
             name: RwSignal::new(initial),
-            saved: RwSignal::new(project.saved.clone()),
+            saved: RwSignal::new(project.saved().cloned()),
             preview: RwSignal::new(false),
             busy: RwSignal::new(false),
             error: RwSignal::new(None),
@@ -204,7 +203,10 @@ impl Scene {
             }
             e.busy.set(false);
             match result {
-                Err(message) => e.error.set(Some(message)),
+                Err(message) => {
+                    self.change_view(e.terrain.get_untracked());
+                    e.error.set(Some(message))
+                }
                 Ok(()) => {
                     e.preview.set(!save);
                     self.show(true);
@@ -238,7 +240,24 @@ impl Scene {
             e.pending.set_value(false);
         }
         if save {
+            self.change_view(false);
+            let camera = self
+                .grid
+                .with_value(|g| renderer::Camera::thumbnail(g.as_ref().unwrap()));
+            let picture = self
+                .gpu
+                .try_update_value(|slot| slot.as_mut().unwrap().thumbnail(camera))
+                .unwrap();
+            let thumbnail = picture
+                .await
+                .ok()
+                .filter(|pixels| pixels.as_chunks::<4>().0.iter().any(|p| p[3] != 0))
+                .map(|pixels| STANDARD.encode(pixels));
+            if self.viewer.is_disposed() {
+                return Ok(());
+            }
             let req = SaveRequest {
+                thumbnail,
                 name: e.name.get_untracked(),
                 selection: e.sequence.get_value(),
                 token: e.saved.get_untracked().map(|s| s.token),

@@ -445,6 +445,24 @@ impl SceneGpu {
             self.depth = attachment(&self.gpu, TextureFormat::Depth24Plus);
             self.ids = attachment(&self.gpu, TextureFormat::R32Uint);
         }
+        let frame = self.gpu.frame()?;
+        let output = frame.texture.create_view(&Default::default());
+        let depth = self.depth.create_view(&Default::default());
+        let ids = self.ids.create_view(&Default::default());
+        let encoder = self.encode(camera, [output, depth, ids], Some((boundary, picked)));
+        self.gpu.queue.submit([encoder.finish()]);
+        self.gpu.queue.present(frame);
+        Ok(())
+    }
+
+    fn encode(
+        &mut self,
+        camera: Camera,
+        [output, depth, ids]: [TextureView; 3],
+        live: Option<(bool, [Option<u32>; 2])>,
+    ) -> CommandEncoder {
+        let cut = live.and(self.cut);
+        let (boundary, picked) = live.unwrap_or_default();
         let [a, b, c, p] = camera.rows();
         self.sort_translucent(camera.extent, [c[0] > 0., c[1] > 0., c[2] > 0.]);
         let size = camera.extent.map(|s| s as f32);
@@ -457,13 +475,13 @@ impl SceneGpu {
                 size[0],
                 size[1],
                 size[2],
-                self.cut.map_or(-1., |c| c.layer as f32),
+                cut.map_or(-1., |c| c.layer as f32),
             ],
             [
                 camera.viewport[0],
                 camera.viewport[1],
-                f32::from(self.simplified),
-                f32::from(self.cut.is_some_and(|c| c.lower == Lower::Dimmed)),
+                f32::from(live.is_some() && self.simplified),
+                f32::from(cut.is_some_and(|c| c.lower == Lower::Dimmed)),
             ],
             self.theme.ink,
             self.theme.accent,
@@ -472,10 +490,6 @@ impl SceneGpu {
         self.gpu
             .queue
             .write_buffer(&self.frame, 0, bytemuck::cast_slice(&params));
-        let frame = self.gpu.frame()?;
-        let output = frame.texture.create_view(&Default::default());
-        let depth = self.depth.create_view(&Default::default());
-        let ids = self.ids.create_view(&Default::default());
         let mut encoder = self.gpu.device.create_command_encoder(&Default::default());
         let color = |view, load| {
             Some(RenderPassColorAttachment {
@@ -507,7 +521,7 @@ impl SceneGpu {
                     view: &depth,
                     depth_ops: Some(Operations {
                         load: LoadOp::Clear(1.),
-                        store: if self.cut.is_some() {
+                        store: if cut.is_some() {
                             StoreOp::Store
                         } else {
                             StoreOp::Discard
@@ -524,7 +538,10 @@ impl SceneGpu {
                     .iter()
                     .filter(move |chunk| chunk.blend.is_empty() != blend)
             }) {
-                let range = chunk.range(self.cut);
+                if chunk.slice && cut.is_none() {
+                    continue;
+                }
+                let range = chunk.range(cut);
                 if range.is_empty() {
                     continue;
                 }
@@ -532,7 +549,7 @@ impl SceneGpu {
                 pass.draw(0..4, range);
             }
         }
-        if self.cut.is_some() {
+        if cut.is_some() {
             // color only, testing the model depth while leaving every pick id untouched
             let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
                 color_attachments: &[color(&output, LoadOp::Load)],
@@ -586,9 +603,7 @@ impl SceneGpu {
             pass.set_vertex_buffer(0, buffer.slice(..));
             pass.draw(0..4, 0..lines.len() as u32);
         }
-        self.gpu.queue.submit([encoder.finish()]);
-        self.gpu.queue.present(frame);
-        Ok(())
+        encoder
     }
 
     // use exactly the front-most fragment, including texture holes and layer cuts

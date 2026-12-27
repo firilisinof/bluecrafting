@@ -5,7 +5,7 @@ use gloo_net::http::Request;
 use gloo_timers::future::TimeoutFuture;
 use leptos::{prelude::*, task::spawn_local};
 
-use crate::{Page, Project, Ui, get, scene::Editor, send};
+use crate::{Project, Ui, get, scene::Editor, send};
 
 #[derive(Clone, Copy)]
 struct Setup {
@@ -100,15 +100,7 @@ pub fn GameGate(ui: Ui, project: Arc<Project>) -> impl IntoView {
     let previous = project.clone();
     let back = move |_| {
         setup.cancel();
-        if previous.saved.is_some() {
-            ui.home();
-            return;
-        }
-        let path = previous.path.clone();
-        spawn_local(async move {
-            let _ = Request::delete(&path).send().await;
-        });
-        ui.page.set(Page::Map(previous.world.clone()));
+        previous.back(ui);
     };
     view! {{move || match setup.state.get(){
         Some(GameStatus::Ready)=>view!{<Editor ui project=project.clone()/>}.into_any(),
