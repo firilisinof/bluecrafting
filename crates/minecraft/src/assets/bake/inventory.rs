@@ -137,6 +137,8 @@ impl Baker<'_> {
             // the hanging flower faces down, with transparent margins on each petal
             let transform = if id == "spore_blossom" {
                 Mat3::from_rotation_x(std::f32::consts::PI) * (scale * 1.5)
+            } else if id == "dragon_head" {
+                Mat3::from_rotation_y(-0.31) * Mat3::from_rotation_x(-0.30) * (scale * 1.48)
             } else if id.ends_with("_banner") {
                 Mat3::from_rotation_y(-0.54) * Mat3::from_rotation_x(-0.31) * (scale * 1.35)
             } else {

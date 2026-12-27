@@ -1,4 +1,7 @@
 // models whose geometry Java normally supplies outside its block model files
+mod containers;
+mod heads;
+
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 use anyhow::Result;
@@ -244,75 +247,9 @@ impl Baker<'_> {
             f.cube(&mut self.faces, [-6.7, -0.5, -0.6], [6.7, 0.8, 0.6], pole);
             f.cube(&mut self.faces, [-6.67, -26.67, 0.6], [6.67, 0., 1.], cloth);
         } else if id.ends_with("_skull") || id.ends_with("_head") && id != "piston_head" {
-            let skin = match id
-                .trim_end_matches("_skull")
-                .trim_end_matches("_head")
-                .trim_end_matches("_wall")
-            {
-                "skeleton" => "skeleton/skeleton",
-                "wither_skeleton" => "skeleton/wither_skeleton",
-                "zombie" => "zombie/zombie",
-                "creeper" => "creeper/creeper",
-                "player" => "player/wide/steve",
-                "piglin" => "piglin/piglin",
-                "dragon" => "enderdragon/dragon",
-                _ => return Ok(false),
-            };
-            let texture = self.paint(&format!("entity/{skin}"))?;
-            let f = if wall {
-                frame.at([0., 4., -4.], Mat3::IDENTITY)
-            } else {
-                frame
-            };
-            f.skin(
-                &mut self.faces,
-                [-4., 0., -4.],
-                [4., 8., 4.],
-                texture,
-                [0., 0.],
-                [8., 8., 8.],
-            );
+            return frame.head(self, state);
         } else if matches!(id, "chest" | "ender_chest" | "trapped_chest") {
-            let base = match id {
-                "ender_chest" => "ender",
-                "trapped_chest" => "trapped",
-                _ => "normal",
-            };
-            let (lo, hi, suffix) = match state.property("type") {
-                "left" => (-7., 8., "_left"),
-                "right" => (-8., 7., "_right"),
-                _ => (-7., 7., ""),
-            };
-            let tex = self.paint(&format!("entity/chest/{base}{suffix}"))?;
-            frame.skin(
-                &mut self.faces,
-                [lo, 0., -7.],
-                [hi, 10., 7.],
-                tex,
-                [0., 19.],
-                [hi - lo, 10., 14.],
-            );
-            frame.skin(
-                &mut self.faces,
-                [lo, 10., -7.],
-                [hi, 14., 7.],
-                tex,
-                [0., 0.],
-                [hi - lo, 5., 14.],
-            );
-            let x = match suffix {
-                "_left" => 7.,
-                "_right" => -7.,
-                _ => 0.,
-            };
-            frame.skin(
-                &mut self.faces,
-                [x - 1., 7., 7.],
-                [x + 1., 11., 8.],
-                tex,
-                [0., 0.],
-                [2., 4., 1.],
-            );
+            frame.chest(self, state)?;
         } else if let Some(color) = id.strip_suffix("_bed") {
             let tex = self.paint(&format!("entity/bed/{color}"))?;
             let head = state.property("part") == "head";

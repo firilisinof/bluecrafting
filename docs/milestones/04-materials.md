@@ -77,7 +77,7 @@ One door spanning two layers requires one door item. One double slab requires tw
 
 - Closed the blank icon defect in the first review. Connected the inventory panes and bars, showed the bed head and foot together, faced the banner and hanging flower toward the camera and gave the lever its base. Generated inventory sprites show the aquatic plants without a water cube. Gave near-black objects a lighter background while retaining their own colors.
 - In Chrome 159 checked each of the 899 pictures at both 64 and 30 px. The test requires 150 painted pixels on the original and 24 at display size with at least 12 px on the longer axis. It checks the three thin cases separately. Glass Pane now covers 86 pixels at 30 px. Orange Stained Glass Pane covers 221 and Iron Bars 151. All three span 14 × 22. The smallest were Torch and Soul Torch at 2 × 16 with 32 pixels apiece. Kelp and Seagrass occupy 256 and 208, distinct from the 452 of the water source.
-- Reviewed the entire 30 px contact sheet, the mixed selection with thin shapes and the missing-model capture. Reran the item registry audit, the catalog, models and notices scripts, all 35 Rust tests and both lint targets.
+- I missed two texture errors when I reviewed the 30 px sheet. The coverage test only measured area and span. See the second review below. Reran the item registry audit, the catalog, models and notices scripts, all 35 Rust tests and both lint targets.
 - Next, repeat the M04 review with Claude Opus 5.6 at high effort before starting M05.
 
 ### M04.4 · 2026-12-27 · Long labels in the compact viewer
@@ -98,3 +98,10 @@ One door spanning two layers requires one door item. One double slab requires tw
 - Followed up on note 27. If a selected archive has moved or cannot be read, the message asks for the Minecraft 1.21 client JAR again. Storage errors explain where to check permissions and space. The screen omits the underlying operating system message and path.
 - Repeated `game.cjs` in Chrome 159 with a missing file, then an unsupported version and a valid one at the same path. Back retained the crop. Cancel, offline restart and damaged-cache recovery still passed.
 - Next, repeat the M04 gate.
+
+### M04.3 · 2026-12-27 · Head and chest textures
+
+- The second Opus 5.6 review at high effort accepted the first corrections but required changes at `642f812`. Dragon Head showed a dark band, and closed chests showed the underside of the lid. Both problems affected the model and inventory pictures.
+- Checked the local textures. Gave the dragon and piglin separate head geometry, including the snout, eyes, horns or ears. The dragon jaw is static. The other five use the standard skull layout. Corrected the chest face order, closed lids, latches and both halves of a double chest.
+- Used `containers.cjs` with Chrome 159 to inspect and pick all seven standing and seven wall-mounted heads. The two eyes had 130 and 135 purple pixels in the front view. The 30 px picture retained 349 pixels including 8 purple ones. Top samples for Chest, Trapped Chest and Ender Chest were RGB (169, 115, 37), (169, 115, 37) and (46, 65, 68). Both double lids met without a gap. Picked both sides of each latch. Reviewed the front, angle, top, item and wall captures and the new 899-item sheet.
+- Next, verify the remaining notice and small icon suggestions and repeat the M04 review.
