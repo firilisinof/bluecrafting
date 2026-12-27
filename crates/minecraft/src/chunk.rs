@@ -180,17 +180,9 @@ impl Source {
                     decorations.push(d);
                 }
             }
-            if let Some(bytes) = self
-                .read_raw(world, RegionKind::Entities, x, z)
-                .context("entity region")?
-            {
-                let entities: Entities = decode(&bytes).context("entity region")?;
-                check_version(entities.data_version).context("entity region")?;
-                ensure!(entities.position[..] == [x, z], "misplaced entity chunk");
-                for data in entities.entities {
-                    if let Some(d) = visual::entity(&data)? {
-                        decorations.push(d);
-                    }
+            for data in self.entity_entries(world, x, z).context("entity region")? {
+                if let Some(d) = visual::entity(&data)? {
+                    decorations.push(d);
                 }
             }
         }
@@ -200,5 +192,20 @@ impl Source {
             sections,
             decorations,
         }))
+    }
+
+    pub(crate) fn entity_entries(
+        &self,
+        world: usize,
+        x: i32,
+        z: i32,
+    ) -> Result<Vec<HashMap<String, Value>>> {
+        let Some(bytes) = self.read_raw(world, RegionKind::Entities, x, z)? else {
+            return Ok(vec![]);
+        };
+        let entities: Entities = decode(&bytes)?;
+        check_version(entities.data_version)?;
+        ensure!(entities.position[..] == [x, z], "misplaced entity chunk");
+        Ok(entities.entities)
     }
 }

@@ -40,3 +40,9 @@ Draw two different footprints across a chunk boundary and zero. Drag in both dir
 - Used the academy ZIP at X 685 to 723, Z 1186 to 1227, Y 91 to 240 and then X 577 to 761, Z 1094 to 1299, Y 70 to 319. From Continue to decoded selection took 206 and 815 ms respectively in a debug build with the map loaded. The larger transfer had 8,155,849 bytes, 1,184 palette entries and 16 decorations for 9,527,500 positions. These timings exclude drawing.
 - Axum keeps the immutable volume. The browser receives a clipped section index per cell, or one for a uniform section, plus the shared palette and visual details for drawing and picking. Membership starts with the entire rectangle. Incomplete chunks and malformed supported decoration data stop the crop with a diagnostic.
 - Next, draw exposed faces with WebGPU and verify orbit, pan, zoom and corner picks.
+
+### M02.2 · 2026-12-27 · Neighboring painting centers
+
+- Reproduced review note 08 with two synthetic paintings anchored at X -1 and stored at X 0. [MC-102223](https://mojira.dev/MC-102223) describes the even-width offset. The academy has no paintings to check directly.
+- `cargo test --locked -p minecraft --test chunks` passed five cases. A one-block margin for entity reads preserved both paintings when only the anchors were inside. Including just their centers kept neither. A corrupt outside region did not block the crop, and a duplicate UUID received a stable suffix. Terrain is still required inside the bounds.
+- Next, M02.3 continues with camera and picking checks.

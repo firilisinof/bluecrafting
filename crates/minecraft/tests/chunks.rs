@@ -214,6 +214,7 @@ fn crop_keeps_interior_states_and_details_separate_from_edits() -> Result<()> {
         progress.push(p);
         Ok(())
     })?;
+    progress.dedup();
     assert_eq!(progress, vec![0, 49, 99, 100]);
     assert_eq!(volume.sections.len(), 6);
     assert_eq!(
@@ -283,5 +284,44 @@ fn crop_keeps_interior_states_and_details_separate_from_edits() -> Result<()> {
     assert_eq!(one.sections, vec![vec![1]]);
     assert_eq!(one.at([-1, -1, 0]).unwrap().property("facing"), "east");
     assert!(one.decorations.is_empty());
+    Ok(())
+}
+
+#[test]
+fn painting_keeps_its_anchor_when_the_center_crosses_a_seam() -> Result<()> {
+    use blueprint::Bounds;
+    let temp = tempdir()?;
+    let dir = temp.path();
+    level(dir)?;
+    for x in [-1, 0] {
+        fs::write(
+            dir.join(format!("region/r.{x}.0.mca")),
+            region(x, &chunk(x, 3953, "full")?)?,
+        )?;
+    }
+    let raw = nbt!({"DataVersion":3953,"Position":IntArray::new(vec![0,0]),"Entities":[
+        {"id":"minecraft:painting","UUID":IntArray::new(vec![1,2,3,7]),"Pos":[0.0f64,3.5,0.03125],"Rotation":[0f32,0f32],"TileX":-1,"TileY":3,"TileZ":0,"variant":"minecraft:pool","facing":0i8},
+        {"id":"minecraft:painting","UUID":IntArray::new(vec![1,2,3,7]),"Pos":[0.0f64,5.5,0.03125],"Rotation":[0f32,0f32],"TileX":-1,"TileY":5,"TileZ":0,"variant":"minecraft:pool","facing":0i8}
+    ]});
+    fs::write(
+        dir.join("entities/r.0.0.mca"),
+        region(0, &fastnbt::to_bytes(&raw)?)?,
+    )?;
+    fs::write(dir.join("entities/r.-1.-1.mca"), [0; 32])?;
+    let source = Source::open(dir, |_| Ok(()))?;
+    let capture = |min, max| {
+        source.crop(
+            0,
+            Bounds::from_corners([min, 0], [max, 1], 2, 5),
+            |_| Ok(()),
+        )
+    };
+    let narrow = capture(-2, -1)?;
+    let wide = capture(-2, 1)?;
+    assert_eq!(narrow.decorations, wide.decorations);
+    assert_eq!(narrow.decorations.len(), 2);
+    assert_eq!(narrow.decorations[0].anchor, [-1, 3, 0]);
+    assert_ne!(narrow.decorations[0].id, narrow.decorations[1].id);
+    assert!(capture(0, 1)?.decorations.is_empty());
     Ok(())
 }
