@@ -131,6 +131,16 @@ impl Ui {
                 Opening::Failed(reason) => return Err(reason),
                 Opening::Worlds(mut worlds, warnings) => {
                     self.progress.set(100);
+                    let url = format!("/api/worlds/{id}");
+                    spawn_local(async move {
+                        loop {
+                            TimeoutFuture::new(300_000).await;
+                            if self.epoch.try_get_untracked() != Some(epoch) {
+                                break;
+                            }
+                            let _ = Request::get(&url).send().await;
+                        }
+                    });
                     if worlds.len() == 1 && warnings.is_empty() {
                         self.page.set(Page::Map(World {
                             info: worlds.remove(0),

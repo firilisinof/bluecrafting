@@ -98,7 +98,12 @@ pub fn router() -> Router {
                 break;
             };
             jobs.lock().unwrap().retain(|_, job| {
-                let keep = job.active.lock().unwrap().elapsed() < Duration::from_secs(3600);
+                let ttl = match &*job.status.lock().unwrap() {
+                    Opening::Worlds(..) => 3600,
+                    Opening::Failed(_) | Opening::Cancelled => 60,
+                    Opening::Picking | Opening::Indexing(_) => 120,
+                };
+                let keep = job.active.lock().unwrap().elapsed() < Duration::from_secs(ttl);
                 if !keep {
                     job.cancelled.store(true, Ordering::Relaxed);
                 }

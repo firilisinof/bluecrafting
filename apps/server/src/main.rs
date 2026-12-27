@@ -243,5 +243,18 @@ mod tests {
             let response = router.clone().oneshot(request).await.unwrap();
             assert_eq!(response.status(), StatusCode::FORBIDDEN);
         }
+        for origin in [None, Some("https://other.test"), Some("null")] {
+            let mut request =
+                Request::post("/api/worlds").header(header::HOST, ADDRESS.to_string());
+            if let Some(value) = origin {
+                request = request.header(header::ORIGIN, value);
+            }
+            let response = router
+                .clone()
+                .oneshot(request.body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::FORBIDDEN);
+        }
     }
 }

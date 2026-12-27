@@ -100,3 +100,17 @@ progress::-webkit-progress-value { background: var(--ink); border-radius: 4px; t
 .map-status > * { background:rgba(255,255,255,.94); padding:6px 10px; border-radius:4px; }
 .map-stage :is(button,input,output) { box-shadow:0 1px 5px #151c2420; }
 .loading { color:var(--muted); }
+.map-warning {
+    position:absolute;
+    top:64px;
+    left:50%;
+    transform:translateX(-50%);
+    width:max-content;
+    max-width:calc(100% - 32px);
+    padding:10px 12px;
+    background:white;
+    border-radius:6px;
+    box-shadow:0 3px 18px #30170022;
+    border-left:4px solid #aa4f34;
+}
+.map-warning span { max-width:52ch; overflow-wrap:anywhere; }

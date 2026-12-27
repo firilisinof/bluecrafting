@@ -15,7 +15,7 @@ Open a local vanilla Java 1.21 world and find a construction visually without st
 - [x] **M01.1** Start with the single **Open a world** button and its leading icon. Open a local folder or ZIP read-only, including saves inside enclosing directories. Locate `level.dat` beside `region/`, let the player choose among multiple worlds and read the name, spawn and data version. Explain invalid or unsupported inputs. No client JAR is needed here.
 - [x] **M01.2** Adapt Deepslate's relevant data structures to Rust. Check chunk versions and decode region data with fastanvil and fastnbt, preserving block properties, block entities and supported decorations.
 - [x] **M01.3** Fill the window with the top-down map. Load tiles progressively near spawn. Support pan, zoom and a field for signed X and Z. Provide a way back to first launch if WebGPU fails. M05.2 adds the populated library.
-- [ ] **M01.4** Show a progress bar while opening. Cancel returns to the previous screen, cleans up and ignores late results. Distinguish ungenerated terrain from read errors. Identify the failed chunk and reason and offer to choose another world.
+- [x] **M01.4** Show a progress bar while opening. Cancel returns to the previous screen, cleans up and ignores late results. Distinguish ungenerated terrain from read errors. Identify the failed chunk and reason and offer to choose another world.
 
 ## Acceptance criteria
 
@@ -54,3 +54,10 @@ The same world opens from a folder and a nested ZIP with matching metadata and b
 - Used a new dev server per input (Apple Silicon, 32 GiB, warmed filesystem) with a launch-time path. Timed from clicking Open a world to the first animation frame after the first textured map submission completed. Folder 146 ms, ZIP 230 ms. The 40 tiles finished within one second in both checks. Peak server RSS from wait4 was 58.4 MiB and 50.0 MiB respectively. These are individual runs with no user selection delay.
 - One worker decodes 16 chunks per 64 × 64 tile. The browser requests five tiles at a time in center-first order, keeps at most 1,024 GPU slots and drops offscreen replies. Rust tests check that surface elevations and ungenerated cells remain distinct across zero.
 - Next, verify mid-import cancellation and recovery from damaged world data in M01.4.
+
+### M01.4 · 2026-12-27 · cancellation and recovery
+
+- `node tests/browser/import.cjs` ran offline in Chrome 159 against a disposable input and database. Held a completed response while the progress bar showed, canceled, observed DELETE 204 and GET 404 for the old handle, opened a new save immediately and released the stale response. The new name and map stayed visible. The Rust source test separately interrupts indexing.
+- Missing tiles showed Ungenerated. Jumping from spawn into damaged r.2.0.mca marked only unreadable tiles. Spawn returned to the intact map in the same session. A truncated region identified chunk (0, 0), r.0.0.mca and the header error. Choose another recovered from that, Java 1.21.1 and a malformed ZIP, then opened the second of two saves without a restart.
+- Cancel discards input handles, including the native picker process if pending. No archive members are written to disk. Expired sessions are reaped. The browser checks run with remote requests blocked.
+- All M01 tasks are checked. The milestone remains in progress pending the independent code review.

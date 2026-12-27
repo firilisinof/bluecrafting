@@ -20,6 +20,7 @@ struct Tiles {
     wanted: Vec<Tile>,
     inflight: HashSet<Tile>,
     drawing: bool,
+    failed: HashMap<Tile, String>,
 }
 
 impl Tiles {
@@ -63,7 +64,15 @@ impl Tiles {
         let rects: Vec<_> = self
             .wanted
             .iter()
-            .filter_map(|&key| self.loaded.get(&key).map(|t| camera.rect(key, t.slot)))
+            .filter_map(|&key| {
+                if self.failed.contains_key(&key) {
+                    let mut rect = camera.rect(key, 0);
+                    rect[4] = -1.;
+                    Some(rect)
+                } else {
+                    self.loaded.get(&key).map(|t| camera.rect(key, t.slot))
+                }
+            })
             .collect();
         let ratio = window().device_pixel_ratio().min(2.);
         let size = camera.size.map(|v| (v * ratio).round() as u32);
@@ -74,7 +83,7 @@ impl Tiles {
 
 #[derive(Clone, Copy)]
 struct Map {
-    ui: Ui,
+    warning: RwSignal<Option<String>>,
     path: StoredValue<String>,
     tiles: StoredValue<Tiles, LocalStorage>,
     view: RwSignal<MapView>,
@@ -85,7 +94,10 @@ struct Map {
 impl Map {
     fn refresh(self) {
         let view = self.view.get_untracked();
-        self.tiles.update_value(|t| t.wanted = view.visible());
+        self.tiles.update_value(|t| {
+            t.wanted = view.visible();
+            t.failed.retain(|key, _| t.wanted.contains(key));
+        });
         self.load();
     }
 
@@ -104,7 +116,10 @@ impl Map {
                 if t.inflight.len() >= 5 {
                     break;
                 }
-                if !t.loaded.contains_key(&key) && t.inflight.insert(key) {
+                if !t.loaded.contains_key(&key)
+                    && !t.failed.contains_key(&key)
+                    && t.inflight.insert(key)
+                {
                     requests.push(key);
                 }
             }
@@ -116,7 +131,15 @@ impl Map {
                 };
                 if let Some(result) = self.tiles.try_update_value(|t| t.draw(camera)) {
                     match result {
-                        Ok(n) => self.remaining.set(n),
+                        Ok(n) => {
+                            self.remaining.set(n);
+                            let warning = self.tiles.with_value(|t| {
+                                t.wanted.iter().find_map(|k| t.failed.get(k).cloned())
+                            });
+                            if self.warning.get_untracked() != warning {
+                                self.warning.set(warning);
+                            }
+                        }
                         Err(msg) => self.failure.set(Some(msg)),
                     }
                 }
@@ -138,10 +161,11 @@ impl Map {
                     return;
                 };
                 if let Err(message) = inserted {
-                    self.ui.fail(message);
-                } else {
-                    self.load();
+                    self.tiles.update_value(|t| {
+                        t.failed.insert(key, message);
+                    });
                 }
+                self.load();
             });
         }
     }
@@ -175,8 +199,9 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
     let spawn = [x, z];
     let view = RwSignal::new(MapView::new(spawn));
     let failure = RwSignal::new(None::<String>);
+    let warning = RwSignal::new(None::<String>);
     let map = Map {
-        ui,
+        warning,
         view,
         failure,
         path: StoredValue::new(format!(
@@ -290,6 +315,11 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
                     on:input=move |e|{field.set(event_target_value(&e));invalid.set(false);}/>
                 <p hidden=move ||!invalid.get() role="alert">"Enter X, Z between -29999984 and 29999984."</p>
             </form>
+            <div class="map-warning row" role="alert" hidden=move ||warning.get().is_none()>
+                <span>{move ||warning.get()}</span>
+                <button on:click=move |_|{map.tiles.update_value(|t|t.failed.clear());map.refresh();}>"Retry"</button>
+                <button class="primary" on:click=move |_|ui.open()>"Choose another"</button>
+            </div>
             <div class="map-nav row">
                 <button title="Return to spawn" on:click=move |_|{
                     view.update(|v|v.jump(spawn));cursor.set(None);field.set(String::new());invalid.set(false);map.refresh();

@@ -14,6 +14,10 @@ fn quad(@builtin(vertex_index) i: u32, @location(0) rect: vec4f, @location(1) or
 
 @fragment
 fn shade(input: Vertex) -> @location(0) vec4f {
+    if input.tile.x < 0. {
+        let stripe = step(0.65, fract((input.position.x - input.position.y) / 14.));
+        return vec4f(mix(vec3f(0.95,0.82,0.76), vec3f(0.78,0.48,0.39), stripe), 1.);
+    }
     let here = clamp(floor(input.uv * 64.), vec2f(0.), vec2f(63.));
     let color = textureLoad(atlas, vec2i(input.tile + here), 0);
     if color.a == 0. {
