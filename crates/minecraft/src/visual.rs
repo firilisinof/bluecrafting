@@ -122,13 +122,13 @@ pub fn attached(data: &Tags) -> Result<Option<Decoration>> {
             let Some(Value::List(parts)) = data.get("sherds") else {
                 return Ok(None);
             };
-            ensure!(
-                parts.len() <= 4
-                    && parts
-                        .iter()
-                        .all(|p| p.as_str().is_some_and(|s| s.len() <= 128)),
-                "invalid decorated pot pattern"
-            );
+            if parts.len() > 4
+                || parts
+                    .iter()
+                    .any(|p| p.as_str().is_none_or(|s| s.len() > 128))
+            {
+                return Ok(None);
+            }
             &["sherds"]
         }
         _ => return Ok(None),
@@ -192,7 +192,7 @@ mod tests {
 
     #[test]
     fn pots_preserve_the_face_order_without_storing_their_contents() -> Result<()> {
-        let Value::Compound(data) = nbt!({
+        let Value::Compound(mut data) = nbt!({
             "id":"minecraft:decorated_pot", "x":-4, "y":1, "z":2,
             "sherds":["minecraft:brick","minecraft:archer_pottery_sherd","minecraft:brick","minecraft:heart_pottery_sherd"],
             "item":{"id":"minecraft:diamond","count":42}
@@ -206,6 +206,8 @@ mod tests {
         let sides: Vec<String> = serde_json::from_str(&pot.details["sherds"])?;
         assert_eq!(sides[1], "minecraft:archer_pottery_sherd");
         assert_eq!(sides[3], "minecraft:heart_pottery_sherd");
+        data.insert("sherds".into(), Value::List(vec![Value::Int(1)]));
+        assert!(attached(&data)?.is_none());
         Ok(())
     }
 }

@@ -9,7 +9,7 @@ test(async({dir,pageFor})=>{
     const row=[
         'blue_bed[facing=east,part=foot,occupied=false]','blue_bed[facing=east,part=head,occupied=false]',
         ...['floor','ceiling','single_wall','double_wall'].map(a=>'bell[attachment='+a+',facing=south,powered=false]'),
-        ...Array(2).fill('decorated_pot[facing=south,cracked=false,waterlogged=false]'),
+        ...Array(2).fill('decorated_pot[facing=north,cracked=false,waterlogged=false]'),
         'enchanting_table','lectern[facing=south,has_book=true,powered=false]','lectern[facing=south,has_book=false,powered=false]',
     ]
     const displays=[
@@ -29,7 +29,7 @@ test(async({dir,pageFor})=>{
         if(z===5&&x===8)return 'chest[type=right,facing=east,waterlogged=false]'
         return ({0:row,2:displays,4:others})[z]?.[x]
     },blockEntities:[
-        {x:7,y:0,z:0,id:'minecraft:decorated_pot',sherds:['minecraft:brick','minecraft:archer_pottery_sherd','minecraft:blade_pottery_sherd','minecraft:heart_pottery_sherd'],item:{id:'minecraft:diamond',count:42}},
+        {x:7,y:0,z:0,id:'minecraft:decorated_pot',sherds:['minecraft:unknown_pottery_sherd','minecraft:archer_pottery_sherd','minecraft:blade_pottery_sherd','minecraft:heart_pottery_sherd'],item:{id:'minecraft:diamond',count:42}},
         {x:2,y:0,z:2,id:'minecraft:hanging_sign',front_text:{messages:['','{"text":"Town"}','',''],color:'black'}},
         {x:6,y:0,z:2,id:'minecraft:banner',patterns:[{pattern:'minecraft:cross',color:'red'}]},
     ]})

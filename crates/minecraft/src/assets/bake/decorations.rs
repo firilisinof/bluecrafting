@@ -118,13 +118,17 @@ impl Baker<'_> {
         if d.kind == "minecraft:decorated_pot" {
             let frame = Frame::block(state);
             let sherds = get(d, "sherds");
-            // Java stores back, left, right, front, with plain brick as the default
-            for (i, angle) in [PI, -FRAC_PI_2, FRAC_PI_2, 0.].into_iter().enumerate() {
+            // back, left, right, front. Java records the direction of placement,
+            // so the front looks back toward the player
+            for (i, angle) in [0., FRAC_PI_2, -FRAC_PI_2, PI].into_iter().enumerate() {
                 let Some(pattern) = id(&sherds[i]).strip_suffix("_pottery_sherd") else {
                     continue;
                 };
-                let skin =
-                    self.paint(&format!("entity/decorated_pot/{pattern}_pottery_pattern"))?;
+                let Ok(skin) =
+                    self.paint(&format!("entity/decorated_pot/{pattern}_pottery_pattern"))
+                else {
+                    continue;
+                };
                 frame.at([0.; 3], Mat3::from_rotation_y(angle)).panel(
                     &mut self.faces,
                     [-7., 0., 7.003],

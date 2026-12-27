@@ -119,3 +119,10 @@ One door spanning two layers requires one door item. One double slab requires tw
 - Ran `furniture.cjs` in Chrome 159 on macOS and reviewed 10 new shots. Picked the gold body in all four mounts, the outer edges and upper rim of both pots, both books and both sides of the east-facing latch. The blanket and single pillow gave RGB (53, 77, 158) and (244, 244, 244). The heart differed from the plain pot. Checked three painted faces and two pots in the list. The 42 diamonds inside the pot were absent. Both halves of the bed count once together.
 - Passed 37 Rust tests, native and Wasm lint and the 899-picture coverage check. Repeated the hand-counted tower layer and the academy icon run. All 98 and 253 pictures loaded in 176 and 368 ms.
 - Next, repeat all checks and have Opus review the additional corrections before closing M04.
+
+### M04.3 · 2026-12-27 · Verify the four decorated pot faces
+
+- Opus 5.6 at high effort accepted the block entity shapes at `3862a65` and requested a change to the sherd directions. Confirmed the reversal independently with JDK 21 `javap`, the verified client and its matching official mappings. Checked `DecoratedPotBlock.getStateForPlacement`, `DecoratedPotRenderer.createSidesLayer`, `render` and `PotDecorations`. Placement stores the horizontal direction directly. The renderer applies 180 degrees minus the direction's Y rotation, with the unrotated front at Z 15. The front therefore faces the player. This was a static reference check. No Minecraft session or account was used.
+- Reversed all four pattern assignments. Unavailable patterns now leave only that side plain. Malformed cosmetic lists no longer block a whole chunk. The Rust test checks preservation and malformed data. The furniture case checks three working sides after a missing texture and still omits the inventory.
+- Tested four distinct patterns on north- and east-facing pots in Chrome 159. The new `pots.cjs` check compares a point per texture pixel after shading. All 1,792 samples across eight sides matched within two levels per channel. Reviewed all four angles and recaptured the furniture cases.
+- Next, repeat verification and the M04 review.

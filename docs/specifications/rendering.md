@@ -43,7 +43,7 @@ Use the placed state for a static guide. Keep every detail on its block's select
 | Bed | Draw each half with its own sides, top, end, underside and legs. |
 | Conduit | Draw the inactive shell. Activation effects depend on live world conditions. |
 | Bell | Combine each support model with a stationary gold body and rim. |
-| Decorated pot | Draw the 14 × 16 × 14 body, neck, rim and up to four stored sherd patterns. Omit the contents. |
+| Decorated pot | Draw the 14 × 16 × 14 body, neck, rim and up to four stored sherd patterns. The front is opposite the direction of placement in [Java 1.21](https://mojira.dev/MC-308303). Leave an unavailable pattern plain. Omit the contents. |
 | Enchanting table, lectern | Add a static open book to the table and to a lectern with a book. Omit text, particles and page motion. |
 | Campfire, soul campfire | Use the block model and the first flame frame when lit. Omit cooking items and smoke. |
 | Beacon | Use the base, crystal and glass model. Omit the beam. |
