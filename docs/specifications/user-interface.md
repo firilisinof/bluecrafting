@@ -2,7 +2,7 @@
 
 [Product](../product.md) · [M00 prototypes](../milestones/00-foundation.md) · [Decision record](../decisions/README.md)
 
-The desktop app has three workspaces. The product owner approved the M00 Figma prototype described below on 2026-12-27. Its layouts and controls are the starting point for development. The visual language, theme, shortcuts and transitions remain open.
+The desktop app has three workspaces. The product owner approved the M00 Figma prototype described below on 2026-12-27. Its layouts and controls are the starting point for development. Apply the [blueprint visual direction](../decisions/README.md#d17-give-the-app-the-feel-of-a-physical-blueprint) across those layouts. Shortcuts and transitions remain open.
 
 ## Workspaces
 

@@ -74,3 +74,11 @@ As a working rule, prefer the crafting table over the stonecutter and use the fu
 The [approved flow](../specifications/user-interface.md#library-and-extractor-layout) starts with one action, Open a world. Cancel returns to the previous screen. The player chooses a footprint and heights on the map, then reviews the selection in 3D. Hatching marks uncertainty. Terrain reveals excluded blocks without adding them. Saving a nonempty selection opens the viewer.
 
 Keep the viewer focused on building. Put occupied dimensions in the library in X × Z × Y order. Opening a card goes to the viewer. Edit returns to the extractor with the saved crop, even without the source. Delete needs confirmation. Use leading icons on Open a world, the extractor tools, Terrain and the viewer's view and tool buttons.
+
+## D17. Give the app the feel of a physical blueprint
+
+Lucas described the visual direction on 2026-12-27, relayed in review note 11.
+
+> One thing to be in mind that was not discussed. The app should feel like working with blueprints (skeuomorphism, blueprint grids). When feasible, revamp the interface colors, design, background, etc. I would like the pages to have a blue-ish texture with dithered images and grainy gradients. This calls for a very creative effort, use the tools that most professionals would use to create this.
+
+Use blue paper, drafting lines and restrained grain across the approved layouts. The grid belongs to the paper. Keep D10 through D16 in effect, including the single 3D canvas and the minimal viewer. Preserve recognizable colors on the map, blocks, icons and thumbnails. Include any required fonts and textures locally with permission for redistribution. Check legibility and offline operation in the final walkthroughs.
