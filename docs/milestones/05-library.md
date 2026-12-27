@@ -37,3 +37,9 @@ Saved selections survive a restart without the source. Editing an outer block up
 - `roundtrip.cjs` saved the 185 × 206 × 250 academy crop and opened the viewer in 547 ms. The file took 885,040 bytes. Opening through the local API after restart took 137 ms with the world and archive disconnected, excluding rendering. All 8,155,849 volume bytes and 9,527,516 decision bytes matched. Layer 81 and the entire build matched, including 253 item totals and 9 notices. All 87 source hashes matched. The format and bounds are in the [file specification](../specifications/blueprint-format.md#file-format-1).
 - Formatting, 43 workspace tests and native and Wasm Clippy passed. The separate local client audit runs with the milestone suite. Browser checks here used the save and open endpoints for the restart comparison. Cards, search and access without WebGPU still need verification.
 - Next, show thumbnails, names and the occupied dimensions. Test a damaged card alongside a good one.
+
+### M05.1 · 2026-12-27 · Protect an unsaved draft
+
+- Chrome 159 showed its native reload prompt with unsaved edits. Dismissing it kept the draft and Undo. The cancelable event check in `saves.cjs` also verified that a clean draft and a successful save allowed navigation.
+- Reviewed Terrain and a removed missing model after notes 31 and 32. Red strokes now repeat every 15 pixels across the screen diagonal. The intervening texture is dimmed without tint. `models.cjs` confirmed the crossed block returns to white after undo. The edge treatment for uncertain blocks belongs to M06.2.
+- Next, verify library browsing, search, thumbnails and damaged cards in M05.2.

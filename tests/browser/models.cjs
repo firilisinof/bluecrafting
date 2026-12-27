@@ -119,7 +119,7 @@ with zipfile.ZipFile(sys.argv[1]) as a, zipfile.ZipFile(sys.argv[2],"w") as b:
         await page.locator('.edit-tools button:enabled').filter({hasText:'Undo'}).waitFor()
         await frames(page)
         const marked=await color()
-        assert.ok(marked[0]>marked[2]+38,String(marked))
+        assert.ok(marked[0]>marked[2]+10 && marked[2]<205,String(marked))
         await snap('missing-removed')
         await button(page,'Undo').click()
         await frames(page)

@@ -93,9 +93,9 @@ fn paint(s:Surface)->Pixel {
         alpha*=0.87;
     }
     if (s.mark & 2u)!=0u {
-        let pencil=1.-smoothstep(0.055,0.19,abs(fract((s.clip.x+s.clip.y)/8.)-0.5));
-        color=mix(color*0.71,vec3f(0.83,0.20,0.11),0.29);
-        color=mix(color,vec3f(1.,0.68,0.54),pencil*0.88);
+        let pencil=1.-smoothstep(0.025,0.10,abs(fract((s.clip.x+s.clip.y)/15.)-0.5));
+        color*=0.76;
+        color=mix(color,vec3f(1.,0.49,0.36),pencil*0.97);
     }
     return Pixel(vec4f(color,alpha),s.block);
 }

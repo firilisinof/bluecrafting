@@ -296,6 +296,15 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         ready: RwSignal::new(false),
     };
     let edits = scene.edits;
+    Effect::new(move |_| {
+        if edits.dirty.get() {
+            let unload = leptos::leptos_dom::helpers::window_event_listener_untyped(
+                "beforeunload",
+                |event| event.prevent_default(),
+            );
+            on_cleanup(move || unload.remove());
+        }
+    });
     let leave = move || {
         let p = scene.project.get_value();
         if p.saved.is_some() || edits.saved.with_untracked(Option::is_some) {
