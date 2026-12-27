@@ -40,7 +40,17 @@ impl Crop {
         self.path.with_value(|path| format!("{path}/{id}"))
     }
 
+    pub fn retry(self) {
+        if let Some(bounds) = self.requested.get_value() {
+            self.issue(bounds, true);
+        }
+    }
+
     pub fn start(self, bounds: Bounds) {
+        self.issue(bounds, false)
+    }
+
+    fn issue(self, bounds: Bounds, refresh: bool) {
         self.cancel();
         let id = self
             .ui
@@ -55,7 +65,7 @@ impl Crop {
         self.error.set(None);
         self.progress.set(Some(0));
         spawn_local(async move {
-            let result = self.load(id, bounds).await;
+            let result = self.load(id, bounds, refresh).await;
             if self.revision.try_get_untracked() != Some(id) {
                 return;
             }
@@ -82,7 +92,18 @@ impl Crop {
         self.ready.set(None);
     }
 
-    async fn load(self, id: u32, bounds: Bounds) -> Result<Volume, String> {
+    async fn load(self, id: u32, bounds: Bounds, refresh: bool) -> Result<Volume, String> {
+        if refresh {
+            let path = format!(
+                "/api/worlds/{}/{}/refresh",
+                self.ui.job.get_untracked().ok_or("Open the world again.")?,
+                self.world
+            );
+            send(Request::post(&path)).await?;
+            if self.revision.try_get_untracked() != Some(id) {
+                return Err("Cancelled".into());
+            }
+        }
         let path = self.path(id);
         let request = Request::post(&path)
             .json(&(self.world, bounds))

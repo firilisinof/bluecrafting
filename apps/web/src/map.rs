@@ -421,6 +421,7 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
             </div>
             <div class="crop-result row" role="alert" hidden=move ||crop.error.get().is_none()>
                 <span>{move ||crop.error.get()}</span>
+                <button on:click=move |_|crop.retry()>"Retry crop"</button>
                 <button on:click=move |_|crop.cancel()>"Adjust"</button>
                 <button on:click=move |_|{crop.cancel();ui.open()}>"Choose another"</button>
             </div>

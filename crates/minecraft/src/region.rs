@@ -63,6 +63,10 @@ impl Source {
         let Some(bytes) = self.region_bytes(key.world, key.kind, key.x, key.z, false)? else {
             return Ok(None);
         };
+        // empty region placeholders have no entries, a partial header is corrupt
+        if bytes.is_empty() {
+            return Ok(None);
+        }
         ensure!(
             bytes.len() >= 8192,
             "truncated region header ({} bytes, expected at least 8192)",

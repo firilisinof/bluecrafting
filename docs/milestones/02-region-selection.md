@@ -67,3 +67,10 @@ Draw two different footprints across a chunk boundary and zero. Drag in both dir
 - Only the latest 1 × 1 × 1 preview remained. The GPU pick returned copper at 1, 2, 1. Back restored that exact crop and the original world handle. An obsolete POST or DELETE cannot replace a newer revision on the server.
 - Formatting, workspace tests, native and Wasm Clippy, all six browser scripts and comparison of 87 input hashes passed. The backend rereads intersecting chunks after a change, reusing cached region bytes.
 - Next, submit M02 for the required independent review before starting M03.
+
+### M02.2 · 2026-12-27 · Empty region files and repair
+
+- Opus 5.6 requested changes on 1955c83..4ee189c. A zero-byte entity file blocked an otherwise readable crop. The reader now treats a zero-byte region as having no entries. A crop still requires every terrain chunk.
+- All six tests in `cargo test --locked -p minecraft --test chunks` passed. A crop with a zero-byte entity file kept the stair and sign. Empty terrain was ungenerated and refused. One-byte and 8,191-byte partial headers failed for both kinds of region.
+- In Chrome 159, `node tests/browser/region.cjs` encountered a damaged entity record in an otherwise valid region, replaced the file with an empty one, then clicked Retry crop. It invalidated cached data, kept the same world handle and drew all 24 exterior faces.
+- Next, strengthen the corner fixture and submit M02 for re-review.

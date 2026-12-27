@@ -325,3 +325,40 @@ fn painting_keeps_its_anchor_when_the_center_crosses_a_seam() -> Result<()> {
     assert!(capture(0, 1)?.decorations.is_empty());
     Ok(())
 }
+
+#[test]
+fn empty_entity_regions_are_optional_but_empty_terrain_is_never_air() -> Result<()> {
+    use blueprint::Bounds;
+    let temp = tempdir()?;
+    let dir = temp.path();
+    level(dir)?;
+    let terrain = dir.join("region/r.0.0.mca");
+    let entities = dir.join("entities/r.0.0.mca");
+    let read = || {
+        Source::open(dir, |_| Ok(()))?
+            .crop(0, Bounds::from_corners([0, 0], [1, 1], -1, 0), |_| Ok(()))
+    };
+    fs::write(&terrain, region(0, &chunk(0, 3953, "full")?)?)?;
+    fs::write(&entities, [])?;
+    let crop = read()?;
+    assert_eq!(crop.at([0, -1, 0]).unwrap().id(), "stone_brick_stairs");
+    assert_eq!(crop.decorations.len(), 1);
+    assert!(crop.decorations[0].attached());
+    for bytes in [1, 8191] {
+        fs::write(&entities, vec![0; bytes])?;
+        assert!(format!("{:#}", read().unwrap_err()).contains("truncated region header"));
+    }
+    fs::write(&entities, [])?;
+    fs::write(&terrain, [])?;
+    assert!(format!("{:#}", read().unwrap_err()).contains("ungenerated"));
+    assert!(
+        Source::open(dir, |_| Ok(()))?
+            .chunk(0, 0, 0, false)?
+            .is_none()
+    );
+    for bytes in [1, 8191] {
+        fs::write(&terrain, vec![0; bytes])?;
+        assert!(format!("{:#}", read().unwrap_err()).contains("truncated region header"));
+    }
+    Ok(())
+}
