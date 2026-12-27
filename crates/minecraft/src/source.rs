@@ -266,6 +266,9 @@ impl Source {
         let bytes = input.read(&root.join("level.dat"), LEVEL_LIMIT)?;
         let level: Level = decode(&limited(GzDecoder::new(bytes.as_slice()), LEVEL_LIMIT)?)?;
         let data = level.data;
+        if data.data_version == 3955 {
+            bail!("Java 1.21.1 (3955) is unsupported. Choose a Java 1.21 world ({VERSION})");
+        }
         ensure!(
             data.data_version == VERSION,
             "Unsupported data version {}. Choose a Java 1.21 world ({VERSION})",

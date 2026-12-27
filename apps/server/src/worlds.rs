@@ -60,8 +60,10 @@ pub fn pick(kind: &str, cancel: &AtomicBool) -> Result<Option<PathBuf>> {
     if let Some(path) = env::var_os(variable) {
         return Ok(Some(PathBuf::from(path)));
     }
-    let mut child = Command::new("/usr/bin/osascript")
-        .args(["-l", "JavaScript", "-e", include_str!("pick.js"), kind])
+    let picker = option_env!("BLUEPRINTS_PICKER")
+        .context("Choose a local file on macOS, or set a launch-time input")?;
+    let mut child = Command::new(picker)
+        .arg(kind)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()

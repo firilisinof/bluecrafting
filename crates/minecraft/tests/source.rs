@@ -119,7 +119,7 @@ fn rejects_broken_archives_links_and_invalid_versions() -> Result<()> {
         &file,
         &[("level.dat", &level(3955)), ("region/r.0.0.mca", b"")],
     );
-    assert!(open(&file).err().unwrap().to_string().contains("3955"));
+    assert!(open(&file).err().unwrap().to_string().contains("1.21.1 (3955)"));
     zip(
         &file,
         &[

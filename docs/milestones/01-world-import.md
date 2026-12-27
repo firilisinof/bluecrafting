@@ -42,3 +42,8 @@ The same world opens from a folder and a nested ZIP with matching metadata and b
 - `cargo run --locked -p minecraft --example check_world -- "$FOLDER" "$ZIP"` compared decoded terrain and visual details for Ryuunin's academy in both inputs. All 28 Overworld region lists matched. The reader found 12,855 full chunks, 6,930 with earlier generation status, 12 armor stands, 12 banners, 29 signs and 1 hanging sign. No mismatches or decode errors. The two-input diagnostic took 45.6 seconds with a 630 MiB peak resident set on Apple Silicon. This is a full scan, separate from first-map timings.
 - [Deepslate block states](https://github.com/misode/deepslate/blob/main/src/core/BlockState.ts) and [chunk addressing](https://github.com/misode/deepslate/blob/main/src/core/Chunk.ts) informed the Rust representation. See the [MIT notice](../../crates/minecraft/DEEPSLATE-LICENSE). Read-only region indexes are cached up to 96 MiB per source. Only full chunks can supply a crop.
 - Next, stream visible tiles near spawn for M01.3.
+
+### M01.1 follow-up · 2026-12-27 · native chooser
+
+- The macOS 27.3 panel initially navigated into a folder when only ZIP was in the type filter. Added the folder type and built a named AppKit helper with the Xcode command line tools. With no source environment variable, used Open a world in Chrome 159 and selected the enclosing academy folder, then the ZIP. Both returned Elden Ring, spawn (591, 110, 854) and version 3953. Cancel on the third panel restored first launch. Rechecked all 87 hashes.
+- Added a regression assertion for the unsupported Java 1.21.1 (3955) message. No format upgrade or source write occurs.
