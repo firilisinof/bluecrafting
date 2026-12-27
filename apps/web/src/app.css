@@ -11,19 +11,19 @@
     font-display:swap;
 }
 :root {
-    --paper:#12387c;
-    --paper-deep:#0a2250;
+    --paper:#153f86;
+    --paper-deep:#06142f;
     --sheet:#0f2f6b;
     --tone-mid:#2c62b8;
     --tone-light:#86b1ea;
     --chalk:#eaf2ff;
-    --chalk-muted:#b4cbee;
-    --line:#7fa6dd;
+    --chalk-muted:#bcd1f1;
+    --line:#8fb3e6;
     --button:#275aa8;
     --pencil:#ffb39a;
     --focus:#ffd98a;
     --drawing-clear:#00000000;
-    --drawing-ink:#0a2250;
+    --drawing-ink:#06142f;
     --drawing-highlight:#eaf2ff;
     --drawing-contrast:#eaf2ff;
     --font:"Barlow Semi Condensed","DIN Alternate",system-ui,sans-serif;

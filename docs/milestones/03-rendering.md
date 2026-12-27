@@ -57,3 +57,8 @@ Hiding higher layers exposes selectable surfaces without holes. Orbiting reveals
 - Reproduced note 17 in Chrome 159 with `transparency.cjs`. Looking north, a water column in front of red glass produced the same RGB (31, 66, 134) as water alone. Blue glass showed the same fault. Sort translucent chunks and cells from far to near whenever a camera axis reverses.
 - After the correction the water sample was (48, 65, 122) and the blue glass sample (55, 57, 117). Both rear surfaces changed the composite from both sides. All nearest-block picks, the 40 model checks and Wasm lint passed.
 - Next, keep that ordering while changing layer ranges and exposing cut surfaces.
+
+### M03 · 2026-12-27 · Panel contrast
+
+- Confirmed the darkest part of the old paper shared a color with the panels. Applied the revised handoff from note 18, including the initial background and renderer ink. Sampled every background pixel in Chrome 159. Worst-case contrast against the paper was 6.5 to 1 for normal text, 4.7 for muted text, 3.4 for field borders and 5.4 for focus. Kept errors on deep blue panels.
+- Recaptured the 7 first launch, opening, map, invalid bounds, setup, preview and GPU recovery screens using synthetic data.
