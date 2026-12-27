@@ -8,6 +8,8 @@
 *.db-shm
 *.mca
 *.mcc
+*.mcbp
+java-*-v*.pack
 *.jar
 *.zip
 .DS_Store

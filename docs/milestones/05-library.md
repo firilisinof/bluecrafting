@@ -72,3 +72,9 @@ Saved selections survive a restart without the source. Editing an outer block up
 - Ran `draft.cjs` in Chrome 159 at 820 × 610. Destroyed the device after removing the first edge, rejected the first retry and recovered the drawing, camera position, Undo and Redo on the next try. Removed the opposite edge. Destroyed the device again on layer 2 with Materials open. Recovered that layer and all four totals, saved the 5 × 3 × 2 selection, reopened in Edit, restored an edge and repeated the loss. Confirmed discard from the error screen left the saved size intact. Reviewed both failure captures and the recovered layer.
 - Checked Wasm Clippy, map failure cases, height extremes and the save and restore tests. The player guide now covers library actions, offline copies, backup recovery and choosing whether to discard edits.
 - Next, run the full suite including the new failure case before the Opus gate.
+
+### M05.5 · 2026-12-27 · Verify a relocated local backup
+
+- Followed the backup instructions in the player guide on a temporary library. Renamed North Dock with Unicode characters, stopped the server and copied the entire data directory, including SQLite sidecars, game cache and blueprint. Damaged the original file and verified its warning. Opened a separate copy of the backup at a new path with the world and JAR disconnected. Recovered the name, thumbnail and 3D crop, restored the removed gold block and saved to the same build ID. Confirmed one gold block in Materials, 7 × 3 × 3 occupied bounds and unchanged backup and damaged files.
+- Extended Git exclusions for relocated blueprint and game cache files. Checked five sample paths with `git check-ignore`. The client dependency tree excludes SQLx, native world decoding and ZIP handling.
+- Next, let the player save even when the graphics device cannot recover, then review M05 with Opus.
