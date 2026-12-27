@@ -3,11 +3,13 @@
 mod crop;
 mod footprint;
 mod map;
+mod scene;
 
-use blueprint::{Opening, WorldInfo};
+use blueprint::{Opening, Volume, WorldInfo};
 use gloo_net::http::{Request, RequestBuilder, Response};
 use gloo_timers::future::TimeoutFuture;
 use leptos::{prelude::*, task::spawn_local};
+use std::sync::Arc;
 use wasm_bindgen::prelude::wasm_bindgen;
 
 #[wasm_bindgen(start)]
@@ -49,12 +51,21 @@ async fn get<T: serde::de::DeserializeOwned>(url: &str) -> Result<T, String> {
 struct World {
     index: usize,
     info: WorldInfo,
+    draft: Option<map::Draft>,
+}
+
+#[derive(Clone)]
+struct Project {
+    volume: Arc<Volume>,
+    world: World,
+    path: String,
 }
 
 #[derive(Clone)]
 enum Page {
     Library,
     Map(World),
+    Editor(Arc<Project>),
     NoGpu(String),
 }
 
@@ -183,6 +194,7 @@ impl Ui {
                         self.activate(World {
                             info: worlds.remove(0),
                             index: 0,
+                            draft: None,
                         });
                     } else {
                         self.dialog.set(Some(Import::Choose(worlds, warnings)));
@@ -223,6 +235,7 @@ fn App() -> impl IntoView {
         <div class="workspace" inert=move ||ui.dialog.with(Option::is_some)>{move ||match ui.page.get() {
             Page::Library => view!{<section class="center"><OpenWorld ui/></section>}.into_any(),
             Page::Map(world) => view!{<map::MapScreen ui world/>}.into_any(),
+            Page::Editor(project) => view!{<scene::Editor ui project/>}.into_any(),
             Page::NoGpu(reason) => view!{
                 <section class="center" role="alert">
                     <h1>"This browser cannot show 3D"</h1><p>{reason}</p>
@@ -245,7 +258,7 @@ fn App() -> impl IntoView {
                     <div class="choices">{worlds.into_iter().enumerate().map(|(index,info)|{
                         let detail=format!("{} · Java 1.21 · Spawn {}, {}",info.root,info.spawn[0],info.spawn[2]);
                         let name=info.name.clone();
-                        view!{<button on:click=move |_| ui.activate(World{index,info:info.clone()})>{name}<small>{detail}</small></button>}
+                        view!{<button on:click=move |_| ui.activate(World{index,info:info.clone(),draft:None})>{name}<small>{detail}</small></button>}
                     }).collect_view()}</div>
                     {warnings.into_iter().map(|w|view!{<p>{w}</p>}).collect_view()}
                     <button on:click=move |_|ui.cancel_import()>"Cancel"</button>

@@ -48,7 +48,7 @@ test(async ({dir,pageFor})=>{
         })
         assert.equal(stale.status(),409)
         await submit.click()
-        await page.getByText('Selection ready').waitFor()
+        await page.locator('canvas[aria-label="3D preview"][data-ready=true]').waitFor()
         console.log('Crop refused gaps and excessive bounds, preserved the interior, rejected late requests and recovered from Cancel')
         await page.close()
     })

@@ -1,0 +1,362 @@
+use futures_channel::oneshot;
+use web_sys::HtmlCanvasElement;
+use wgpu::{util::DeviceExt, *};
+
+use crate::{Batch, Camera, MAX_FACES, Template, gpu::Gpu};
+
+pub struct SceneGpu {
+    gpu: Gpu,
+    pipeline: RenderPipeline,
+    group: BindGroup,
+    frame: Buffer,
+    lines: RenderPipeline,
+    line_group: BindGroup,
+    depth: Texture,
+    ids: Texture,
+    chunks: Vec<Chunk>,
+    pub faces: usize,
+}
+
+struct Chunk {
+    buffer: Buffer,
+    count: u32,
+}
+
+fn attachment(gpu: &Gpu, format: TextureFormat) -> Texture {
+    gpu.device.create_texture(&TextureDescriptor {
+        label: Some("scene attachment"),
+        size: Extent3d {
+            width: gpu.config.width,
+            height: gpu.config.height,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: TextureDimension::D2,
+        format,
+        usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_SRC,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    })
+}
+
+fn pipeline(gpu: &Gpu, shader: &ShaderModule, overlay: bool) -> RenderPipeline {
+    let color = ColorTargetState {
+        format: gpu.config.format,
+        blend: overlay.then_some(BlendState::ALPHA_BLENDING),
+        write_mask: ColorWrites::ALL,
+    };
+    let targets = [Some(color), Some(TextureFormat::R32Uint.into())];
+    let vertices = VertexBufferLayout {
+        array_stride: if overlay { 32 } else { 8 },
+        step_mode: VertexStepMode::Instance,
+        attributes: if overlay {
+            &vertex_attr_array![0=>Float32x4,1=>Float32x4]
+        } else {
+            &vertex_attr_array![0=>Uint32x2]
+        },
+    };
+    gpu.device
+        .create_render_pipeline(&RenderPipelineDescriptor {
+            label: Some(if overlay {
+                "bounds and highlights"
+            } else {
+                "block surfaces"
+            }),
+            layout: None,
+            vertex: VertexState {
+                module: shader,
+                entry_point: Some(if overlay { "line" } else { "surface" }),
+                buffers: &[Some(vertices)],
+                compilation_options: Default::default(),
+            },
+            primitive: PrimitiveState {
+                topology: PrimitiveTopology::TriangleStrip,
+                cull_mode: (!overlay).then_some(Face::Back),
+                ..Default::default()
+            },
+            depth_stencil: (!overlay).then_some(DepthStencilState {
+                format: TextureFormat::Depth24Plus,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(CompareFunction::Less),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
+            fragment: Some(FragmentState {
+                module: shader,
+                entry_point: Some(if overlay { "stroke" } else { "paint" }),
+                targets: if overlay { &targets[..1] } else { &targets },
+                compilation_options: Default::default(),
+            }),
+            multisample: Default::default(),
+            multiview_mask: None,
+            cache: None,
+        })
+}
+
+fn append_box(lines: &mut Vec<[f32; 8]>, min: [f32; 3], max: [f32; 3], style: f32) {
+    let vertex = |k: u32| {
+        std::array::from_fn::<_, 3, _>(|i| if k & (1 << i) == 0 { min[i] } else { max[i] })
+    };
+    for k in 0..8 {
+        for mask in [1, 2, 4] {
+            if k & mask != 0 {
+                continue;
+            }
+            let [x, y, z] = vertex(k);
+            let [a, b, c] = vertex(k | mask);
+            lines.push([x, y, z, style, a, b, c, 0.]);
+        }
+    }
+}
+
+impl SceneGpu {
+    pub async fn open(
+        canvas: HtmlCanvasElement,
+        templates: &[Template],
+        loss: impl Fn(String) + Send + 'static,
+    ) -> Result<Self, String> {
+        let gpu = Gpu::open(canvas, loss).await?;
+        let device = &gpu.device;
+        let errors = device.push_error_scope(ErrorFilter::Validation);
+        let shader = device.create_shader_module(include_wgsl!("scene.wgsl"));
+        let lines = pipeline(&gpu, &shader, true);
+        let pipeline = pipeline(&gpu, &shader, false);
+        let frame = device.create_buffer(&BufferDescriptor {
+            label: Some("camera"),
+            size: 96,
+            usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let content = if templates.is_empty() {
+            &[[[0.; 4]; 6]][..]
+        } else {
+            templates
+        };
+        if size_of_val(content) > device.limits().max_storage_buffer_binding_size as usize {
+            return Err("Too many different models. Choose a smaller area.".into());
+        }
+        let models = device.create_buffer_init(&util::BufferInitDescriptor {
+            label: Some("block model faces"),
+            contents: bytemuck::cast_slice(content),
+            usage: BufferUsages::STORAGE,
+        });
+        let entries = [
+            BindGroupEntry {
+                binding: 0,
+                resource: frame.as_entire_binding(),
+            },
+            BindGroupEntry {
+                binding: 1,
+                resource: models.as_entire_binding(),
+            },
+        ];
+        let group = device.create_bind_group(&BindGroupDescriptor {
+            label: Some("model and camera"),
+            layout: &pipeline.get_bind_group_layout(0),
+            entries: &entries,
+        });
+        let line_group = device.create_bind_group(&BindGroupDescriptor {
+            label: Some("outline camera"),
+            layout: &lines.get_bind_group_layout(0),
+            entries: &entries[..1],
+        });
+        let depth = attachment(&gpu, TextureFormat::Depth24Plus);
+        let ids = attachment(&gpu, TextureFormat::R32Uint);
+        if errors.pop().await.is_some() {
+            return Err(
+                "WebGPU could not prepare the 3D view. Check this browser and try again.".into(),
+            );
+        }
+        Ok(Self {
+            gpu,
+            pipeline,
+            group,
+            frame,
+            lines,
+            line_group,
+            depth,
+            ids,
+            chunks: vec![],
+            faces: 0,
+        })
+    }
+
+    pub fn upload(&mut self, batch: Batch) -> Result<(), String> {
+        if batch.faces.is_empty() {
+            return Ok(());
+        }
+        self.faces += batch.faces.len();
+        if self.faces > MAX_FACES {
+            return Err("Too much detail for one preview. Select a smaller area.".into());
+        }
+        let buffer = self
+            .gpu
+            .device
+            .create_buffer_init(&util::BufferInitDescriptor {
+                label: Some("exposed block faces"),
+                contents: bytemuck::cast_slice(&batch.faces),
+                usage: BufferUsages::VERTEX,
+            });
+        self.chunks.push(Chunk {
+            buffer,
+            count: batch.faces.len() as u32,
+        });
+        Ok(())
+    }
+
+    pub fn draw(
+        &mut self,
+        camera: Camera,
+        ratio: f32,
+        boundary: bool,
+        picked: Option<u32>,
+    ) -> Result<(), String> {
+        let dimensions = camera.viewport.map(|p| (p * ratio).round() as u32);
+        if self.gpu.resize(dimensions[0], dimensions[1]) {
+            self.depth = attachment(&self.gpu, TextureFormat::Depth24Plus);
+            self.ids = attachment(&self.gpu, TextureFormat::R32Uint);
+        }
+        let [a, b, c, p] = camera.rows();
+        let size = camera.extent.map(|s| s as f32);
+        let params = [
+            a,
+            b,
+            c,
+            p,
+            [size[0], size[1], size[2], 0.],
+            [camera.viewport[0], camera.viewport[1], 0., 0.],
+        ];
+        self.gpu
+            .queue
+            .write_buffer(&self.frame, 0, bytemuck::cast_slice(&params));
+        let frame = self.gpu.frame()?;
+        let output = frame.texture.create_view(&Default::default());
+        let depth = self.depth.create_view(&Default::default());
+        let ids = self.ids.create_view(&Default::default());
+        let mut encoder = self.gpu.device.create_command_encoder(&Default::default());
+        let color = |view, load| {
+            Some(RenderPassColorAttachment {
+                view,
+                resolve_target: None,
+                depth_slice: None,
+                ops: Operations {
+                    load,
+                    store: StoreOp::Store,
+                },
+            })
+        };
+        {
+            let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+                label: Some("3D build and visible block ids"),
+                color_attachments: &[
+                    color(
+                        &output,
+                        LoadOp::Clear(Color {
+                            r: 0.949,
+                            g: 0.949,
+                            b: 0.949,
+                            a: 1.,
+                        }),
+                    ),
+                    color(&ids, LoadOp::Clear(Color::TRANSPARENT)),
+                ],
+                depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                    view: &depth,
+                    depth_ops: Some(Operations {
+                        load: LoadOp::Clear(1.),
+                        store: StoreOp::Discard,
+                    }),
+                    stencil_ops: None,
+                }),
+                ..Default::default()
+            });
+            pass.set_pipeline(&self.pipeline);
+            pass.set_bind_group(0, &self.group, &[]);
+            for chunk in &self.chunks {
+                pass.set_vertex_buffer(0, chunk.buffer.slice(..));
+                pass.draw(0..4, 0..chunk.count);
+            }
+        }
+        let mut lines = Vec::new();
+        if boundary {
+            append_box(&mut lines, [0.; 3], size, 0.)
+        }
+        if let Some(key) = picked {
+            let [w, _, d] = camera.extent;
+            let min = [key % w, key / w / d, key / w % d].map(|p| p as f32);
+            append_box(&mut lines, min, min.map(|p| p + 1.), 1.);
+        }
+        if !lines.is_empty() {
+            let buffer = self
+                .gpu
+                .device
+                .create_buffer_init(&util::BufferInitDescriptor {
+                    label: Some("outline segments"),
+                    contents: bytemuck::cast_slice(&lines),
+                    usage: BufferUsages::VERTEX,
+                });
+            let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+                color_attachments: &[color(&output, LoadOp::Load)],
+                ..Default::default()
+            });
+            pass.set_pipeline(&self.lines);
+            pass.set_bind_group(0, &self.line_group, &[]);
+            pass.set_vertex_buffer(0, buffer.slice(..));
+            pass.draw(0..4, 0..lines.len() as u32);
+        }
+        self.gpu.queue.submit([encoder.finish()]);
+        self.gpu.queue.present(frame);
+        Ok(())
+    }
+
+    // use exactly the front-most fragment, including texture holes and layer cuts
+    pub fn pick(
+        &self,
+        [x, y]: [f32; 2],
+    ) -> impl Future<Output = Result<Option<u32>, String>> + use<> {
+        let read = self.gpu.device.create_buffer(&BufferDescriptor {
+            label: Some("pick one block"),
+            size: 4,
+            usage: BufferUsages::COPY_DST | BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut encoder = self.gpu.device.create_command_encoder(&Default::default());
+        let pixel = |pos: f32, limit: u32| ((pos * limit as f32) as u32).min(limit - 1);
+        encoder.copy_texture_to_buffer(
+            TexelCopyTextureInfo {
+                texture: &self.ids,
+                mip_level: 0,
+                aspect: TextureAspect::All,
+                origin: Origin3d {
+                    x: pixel(x, self.ids.width()),
+                    y: pixel(y, self.ids.height()),
+                    z: 0,
+                },
+            },
+            TexelCopyBufferInfo {
+                buffer: &read,
+                layout: TexelCopyBufferLayout::default(),
+            },
+            Extent3d {
+                width: 1,
+                height: 1,
+                depth_or_array_layers: 1,
+            },
+        );
+        self.gpu.queue.submit([encoder.finish()]);
+        let (sender, receiver) = oneshot::channel();
+        read.slice(..).map_async(MapMode::Read, move |r| {
+            let _ = sender.send(r);
+        });
+        async move {
+            let error = "Could not inspect this block. Try again.";
+            receiver.await.map_err(|_| error)?.map_err(|_| error)?;
+            let bytes = read.slice(..).get_mapped_range().map_err(|_| error)?;
+            let id = u32::from_le_bytes(bytes[..4].try_into().unwrap());
+            drop(bytes);
+            read.unmap();
+            Ok(id.checked_sub(1))
+        }
+    }
+}

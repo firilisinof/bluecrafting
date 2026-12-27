@@ -14,7 +14,7 @@ Select an approximate volume on the map, inspect it in 3D and refine its bounds 
 
 - [x] **M02.1** Let the player draw a rectangular footprint on the map. Reveal editable Bottom and Top fields and Continue. Show inclusive crop dimensions and source coordinates in the crop tools.
 - [x] **M02.2** Read the intersecting sections on the backend. Retain the full crop and original block states independently of preview geometry. Start with the manual selection until [M06](06-extraction.md) adds suggestions.
-- [ ] **M02.3** Continue opens the 3D extractor preview. Use direct `wgpu` for orbit, pan, zoom, block picking and a visible boundary. Back returns to the map for adjustments.
+- [x] **M02.3** Continue opens the 3D extractor preview. Use direct `wgpu` for orbit, pan, zoom, block picking and a visible boundary. Back returns to the map for adjustments.
 - [ ] **M02.4** Recompute affected data after bounds change. Discard stale previews if a newer request finishes first.
 
 ## Acceptance criteria
@@ -46,3 +46,17 @@ Draw two different footprints across a chunk boundary and zero. Drag in both dir
 - Reproduced review note 08 with two synthetic paintings anchored at X -1 and stored at X 0. [MC-102223](https://mojira.dev/MC-102223) describes the even-width offset. The academy has no paintings to check directly.
 - `cargo test --locked -p minecraft --test chunks` passed five cases. A one-block margin for entity reads preserved both paintings when only the anchors were inside. Including just their centers kept neither. A corrupt outside region did not block the crop, and a duplicate UUID received a stable suffix. Terrain is still required inside the bounds.
 - Next, M02.3 continues with camera and picking checks.
+
+### M02.3 · 2026-12-27 · Interactive WebGPU crop
+
+- Ran `cargo test -p renderer`, native and Wasm Clippy, and `node tests/browser/preview.cjs` in Chrome 159 on macOS at 1280 × 840. A solid 67 × 18 × 41 test generated the exterior area only, across four mesh batches. The browser picked all eight corners from -1 to 16 on each axis after orbit. Fit, pan, cursor zoom and resize passed. Back restored the map and its fields. A new one-cell crop exposed an enclosed gold block at zero without another import.
+- The first shader used a reserved WGSL identifier. A blank-frame check caught it. Renamed it, added a pipeline validation error path and made WebGPU warnings fail the browser harness. Subsequent runs rendered geometry and read back visible pixel IDs.
+- Repeated the M02.2 academy ZIP selections in fresh browser and server processes. Timed Continue through rendering plus two animation frames with the map loaded. Used `ps` snapshots for the server and Chrome renderer and GPU processes immediately afterwards. RSS includes shared pages and is not peak or dedicated GPU memory.
+
+| Crop | Time | Faces | Server RSS | Renderer RSS | GPU process RSS |
+| --- | --- | --- | --- | --- | --- |
+| 39 × 42 × 150 | 217 ms | 30,848 | 59 MiB | 344 MiB | 103 MiB |
+| 185 × 206 × 250 | 835 ms | 606,710 | 77 MiB | 411 MiB | 108 MiB |
+
+- Inspected both previews and the dashed boundary. Another run expanded the smaller bound via Back and picked stone at 697, 160, 1200 and 677, 201, 1204 respectively. These are colored cubes. M03 adds game models, decorations and layers. The renderer refuses more than 16 million exposed faces.
+- Next, delay one result, change both the heights and footprint, and verify only the new preview appears.

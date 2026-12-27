@@ -1,0 +1,112 @@
+use glam::{Vec2, Vec3};
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Camera {
+    pub viewport: [f32; 2],
+    pub extent: [u32; 3],
+    pub yaw: f32,
+    pub pitch: f32,
+    pub zoom: f32,
+    pub shift: [f32; 2],
+}
+
+impl Camera {
+    pub fn new(extent: [u32; 3], viewport: [f32; 2]) -> Self {
+        Self {
+            viewport,
+            extent,
+            yaw: std::f32::consts::FRAC_PI_4,
+            pitch: 0.54,
+            zoom: 1.,
+            shift: [0., 0.],
+        }
+    }
+
+    pub fn orbit(&mut self, delta: [f32; 2]) {
+        self.yaw = (self.yaw - delta[0] * 0.009).rem_euclid(std::f32::consts::TAU);
+        self.pitch = (self.pitch + delta[1] * 0.009).clamp(-1.568, 1.568);
+    }
+
+    pub fn pan(&mut self, [x, y]: [f32; 2]) {
+        self.shift[0] += x;
+        self.shift[1] += y;
+    }
+
+    pub fn zoom_at(&mut self, point: [f32; 2], factor: f32) {
+        let zoom = (self.zoom * factor).clamp(0.06, 4096.);
+        for (i, p) in point.into_iter().enumerate() {
+            let delta = p - self.viewport[i] * 0.5;
+            self.shift[i] = delta + (self.shift[i] - delta) * (zoom / self.zoom);
+        }
+        self.zoom = zoom;
+    }
+
+    pub fn scale(self) -> f32 {
+        let [w, h, d] = self.extent.map(|v| v as f32);
+        let width = (w + d) * std::f32::consts::FRAC_1_SQRT_2;
+        let height = 0.54f32.cos() * h + 0.54f32.sin() * width;
+        let [x, y] = self.viewport;
+        let available = ((x - 100.).max(x * 0.7) / width).min((y - 164.).max(y * 0.6) / height);
+        available.min(112.) * self.zoom
+    }
+
+    fn basis(self) -> [Vec3; 3] {
+        let (sy, cy) = self.yaw.sin_cos();
+        let (sp, cp) = self.pitch.sin_cos();
+        let back = Vec3::new(sy * cp, sp, cy * cp);
+        let right = Vec3::new(cy, 0., -sy);
+        [right, back.cross(right), back]
+    }
+
+    pub fn rows(self) -> [[f32; 4]; 4] {
+        let [right, up, back] = self.basis();
+        let scale = self.scale();
+        let extent = Vec3::from(self.extent.map(|v| v as f32));
+        let [width, height] = self.viewport;
+        [
+            (right * scale * 2. / width)
+                .extend(2. * self.shift[0] / width)
+                .to_array(),
+            (up * scale * 2. / height)
+                .extend(-2. * self.shift[1] / height)
+                .to_array(),
+            (-back / (extent.length() + 16.)).extend(0.5).to_array(),
+            (extent * 0.5).extend(scale).to_array(),
+        ]
+    }
+
+    pub fn project(self, point: [f32; 3]) -> [f32; 2] {
+        let [right, up, _] = self.basis();
+        let p = Vec3::from(point) - Vec3::from(self.extent.map(|v| v as f32)) * 0.5;
+        (Vec2::from(self.viewport) * 0.5
+            + Vec2::from(self.shift)
+            + Vec2::new(right.dot(p), -up.dot(p)) * self.scale())
+        .to_array()
+    }
+
+    pub fn center_of(self, key: u32) -> [f32; 2] {
+        let [w, _, d] = self.extent;
+        self.project([key % w, key / w / d, key / w % d].map(|v| v as f32 + 0.5))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn orbit_and_cursor_zoom_keep_the_same_pivot() {
+        let mut camera = Camera::new([35, 11, 23], [1024., 768.]);
+        let pivot = [17.5, 5.5, 11.5];
+        camera.pan([70., -25.]);
+        for _ in 0..100 {
+            camera.orbit([48., 8.]);
+            assert_eq!(camera.project(pivot), [582., 359.]);
+        }
+        let p = [19., 0., 5.];
+        let before = camera.project(p);
+        camera.zoom_at(before, 2.4);
+        for (x, y) in before.into_iter().zip(camera.project(p)) {
+            assert!((x - y).abs() < 0.001);
+        }
+    }
+}

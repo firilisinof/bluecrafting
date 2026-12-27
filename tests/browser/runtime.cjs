@@ -37,6 +37,7 @@ async function test(run) {
         page.setDefaultTimeout(30000)
         page.on('pageerror', e => errors.push(e.message))
         page.on('console', m => {
+            if (m.type()==='warning' && /Error while parsing WGSL|\[Invalid |while validating|while encoding|while calling \[Device\]/i.test(m.text())) errors.push(m.text())
             if (m.type()==='error' && !m.text().includes('Failed to load resource')) errors.push(m.text())
         })
         await page.route('**/*', route => {

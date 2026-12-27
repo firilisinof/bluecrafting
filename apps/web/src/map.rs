@@ -1,9 +1,10 @@
 use std::collections::{HashMap, HashSet};
 
-use blueprint::{EMPTY, TILE, TILE_AREA, UNGENERATED};
+use blueprint::{Bounds, EMPTY, TILE, TILE_AREA, UNGENERATED};
 use gloo_net::http::Request;
 use leptos::{ev, html, prelude::*, task::spawn_local};
 use renderer::{MapGpu, MapView, Tile, parse_location};
+use std::sync::Arc;
 use web_sys::{PointerEvent, WheelEvent};
 
 use crate::{
@@ -12,6 +13,13 @@ use crate::{
     footprint::{CropTools, Footprint},
     send,
 };
+
+#[derive(Clone)]
+pub struct Draft {
+    view: MapView,
+    bounds: Bounds,
+    field: String,
+}
 
 struct Cached {
     slot: u32,
@@ -222,7 +230,12 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
     let canvas = NodeRef::<html::Canvas>::new();
     let [x, y, z] = world.info.spawn;
     let spawn = [x, z];
-    let view = RwSignal::new(MapView::new(spawn));
+    let view = RwSignal::new(
+        world
+            .draft
+            .as_ref()
+            .map_or_else(|| MapView::new(spawn), |d| d.view),
+    );
     let failure = RwSignal::new(None::<String>);
     let warning = RwSignal::new(None::<String>);
     let map = Map {
@@ -243,6 +256,33 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
     let pan = RwSignal::new(None::<[f64; 2]>);
     let cursor = RwSignal::new(None::<[f64; 2]>);
     let field = RwSignal::new(String::new());
+    if let Some(draft) = &world.draft {
+        let Bounds {
+            min: [x, y, z],
+            max: [a, b, c],
+        } = draft.bounds;
+        footprint.corners.set(Some([[x, z], [a, c]]));
+        footprint.bottom.set(y.to_string());
+        footprint.top.set(b.to_string());
+        field.set(draft.field.clone());
+    }
+    let previous = world.clone();
+    Effect::new(move |_| {
+        if let Some(volume) = crop.ready.get() {
+            let mut world = previous.clone();
+            world.draft = Some(Draft {
+                view: view.get_untracked(),
+                bounds: volume.bounds,
+                field: field.get_untracked(),
+            });
+            let path = crop.path(crop.revision.get_untracked());
+            ui.page.set(Page::Editor(Arc::new(crate::Project {
+                volume,
+                world,
+                path,
+            })));
+        }
+    });
     let invalid = RwSignal::new(false);
     let position = move || {
         let camera = view.get();
@@ -373,10 +413,6 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
                 <span>{move ||crop.error.get()}</span>
                 <button on:click=move |_|crop.cancel()>"Adjust"</button>
                 <button on:click=move |_|ui.open()>"Choose another"</button>
-            </div>
-            <div class="crop-result row" hidden=move ||crop.ready.with(Option::is_none)>
-                <span>"Selection ready"</span>
-                <button on:click=move |_|crop.cancel()>"Back"</button>
             </div>
             <form class="jump" on:submit=jump>
                 <input aria-label="X, Z" placeholder="X, Z" autocomplete="off" prop:value=move ||field.get()
