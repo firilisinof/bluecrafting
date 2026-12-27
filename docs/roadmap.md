@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Next task** [M04.3, Verify icon legibility](milestones/04-materials.md#tasks). Repair the pane and bar icons and check all pictures at display size.
+**Next task** [M04 milestone review](milestones/04-materials.md#tasks). Repeat the M04 review with Claude Opus 5.6 at high effort before starting M05.
 
 Start with the [agent guide](README.md). M00 established the runtime and tested graphics and terrain assumptions. The product owner approved the [interface](specifications/user-interface.md) on 2026-12-27. Use those layouts and [decisions D10 onward](decisions/README.md#d10-inspect-layers-in-3d-only) for implementation. The watchtower grid was a graphics experiment. Each milestone below needs evidence from the running app.
 

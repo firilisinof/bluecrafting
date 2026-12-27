@@ -14,7 +14,7 @@ Tell the player what each block is and how many finished items to bring for a la
 
 - [x] **M04.1** Add Inspect and Measure with leading icons. Outline the picked block and show only its name beside it, including for a missing model. Hide the outline and label when clipped and restore them when visible. Measure spans in blocks.
 - [x] **M04.2** Convert selected block positions into placeable items on the backend. Account for multipart objects, multiple items in one cell and supported decorative elements.
-- [ ] **M04.3** Open Materials on demand from the left, initially closed. In Blocks, switch between This layer and Whole build. Show a 3D block icon, name and one total per item. Omit stack breakdowns and summary counts. Preserve the states of grouped variants.
+- [x] **M04.3** Open Materials on demand from the left, initially closed. In Blocks, switch between This layer and Whole build. Show a 3D block icon, name and one total per item. Omit stack breakdowns and summary counts. Preserve the states of grouped variants.
 - [x] **M04.4** Flag incomplete totals and distinguish unknown item mappings from survival limitations. Identify affected blocks in the model without displaying coordinates. [M07](07-crafting.md) handles unknown recipes separately.
 
 ## Acceptance criteria
@@ -72,3 +72,10 @@ One door spanning two layers requires one door item. One double slab requires tw
 - Addressed note 25 and the compact layout finding. Both disclosures start closed. Only incomplete totals appear above the items. Placement notes follow the last item. Five complete rows are visible at 820 × 610 with the warning present. Retested both sections, their Find actions and the upper-door reference. The whole complex now reads 1,315,662 Stone. Located all nine notices at the expected layers without changing the scope. Independent clicks on the barrier, budding amethyst and command block confirmed the picks.
 - In a separate Chrome 159 run, 120 consecutive Harbor Gate layer changes took 195 animation frames. None showed a blank list or requested another icon.
 - Next, repair the pane and bar icons, check the smallest pictures at display size and repeat the M04 gate.
+
+### M04.3 · 2026-12-27 · Verify item pictures at display size
+
+- Closed the blank icon defect in the first review. Connected the inventory panes and bars, showed the bed head and foot together, faced the banner and hanging flower toward the camera and gave the lever its base. Generated inventory sprites show the aquatic plants without a water cube. Gave near-black objects a lighter background while retaining their own colors.
+- In Chrome 159 checked each of the 899 pictures at both 64 and 30 px. The test requires 150 painted pixels on the original and 24 at display size with at least 12 px on the longer axis. It checks the three thin cases separately. Glass Pane now covers 86 pixels at 30 px. Orange Stained Glass Pane covers 221 and Iron Bars 151. All three span 14 × 22. The smallest were Torch and Soul Torch at 2 × 16 with 32 pixels apiece. Kelp and Seagrass occupy 256 and 208, distinct from the 452 of the water source.
+- Reviewed the entire 30 px contact sheet, the mixed selection with thin shapes and the missing-model capture. Reran the item registry audit, the catalog, models and notices scripts, all 35 Rust tests and both lint targets.
+- Next, repeat the M04 review with Claude Opus 5.6 at high effort before starting M05.

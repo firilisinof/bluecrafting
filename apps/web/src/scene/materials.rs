@@ -10,13 +10,38 @@ use leptos::{prelude::*, task::spawn_local};
 use super::Scene;
 use crate::{check_response, images};
 
+struct Picture {
+    url: String,
+    dark: bool,
+}
+
+impl Picture {
+    fn new(rgba: &[u8]) -> Result<Self, String> {
+        // keep near-black items legible on the dark panel without recoloring their textures
+        let mut visible = 0;
+        let mut dim = 0;
+        for &[r, g, b, a] in rgba.as_chunks::<4>().0 {
+            if a > 28 {
+                visible += 1;
+                if r.max(g).max(b) < 58 {
+                    dim += 1;
+                }
+            }
+        }
+        Ok(Self {
+            url: images::data_url(&images::png(64, 64, rgba)?),
+            dark: dim * 10 > visible * 9,
+        })
+    }
+}
+
 #[derive(Clone, Copy)]
 struct List {
     scene: Scene,
     layer_only: RwSignal<Option<bool>>,
     epoch: StoredValue<u32>,
     result: RwSignal<Option<Result<Arc<Materials>, String>>>,
-    icons: RwSignal<BTreeMap<String, String>>,
+    icons: RwSignal<BTreeMap<String, Picture>>,
     picture_error: RwSignal<Option<String>>,
     retry: RwSignal<u32>,
     busy: RwSignal<bool>,
@@ -96,10 +121,7 @@ impl List {
             }
             let mut images = Vec::new();
             for (name, rgba) in group.iter().zip(pixels.as_chunks::<{ 64 * 64 * 4 }>().0) {
-                images.push((
-                    name.to_string(),
-                    images::data_url(&images::png(64, 64, rgba)?),
-                ));
+                images.push((name.to_string(), Picture::new(rgba)?));
             }
             self.icons.update(|icons| icons.extend(images));
         }
@@ -239,10 +261,18 @@ fn Rows(list: List, report: Arc<Materials>) -> impl IntoView {
         .iter()
         .map(|item| {
             let id = item.id.clone();
-            let src = move || list.icons.with(|icons| icons.get(&id).cloned());
+            let key = id.clone();
+            let dark = move || {
+                list.icons
+                    .with(|icons| icons.get(&key).is_some_and(|p| p.dark))
+            };
+            let src = move || {
+                list.icons
+                    .with(|icons| icons.get(&id).map(|p| p.url.clone()))
+            };
             view! {
                 <li>
-                    <img alt="" width="30" height="30" src=src/>
+                    <img alt="" width="30" height="30" src=src class:dark=dark/>
                     <span>{item.name.clone()}</span>
                     <span>{quantity(item.total)}</span>
                 </li>

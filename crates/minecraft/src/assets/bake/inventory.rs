@@ -4,7 +4,7 @@ use anyhow::{Result, ensure};
 use blueprint::{Models, Shape, State};
 use glam::{Mat3, Vec2, Vec3};
 
-use super::{Baker, GameData, template};
+use super::{Baker, GameData, template, tint};
 use crate::assets::{Part, texture::Atlas};
 
 impl GameData {
@@ -69,13 +69,45 @@ impl Baker<'_> {
                 elements,
             };
             self.parts(state, &mut Shape::default(), vec![item])?;
-        } else if self.block(state).is_err() || self.faces.len() == start {
+        } else if id.ends_with("glass_pane") || id == "iron_bars" {
+            // without connections the multipart definition only emits the center post
+            let mut connected = state.clone();
+            for side in ["east", "west", "north", "south"] {
+                connected
+                    .properties
+                    .insert(side.into(), matches!(side, "east" | "west").to_string());
+            }
+            self.block(&connected)?;
+        } else if id == "lever" {
+            let mut lever = state.clone();
+            lever.properties = BTreeMap::from([
+                ("face".into(), "floor".into()),
+                ("facing".into(), "south".into()),
+                ("powered".into(), "false".into()),
+            ]);
+            self.block(&lever)?;
+        } else if id.ends_with("_bed") {
+            let mut bed = state.clone();
+            bed.properties.insert("part".into(), "foot".into());
+            self.block(&bed)?;
+            bed.properties.insert("part".into(), "head".into());
+            let head = self.faces.len();
+            self.block(&bed)?;
+            for face in &mut self.faces[head..] {
+                face[0][2] += 1.;
+            }
+        } else if sprite.is_some() || self.block(state).is_err() || self.faces.len() == start {
             self.faces.truncate(start);
-            // generated items such as diamonds use the client's inventory sprite
+            // generated inventory items carry their own sprite, e.g. kelp without its water
             let texture = sprite
                 .as_deref()
                 .unwrap_or(&model)
                 .trim_start_matches("minecraft:");
+            let color = if texture.starts_with("block/") {
+                tint(state)
+            } else {
+                Vec3::ONE
+            };
             let sprite = self.atlas.get(texture)?;
             let turn =
                 Mat3::from_rotation_y(-std::f32::consts::FRAC_PI_4) * Mat3::from_rotation_x(-0.54);
@@ -85,7 +117,7 @@ impl Baker<'_> {
                 [Vec3::splat(0.5) - (u + v) * 0.5, u, v],
                 Some(sprite),
                 [Vec2::Y, Vec2::ONE, Vec2::ZERO],
-                Vec3::ONE,
+                color,
                 1.,
                 0.,
                 0,
@@ -102,13 +134,20 @@ impl Baker<'_> {
                 }
             }
             let scale = 1. / (hi - lo).max_element().max(0.45);
+            // the hanging flower faces down, with transparent margins on each petal
+            let transform = if id == "spore_blossom" {
+                Mat3::from_rotation_x(std::f32::consts::PI) * (scale * 1.5)
+            } else if id.ends_with("_banner") {
+                Mat3::from_rotation_y(-0.54) * Mat3::from_rotation_x(-0.31) * (scale * 1.35)
+            } else {
+                Mat3::IDENTITY * scale
+            };
             for face in &mut self.faces[start..] {
-                let origin = (Vec3::from_slice(&face[0]) - (lo + hi) * 0.5) * scale + 0.5;
+                let origin = transform * (Vec3::from_slice(&face[0]) - (lo + hi) * 0.5) + 0.5;
                 face[0][..3].copy_from_slice(&origin.to_array());
                 for edge in &mut face[1..3] {
-                    for c in &mut edge[..3] {
-                        *c *= scale
-                    }
+                    let v = transform * Vec3::from_slice(edge);
+                    edge[..3].copy_from_slice(&v.to_array());
                 }
             }
         }
