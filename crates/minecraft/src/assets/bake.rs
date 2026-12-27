@@ -1,4 +1,5 @@
 mod decorations;
+mod inventory;
 mod special;
 
 use std::collections::HashMap;
@@ -254,7 +255,11 @@ impl Baker<'_> {
     }
 
     fn elements(&mut self, state: &State, shape: &mut Shape) -> Result<()> {
-        for part in self.atlas.data.resolve(state)? {
+        self.parts(state, shape, self.atlas.data.resolve(state)?)
+    }
+
+    fn parts(&mut self, state: &State, shape: &mut Shape, parts: Vec<super::Part>) -> Result<()> {
+        for part in parts {
             let r = Mat3::from_rotation_y(-(part.y as f32).to_radians())
                 * Mat3::from_rotation_x(-(part.x as f32).to_radians());
             for e in part.elements {

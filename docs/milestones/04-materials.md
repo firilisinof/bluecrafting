@@ -14,7 +14,7 @@ Tell the player what each block is and how many finished items to bring for a la
 
 - [x] **M04.1** Add Inspect and Measure with leading icons. Outline the picked block and show only its name beside it, including for a missing model. Hide the outline and label when clipped and restore them when visible. Measure spans in blocks.
 - [x] **M04.2** Convert selected block positions into placeable items on the backend. Account for multipart objects, multiple items in one cell and supported decorative elements.
-- [ ] **M04.3** Open Materials on demand from the left, initially closed. In Blocks, switch between This layer and Whole build. Show a 3D block icon, name and one total per item. Omit stack breakdowns and summary counts. Preserve the states of grouped variants.
+- [x] **M04.3** Open Materials on demand from the left, initially closed. In Blocks, switch between This layer and Whole build. Show a 3D block icon, name and one total per item. Omit stack breakdowns and summary counts. Preserve the states of grouped variants.
 - [ ] **M04.4** Flag incomplete totals and distinguish unknown item mappings from survival limitations. Identify affected blocks in the model without displaying coordinates. [M07](07-crafting.md) handles unknown recipes separately.
 
 ## Acceptance criteria
@@ -49,3 +49,11 @@ One door spanning two layers requires one door item. One double slab requires tw
 - Verified note 22 against the local archive. Chorus plant drops fruit and has no recipe, so it now reports a survival limitation. The audit checks each counted result independently against the intact inventory model paths, except for water and lava source placements. It passed all 1,062 block IDs, with 36 explicit limitations and 0 unknown IDs. Removing the kelp item model from a disposable archive made the audit fail as intended.
 - Added water source placements for kelp and seagrass cells, including the upper cell of a tall plant. All five material tests and native material lint passed.
 - Next, verify Blocks against Harbor Gate in the left panel.
+
+### M04.3 · 2026-12-27 · The Blocks list
+
+- Implemented the left panel, initially closed. The first opening uses This layer in Layers or Whole build in Complete model. Later switches between views preserve the chosen scope. Icon batches use the viewer’s WebGPU pipeline offscreen. Each uses local inventory geometry or the game sprite for a generated item. The cache belongs to the open build.
+- Ran `materials.cjs` in Chrome 159. All six Harbor Gate layers and the whole build matched the approved figures, including 13 bricks and 9 stairs on layer 4. No requests while closed. In Whole build, stepping, orbiting, clipping and switching views caused no new count request. A delayed result for 3 could not replace 4. A temporary service failure recovered on Retry. Reviewed screenshots of the layer, whole build, retry and 820 × 610 panel.
+- Checked all 899 distinct carried item pictures in the Java block audit. Fixed a bare texture key in the heavy core model and inherited sprites for four waxed copper doors. The intact archive now resolves all 899 without fallback. In `catalog.cjs` all 899 reached the browser with visible pixels. The six Harbor Gate pictures have between 547 and 2,200 painted pixels each in a 64 × 64 image. Only the main canvas is visible in the DOM.
+- On the academy ZIP the 98 tower rows appeared in 62 ms and all their icons in 163 ms. For the whole complex the 253 rows appeared in 130 ms and all icons in 320 ms. Neither list had missing pictures. Passed 35 Rust tests, formatting and native and Wasm lint.
+- Next, distinguish survival limits and unknown mappings, then inspect affected positions in the model.

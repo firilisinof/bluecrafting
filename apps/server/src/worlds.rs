@@ -184,7 +184,7 @@ async fn cancel(State(jobs): State<Jobs>, Path(id): Path<String>) -> StatusCode 
     StatusCode::NO_CONTENT
 }
 
-static WORKERS: Semaphore = Semaphore::const_new(6);
+pub(crate) static WORKERS: Semaphore = Semaphore::const_new(6);
 
 async fn tile(
     State(jobs): State<Jobs>,

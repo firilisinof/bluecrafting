@@ -9,6 +9,8 @@ crate-type = ["cdylib"]
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 blueprint = { path = "../../crates/blueprint" }
+png = "0.18.1"
+base64 = "0.22"
 web-sys = { version = "0.3", features = ["Window", "HtmlCanvasElement", "DomRect", "WheelEvent", "MouseEvent","PointerEvent", "EventTarget", "CssStyleDeclaration"] }
 gloo-timers = { version = "0.4", features = ["futures"] }
 serde = "1"

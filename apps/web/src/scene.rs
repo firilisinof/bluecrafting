@@ -1,4 +1,5 @@
 mod inspection;
+mod materials;
 use inspection::{InspectTools, Readout};
 
 use std::sync::Arc;
@@ -41,6 +42,7 @@ struct Scene {
     layer: RwSignal<u32>,
     lower: RwSignal<Lower>,
     options: RwSignal<bool>,
+    materials: RwSignal<bool>,
     presented: RwSignal<Option<u32>>,
     simplified: RwSignal<bool>,
     grid: StoredValue<Option<Grid>>,
@@ -238,6 +240,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         layer: RwSignal::new(0),
         lower: RwSignal::new(Lower::Dimmed),
         options: RwSignal::new(false),
+        materials: RwSignal::new(false),
         presented: RwSignal::new(None),
         grid: StoredValue::new(None),
         simplified: RwSignal::new(false),
@@ -275,6 +278,8 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         if e.key() == "Escape" {
             if scene.options.get_untracked() {
                 scene.options.set(false)
+            } else if scene.viewer.get_untracked() && scene.materials.get_untracked() {
+                scene.materials.set(false)
             } else {
                 scene.pick_id.update_value(|n| *n += 1);
                 scene.select(None);
@@ -380,6 +385,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
                 <InspectTools scene/>
             </div>
             <LayerTools scene height=h/>
+            <materials::Panel scene/>
             <div class="scene-nav row" class:viewer=move ||scene.viewer.get() hidden=move ||!usable()>
                 <small hidden=move ||scene.viewer.get()>"Drag to orbit · Shift-drag to pan · Scroll to zoom"</small>
                 <button hidden=move ||scene.viewer.get() title="Reset camera" on:click=move |_|scene.reset()>"Fit"</button>

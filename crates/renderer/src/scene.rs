@@ -1,3 +1,5 @@
+mod images;
+
 use futures_channel::oneshot;
 use std::collections::HashMap;
 use web_sys::HtmlCanvasElement;
@@ -66,11 +68,15 @@ impl Chunk {
 }
 
 fn attachment(gpu: &Gpu, format: TextureFormat) -> Texture {
+    target(gpu, format, gpu.config.width, gpu.config.height)
+}
+
+fn target(gpu: &Gpu, format: TextureFormat, width: u32, height: u32) -> Texture {
     gpu.device.create_texture(&TextureDescriptor {
         label: Some("scene attachment"),
         size: Extent3d {
-            width: gpu.config.width,
-            height: gpu.config.height,
+            width,
+            height,
             depth_or_array_layers: 1,
         },
         mip_level_count: 1,
@@ -182,6 +188,76 @@ fn append_box(lines: &mut Vec<[f32; 8]>, min: [f32; 3], max: [f32; 3], facing: O
     }
 }
 
+fn bind_models(
+    gpu: &Gpu,
+    pipeline: &RenderPipeline,
+    frame: &Buffer,
+    resources: &Models,
+) -> Result<BindGroup, String> {
+    let device = &gpu.device;
+    let templates = resources.faces.as_slice();
+    let content = if templates.is_empty() {
+        &[[[0.; 4]; 6]][..]
+    } else {
+        templates
+    };
+    if size_of_val(content) > device.limits().max_storage_buffer_binding_size as usize {
+        return Err("Too many different models. Choose a smaller area.".into());
+    }
+    let models = device.create_buffer_init(&util::BufferInitDescriptor {
+        label: Some("block model faces"),
+        contents: bytemuck::cast_slice(content),
+        usage: BufferUsages::STORAGE,
+    });
+    let size = Extent3d {
+        width: ATLAS_WIDTH as u32,
+        height: (resources.pixels.len() / (ATLAS_WIDTH * 4)) as u32,
+        depth_or_array_layers: 1,
+    };
+    let atlas = device.create_texture(&TextureDescriptor {
+        label: Some("local game textures"),
+        size,
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: TextureDimension::D2,
+        format: TextureFormat::Rgba8Unorm,
+        usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    gpu.queue.write_texture(
+        atlas.as_image_copy(),
+        &resources.pixels,
+        TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(ATLAS_WIDTH as u32 * 4),
+            rows_per_image: None,
+        },
+        size,
+    );
+    let texture = atlas.create_view(&Default::default());
+    let entries = [
+        BindGroupEntry {
+            binding: 0,
+            resource: frame.as_entire_binding(),
+        },
+        BindGroupEntry {
+            binding: 1,
+            resource: models.as_entire_binding(),
+        },
+        BindGroupEntry {
+            binding: 2,
+            resource: BindingResource::TextureView(&texture),
+        },
+    ];
+    let group = device.create_bind_group(&BindGroupDescriptor {
+        label: Some("model and camera"),
+        layout: &pipeline.get_bind_group_layout(0),
+        entries: &entries,
+    });
+    Ok(group)
+}
+
 impl SceneGpu {
     pub async fn open(
         canvas: HtmlCanvasElement,
@@ -202,66 +278,11 @@ impl SceneGpu {
             usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let templates = resources.faces.as_slice();
-        let content = if templates.is_empty() {
-            &[[[0.; 4]; 6]][..]
-        } else {
-            templates
-        };
-        if size_of_val(content) > device.limits().max_storage_buffer_binding_size as usize {
-            return Err("Too many different models. Choose a smaller area.".into());
-        }
-        let models = device.create_buffer_init(&util::BufferInitDescriptor {
-            label: Some("block model faces"),
-            contents: bytemuck::cast_slice(content),
-            usage: BufferUsages::STORAGE,
-        });
-        let size = Extent3d {
-            width: ATLAS_WIDTH as u32,
-            height: (resources.pixels.len() / (ATLAS_WIDTH * 4)) as u32,
-            depth_or_array_layers: 1,
-        };
-        let atlas = device.create_texture(&TextureDescriptor {
-            label: Some("local game textures"),
-            size,
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: TextureDimension::D2,
-            format: TextureFormat::Rgba8Unorm,
-            usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-        });
-        gpu.queue.write_texture(
-            atlas.as_image_copy(),
-            &resources.pixels,
-            TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(ATLAS_WIDTH as u32 * 4),
-                rows_per_image: None,
-            },
-            size,
-        );
-        let texture = atlas.create_view(&Default::default());
-        let entries = [
-            BindGroupEntry {
-                binding: 0,
-                resource: frame.as_entire_binding(),
-            },
-            BindGroupEntry {
-                binding: 1,
-                resource: models.as_entire_binding(),
-            },
-            BindGroupEntry {
-                binding: 2,
-                resource: BindingResource::TextureView(&texture),
-            },
-        ];
-        let group = device.create_bind_group(&BindGroupDescriptor {
-            label: Some("model and camera"),
-            layout: &pipeline.get_bind_group_layout(0),
-            entries: &entries,
-        });
+        let group = bind_models(&gpu, &pipeline, &frame, resources)?;
+        let entries = [BindGroupEntry {
+            binding: 0,
+            resource: frame.as_entire_binding(),
+        }];
         let line_group = device.create_bind_group(&BindGroupDescriptor {
             label: Some("outline camera"),
             layout: &lines.get_bind_group_layout(0),

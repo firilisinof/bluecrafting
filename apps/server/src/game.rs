@@ -14,6 +14,7 @@ use axum::{
     Json, Router,
     extract::{Path as Route, State},
     http::StatusCode,
+    response::{IntoResponse, Response},
     routing::{delete, get},
 };
 use blueprint::GameStatus;
@@ -67,6 +68,7 @@ impl Game {
         Router::new()
             .route("/api/game", get(status).post(start))
             .route("/api/game/{id}", delete(cancel))
+            .route("/api/game/icons", axum::routing::post(icons))
             .with_state(self.clone())
     }
 
@@ -172,4 +174,25 @@ async fn start(State(game): State<Game>) -> Result<String, (StatusCode, &'static
         };
     });
     Ok(id)
+}
+
+async fn icons(
+    State(game): State<Game>,
+    Json(ids): Json<Vec<String>>,
+) -> Result<Response, StatusCode> {
+    let data = game.data().ok_or(StatusCode::CONFLICT)?;
+    let permit = crate::worlds::WORKERS
+        .acquire()
+        .await
+        .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    let images = spawn_blocking(move || {
+        let _permit = permit;
+        data.inventory(&ids)?.encode().map_err(anyhow::Error::msg)
+    })
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(match images {
+        Ok(bytes) => bytes.into_response(),
+        Err(reason) => (StatusCode::UNPROCESSABLE_ENTITY, format!("{reason:#}")).into_response(),
+    })
 }

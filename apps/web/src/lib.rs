@@ -3,6 +3,7 @@
 mod crop;
 mod footprint;
 mod game;
+mod images;
 mod map;
 mod scene;
 

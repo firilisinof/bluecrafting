@@ -60,7 +60,19 @@ impl Models {
         Ok(bytes)
     }
 
-    pub fn decode(mut bytes: &[u8], volume: &crate::Volume) -> Result<Self, &'static str> {
+    pub fn decode(bytes: &[u8], volume: &crate::Volume) -> Result<Self, &'static str> {
+        Self::unpack(bytes, volume.palette.len(), Some(volume))
+    }
+
+    pub fn icons(bytes: &[u8], count: usize) -> Result<Self, &'static str> {
+        Self::unpack(bytes, count, None)
+    }
+
+    fn unpack(
+        mut bytes: &[u8],
+        expected: usize,
+        crop: Option<&crate::Volume>,
+    ) -> Result<Self, &'static str> {
         const BAD: &str = "The local model data is incomplete. Reopen this preview.";
         let n = u32::from_le_bytes(bytes.split_off(..4).ok_or(BAD)?.try_into().unwrap()) as usize;
         if n > 32 << 20 {
@@ -74,14 +86,19 @@ impl Models {
         ) = serde_json::from_slice(bytes.split_off(..n).ok_or(BAD)?).map_err(|_| BAD)?;
         let valid = |s: &Shape| s.start <= s.end && s.end as usize <= count && s.level < 8;
         if count > MAX_TEMPLATES
-            || states.len() != volume.palette.len()
+            || states.len() != expected
             || !states.iter().all(valid)
-            || extras.len() > volume.decorations.len()
-            || extras.iter().any(|d| {
-                !valid(&d.shape)
-                    || d.anchor >= volume.bounds.volume()
-                    || volume.anchor(d.key) != Some(volume.bounds.point(d.anchor))
-            })
+            || match crop {
+                None => !extras.is_empty(),
+                Some(volume) => {
+                    extras.len() > volume.decorations.len()
+                        || extras.iter().any(|d| {
+                            !valid(&d.shape)
+                                || d.anchor >= volume.bounds.volume()
+                                || volume.anchor(d.key) != Some(volume.bounds.point(d.anchor))
+                        })
+                }
+            }
         {
             return Err(BAD);
         }

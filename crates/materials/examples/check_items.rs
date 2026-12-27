@@ -16,6 +16,7 @@ fn main() -> Result<()> {
                 .strip_suffix(".json")
         })
         .collect();
+    let mut distinct = std::collections::BTreeSet::new();
     let mut total = 0;
     let mut unsupported = vec![];
     let mut unknown = vec![];
@@ -47,6 +48,7 @@ fn main() -> Result<()> {
             || Ok(()),
         )?;
         for item in &report.items {
+            distinct.insert(item.id.clone());
             ensure!(
                 matches!(item.id.as_str(), "water" | "lava")
                     || inventory.contains(item.id.as_str()),
@@ -75,6 +77,24 @@ fn main() -> Result<()> {
         unknown.len()
     );
     println!("Survival limitations {unsupported:?}");
+    let names: Vec<_> = distinct.into_iter().collect();
+    let mut missing = Vec::new();
+    for group in names.chunks(32) {
+        let models = game.inventory(group)?;
+        for (id, shape) in group.iter().zip(models.states) {
+            if shape.missing || shape.start == shape.end {
+                missing.push(id)
+            }
+        }
+    }
+    println!(
+        "{} distinct items, missing pictures {missing:?}",
+        names.len()
+    );
+    ensure!(
+        missing.is_empty(),
+        "Missing inventory geometry in the intact archive"
+    );
     ensure!(unknown.is_empty(), "No mapping for {unknown:?}");
     ensure!(total == 1062, "Expected the full Java 1.21 registry");
     Ok(())

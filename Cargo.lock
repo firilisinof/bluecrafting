@@ -266,10 +266,12 @@ dependencies = [
 name = "blueprints-web"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "blueprint",
  "gloo-net 0.8.0",
  "gloo-timers",
  "leptos",
+ "png",
  "renderer",
  "serde",
  "wasm-bindgen",

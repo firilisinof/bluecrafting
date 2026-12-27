@@ -142,6 +142,10 @@ impl GameData {
     }
 
     fn elements(&self, model: &str) -> Result<Vec<Element>> {
+        Ok(self.model(model)?.0)
+    }
+
+    pub(super) fn model(&self, model: &str) -> Result<(Vec<Element>, Option<String>)> {
         let mut current = Some(model.to_owned());
         let mut visited = HashSet::new();
         let mut textures = BTreeMap::new();
@@ -188,7 +192,10 @@ impl GameData {
                 if face.uv.is_some_and(|uv| uv.iter().any(|n| n.abs() > 256.)) {
                     bail!("Invalid texture coordinates")
                 }
-                let mut reference = face.texture.as_str();
+                // the 1.21 heavy core uses a bare texture key in place of #all
+                let mut reference = textures
+                    .get(&face.texture)
+                    .map_or(face.texture.as_str(), String::as_str);
                 let mut depth = 0;
                 while let Some(key) = reference.strip_prefix('#') {
                     depth += 1;
@@ -198,6 +205,6 @@ impl GameData {
                 face.texture = path(reference)?.to_string();
             }
         }
-        Ok(geometry)
+        Ok((geometry, textures.remove("layer0")))
     }
 }
