@@ -62,7 +62,7 @@ impl Models {
         }
         let (states, extras, count): (Vec<Shape>, Vec<Detail>, usize) =
             serde_json::from_slice(bytes.split_off(..n).ok_or(BAD)?).map_err(|_| BAD)?;
-        let valid = |s: &Shape| s.start <= s.end && s.end as usize <= count;
+        let valid = |s: &Shape| s.start <= s.end && s.end as usize <= count && s.level < 8;
         if count > MAX_TEMPLATES
             || states.len() != volume.palette.len()
             || !states.iter().all(valid)

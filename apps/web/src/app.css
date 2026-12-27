@@ -60,14 +60,14 @@ button {
     background:var(--paper-deep);
     border-radius:4px;
 }
-button:hover:enabled { background:#1b4a99; }
+button:hover:enabled { background:var(--sheet); }
 .topbar button, .action-row button, .crop-result button, .map-warning button { background:var(--button); }
 :is(.topbar,.action-row,.crop-result,.map-warning) button:hover:enabled { background:#3069bf; }
-button.primary, button[aria-pressed=true], button[aria-selected=true] {
+button.primary, button[aria-pressed=true], button[aria-selected=true], button[aria-expanded=true] {
     background:var(--chalk);
     color:var(--paper-deep);
 }
-button:is(.primary,[aria-pressed=true],[aria-selected=true]):hover:enabled { background:white; }
+button:is(.primary,[aria-pressed=true],[aria-selected=true],[aria-expanded=true]):hover:enabled { background:white; }
 button:disabled, input:disabled { background:#1b3b74; color:#a3b7d6; cursor:default; }
 :focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 [hidden] { display:none !important; }

@@ -31,6 +31,7 @@ test(async ({dir,pageFor})=>{
 with zipfile.ZipFile(sys.argv[1],'w') as f:f.writestr('version.json','{"id":"1.21.1","world_version":3955}')`,jar])
         await choose.click()
         await page.getByText(/This is Minecraft 1.21.1/).waitFor()
+        if(process.env.QA)await page.screenshot({path:join(process.env.QA,'wrong-version.png')})
         assert.equal(existsSync(cache),false)
         copyFileSync(process.env.BLUEPRINTS_JAR,jar)
         const posted=page.waitForResponse(r=>r.url().endsWith('/api/game')&&r.request().method()==='POST')
@@ -41,7 +42,15 @@ with zipfile.ZipFile(sys.argv[1],'w') as f:f.writestr('version.json','{"id":"1.2
         await cancel
         await choose.waitFor()
         assert.equal(existsSync(cache),false)
-        await choose.click()
+        if(process.env.QA){
+            let resume
+            const resumed=new Promise(r=>resume=r)
+            await page.route('**/api/game',async r=>{await resumed;await r.continue()},{times:1})
+            await choose.click()
+            await page.getByText('Loading Minecraft 1.21').waitFor()
+            await page.screenshot({path:join(process.env.QA,'loading-game.png')})
+            resume()
+        }else await choose.click()
         await page.locator('canvas[data-ready=true]').waitFor()
         assert.ok(existsSync(cache))
         execFileSync('python3',['-c',`import zipfile,sys

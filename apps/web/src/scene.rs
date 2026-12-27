@@ -379,7 +379,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             </div>
         </header>
         <section class="stage scene">
-            <canvas node_ref=canvas aria-label="3D preview" data-ready=move ||scene.ready.get().to_string()
+            <canvas node_ref=canvas hidden=move ||scene.failure.with(Option::is_some) aria-label="3D preview" data-ready=move ||scene.ready.get().to_string()
                 data-layer=move ||scene.presented.get().map(|n|n.to_string())
                 data-faces=move ||scene.faces.get() class:dragging=move ||drag.get().is_some()
                 on:pointerdown=down on:pointermove=motion on:pointerup=up on:pointercancel=move |_|drag.set(None)

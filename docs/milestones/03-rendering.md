@@ -93,3 +93,13 @@ For loaded layers, timed slider input through GPU completion and the first subse
 
 - Both averages met the navigation target, with occasional frames above 16.7 ms. None of the 280 layer changes reached 100 ms. M08 repeats this check with the finished app.
 - Next, review M03 with Claude Opus 5.6 at high effort before starting M04.
+
+### M03 · 2026-12-27 · Review corrections
+
+- Claude Opus 5.6 at high effort requested changes to `177534f..3b1b52d`. Removed shader outlines from normal, simple and dimmed faces. Kept only the active grid, crop boundary, picked position and missing-model marker. Improved side shading and made View options distinct on hover and when open.
+- Reproduced note 19 in a 15 × 9 × 11 solid house. The initial camera showed 180 background pixels in a 320 × 96 wall sample and missed a pick at X 635. Inset the atlas sampling coordinates. `seams.cjs` now sees 0 background pixels and both X 635 and X 804 pick Stone Bricks in both views.
+- In `models.cjs` the crossed marker now changes from RGB (255, 255, 255) on its layer to (85, 141, 206) below it. Clicking again identifies Chiseled Stone Bricks. Hiding lower layers clears the label and the hit. Added a mesh test for the exposed ninth of a water column and verified glass and water from above and below a cut. Documented that a tall decoration stays intact on its anchor layer.
+- Supplemental checks on the baseline revision used the same academy route at display scale 2. First run averaged 57.39 FPS with a 148.4 ms slowest frame and 1 step out of 140 changes over target at 150.1 ms. The repeat averaged 60 FPS with a 19.3 ms slowest frame and all 140 changes at or below 34.8 ms. Both runs had a 16.7 ms median frame and 95th percentile layer times under 35 ms. Repeat this stress check in M08.
+- Reopened the full academy crop 36 times in the same page with 10 layer changes per pass. The pick at (677, 201, 1204) and map identity held. After collecting garbage, the last pass held 223 DOM nodes, 49 listeners and 36.1 MiB of Wasm memory. At passes 1, 12, 24 and 36 renderer RSS was 435, 622, 638 and 647 MiB, respectively. GPU RSS stayed between 112 and 118 MiB at those samples. This records retained process memory, without attributing the increase to a specific allocator.
+- Passed 30 Rust tests, formatting, native and Wasm lint, all 13 Chrome 159 browser scripts and 87 source hashes. Recaptured the 11 original screens and added 7 for textures, simple colors, active and dimmed missing picks, loading, wrong version and preview failure. Reviewed all against the interface checks.
+- Next, request a second M03 review before M04.

@@ -145,16 +145,31 @@ impl Grid {
                         let flags = self.models.faces[i as usize][5][3] as u8;
                         let side = flags & 7;
                         let fluid = flags & LIQUID != 0;
+                        let mut instance = i;
                         if side != 0 {
                             let dir = (side - 1) as usize;
                             let other = adjacent[dir];
                             if other.opaque & (1 << (dir ^ 1)) != 0
                                 || (!fluid && shape.join != 0 && other.join == shape.join)
-                                || (fluid
-                                    && other.liquid == shape.liquid
-                                    && (dir == 2 || dir == 3 || other.level <= shape.level))
                             {
                                 continue;
+                            }
+                            if fluid && other.liquid == shape.liquid {
+                                let neighbor = match dir {
+                                    0 => key - 1,
+                                    1 => key + 1,
+                                    4 => key - w,
+                                    5 => key + w,
+                                    _ => continue,
+                                };
+                                let covered = cut.is_none()
+                                    && y + 1 < h
+                                    && state(neighbor + area).liquid == shape.liquid;
+                                if covered || (!submerged && other.level <= shape.level) {
+                                    continue;
+                                }
+                                // draw just the height difference at a falling liquid edge
+                                instance |= u32::from(8 - other.level) << 20;
                             }
                         }
                         let buffer = if flags & TRANSLUCENT != 0 {
@@ -162,7 +177,10 @@ impl Grid {
                         } else {
                             &mut batch.faces
                         };
-                        buffer.push([key, if fluid && submerged { i | SUBMERGED } else { i }]);
+                        if fluid && submerged {
+                            instance |= SUBMERGED
+                        }
+                        buffer.push([key, instance]);
                     }
                     if batch.faces.len() + batch.translucent.len() > 4_000_000 {
                         return Err("This area has too much detail. Choose a smaller crop.");
@@ -201,6 +219,52 @@ impl Grid {
 mod tests {
     use super::*;
     use blueprint::State;
+    #[test]
+    fn falling_liquid_draws_only_the_exposed_strip_until_cut() {
+        let grid = Grid {
+            bounds: Bounds::from_corners([0, 0], [1, 0], 0, 1),
+            cells: vec![1, 1, 1, 0],
+            details: vec![vec![], vec![]],
+            models: Models {
+                states: vec![
+                    Shape::default(),
+                    Shape {
+                        end: 6,
+                        liquid: 1,
+                        ..Default::default()
+                    },
+                ],
+                faces: (1..=6)
+                    .map(|side| {
+                        let mut face = [[0.; 4]; 6];
+                        face[5][3] = f32::from(side | LIQUID | TRANSLUCENT);
+                        face
+                    })
+                    .collect(),
+                ..Default::default()
+            },
+        };
+        let interface = |batch: &Batch| {
+            batch
+                .translucent
+                .iter()
+                .copied()
+                .filter(|[key, i]| {
+                    (*key == 0 && i & 0xfffff == 1) || (*key == 1 && i & 0xfffff == 0)
+                })
+                .collect::<Vec<_>>()
+        };
+        let wall = grid.build([0; 3]).unwrap();
+        assert_eq!(interface(&wall), [[0, SUBMERGED | (8 << 20) | 1]]);
+        let cut = grid
+            .slice(Cut {
+                layer: 0,
+                lower: Lower::Visible,
+            })
+            .unwrap();
+        assert!(interface(&cut[0]).is_empty());
+    }
+
     #[test]
     fn only_exterior_faces_across_spatial_chunks() {
         let bounds = Bounds::from_corners([-17, -16], [49, 1], -20, 20);

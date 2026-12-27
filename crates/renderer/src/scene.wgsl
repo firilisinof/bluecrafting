@@ -28,6 +28,7 @@ struct Surface {
     @location(4) @interpolate(flat) tint:vec4f,
     @location(5) @interpolate(flat) material:f32,
     @location(6) @interpolate(flat) lower:u32,
+    @location(7) @interpolate(flat) light:f32,
 }
 
 @vertex
@@ -44,10 +45,16 @@ fn surface(@builtin(vertex_index) i:u32,@location(0) item:vec2u)->Surface {
     let f=faces[item.y&0x000fffffu];
     let uv=vec2f(f32(i%2u),f32(i/2u));
     var p=f.base.xyz+f.along.xyz*uv.x+f.rise.xyz*uv.y;
-    if f.style.w>0. && item.y<0x80000000u {p.y*=f.style.w;}
-    let tex=f.uv.xy+f.uv.zw*uv.x+f.style.xy*uv.y;
+    if f.style.w>0. {
+        let level=select(f.style.w,1.,(item.y&0x80000000u)!=0u);
+        let bottom=f32((item.y>>20u)&15u)/9.;
+        p.y=mix(bottom,level,p.y);
+    }
+    // stay on this sprite even when a pixel falls exactly on the high edge
+    let inner=mix(vec2f(0.001),vec2f(0.999),uv);
+    let tex=f.uv.xy+f.uv.zw*inner.x+f.style.xy*inner.y;
     let flatColor=vec3f(f.base.w,f.along.w,f.rise.w);
-    return Surface(project(p+cell),uv,flatColor*f.style.z,key+1u,tex,vec4f(f.color.rgb*f.style.z,f.color.w),f.style.w,lower);
+    return Surface(project(p+cell),uv,flatColor*f.style.z,key+1u,tex,vec4f(f.color.rgb*f.style.z,f.color.w),f.style.w,lower,f.style.z);
 }
 
 struct Pixel {
@@ -59,11 +66,13 @@ struct Pixel {
 fn paint(s:Surface)->Pixel {
     let unit=max(fwidth(s.uv),vec2f(0.00001));
     let dist=min(s.uv,1.-s.uv)/unit;
-    let edge=1.-smoothstep(0.,0.9,min(dist.x,dist.y));
-    let grid=smoothstep(4.,15.,camera.pivot.w);
     if s.material == -1. {
         let diag=min(abs(s.uv.x-s.uv.y),abs(1.-s.uv.x-s.uv.y))/length(unit);
         let line=smoothstep(0.6,1.35,min(diag,min(dist.x,dist.y)));
+        if s.lower!=0u {
+            let ghost=mix(camera.ink.rgb,vec3f(0.4,0.64,0.89),line);
+            return Pixel(vec4f(ghost,0.78),s.block);
+        }
         return Pixel(vec4f(vec3f(line),1.),s.block);
     }
     var color=s.color;
@@ -76,16 +85,14 @@ fn paint(s:Surface)->Pixel {
         let detail=select(smoothstep(1.5,12.,camera.pivot.w),0.,camera.screen.z>0.);
         color=mix(color,texel.rgb*s.tint.xyz,detail);
     }
-    let line=select(0.06,0.16,camera.screen.z>0.);
     if s.lower!=0u {
         let pattern=vec2u(s.clip.xy)%4u;
         let threshold=array<f32,16>(0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.)[pattern.x+4u*pattern.y]/16.;
-        let value=clamp(dot(s.color,vec3f(0.21,0.72,0.07))*1.65-0.17,0.,1.);
-        let blue=mix(camera.ink.rgb,vec3f(0.22,0.50,0.85),step(threshold,value));
-        color=mix(blue,camera.contrast.rgb,0.38*edge*grid);
+        let value=clamp(dot(s.color,vec3f(0.21,0.72,0.07))*1.5-0.1,0.13,0.92)*s.light;
+        color=mix(camera.ink.rgb,vec3f(0.24,0.55,0.92)*s.light,step(threshold,value));
         alpha*=0.87;
     }
-    return Pixel(vec4f(color*(1.-line*edge*grid),alpha),s.block);
+    return Pixel(vec4f(color,alpha),s.block);
 }
 
 struct Line {

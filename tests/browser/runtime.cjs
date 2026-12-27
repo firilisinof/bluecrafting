@@ -74,4 +74,17 @@ async function game(page) {
     }
 }
 
-module.exports={button,origin,ready,serve,test,game}
+// sample the composed canvas and paper after presentation, independently of the pick buffer
+async function sample(page,x,y){
+    const data=await page.screenshot({clip:{x:x-6,y:y-6,width:12,height:12}})
+    return page.evaluate(async bytes=>{
+        const image=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:'image/png'}))
+        const g=new OffscreenCanvas(12,12).getContext('2d')
+        g.drawImage(image,0,0)
+        const sum=[0,0,0,0]
+        g.getImageData(0,0,12,12).data.forEach((v,i)=>sum[i%4]+=v)
+        return sum.slice(0,3).map(n=>Math.round(n/144))
+    },Array.from(data))
+}
+
+module.exports={sample,button,origin,ready,serve,test,game}
