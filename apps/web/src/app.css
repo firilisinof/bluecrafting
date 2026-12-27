@@ -117,3 +117,35 @@ progress::-webkit-progress-value { background: var(--ink); border-radius: 4px; t
 .workspace { display:flex; flex:1; min-height:0; flex-direction:column; }
 .workspace[inert] { visibility:hidden; }
 .overlay { position:fixed; display:flex; inset:0; z-index:20; background:var(--canvas); }
+.map-stage > canvas:not(.dragging) { cursor:crosshair; }
+.footprint {
+    position:absolute;
+    pointer-events:none;
+    background:#ffffff1a;
+    outline:2px solid white;
+    box-shadow:0 0 0 3px #162525d9, inset 0 0 0 1px #162525d9,0 0 0 100vmax #10181f40;
+}
+.crop-tools,.map-hint {
+    position:absolute;
+    bottom:16px;
+    left:50%;
+    transform:translateX(-50%);
+    background:white;
+    box-shadow:0 2px 12px #151c2420;
+    border-radius:6px;
+    padding:9px 10px;
+    width:max-content;
+    border:1px solid var(--border);
+}
+.map-hint { padding:6px 10px; pointer-events:none; }
+.crop-tools { text-align:center; font-variant-numeric:tabular-nums; }
+.crop-tools .row { justify-content:center; gap:12px; }
+.crop-tools label { display:flex; align-items:center; gap:8px; }
+.crop-tools input { width:58px; }
+.crop-tools .dismiss { font-size:19px; padding:4px; width:24px; color:var(--muted); border:0; }
+.map-stage .crop-tools :is(button,input,output) { box-shadow:none; }
+.crop-summary { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; }
+.crop-error { margin:8px auto 0; color:#972918; max-width:42ch; }
+@media (max-width:950px) {
+    .crop-tools, .map-hint { bottom:60px; }
+}

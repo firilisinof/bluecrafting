@@ -1,5 +1,6 @@
 #![cfg(target_arch = "wasm32")]
 
+mod footprint;
 mod map;
 
 use blueprint::{Opening, WorldInfo};

@@ -30,7 +30,8 @@ BLUEPRINTS_DATA_DIR="$(mktemp -d)" CARGO_NET_OFFLINE=true ./run.sh
 
 Click **Open a world**. Choose a folder or ZIP containing `level.dat` beside `region/`. Enclosing folders work. If several saves match, choose one. The app reads the Overworld in place. It never runs archive contents. Java 1.21 means data version 3953, not 1.21.1 or later.
 
-- Drag the map to pan. Scroll to zoom at the cursor. Enter signed coordinates such as `-17, -65` in the X, Z field and press Return. Spawn takes you back.
+- Shift-drag or right-drag to pan. Scroll to zoom at the cursor. Enter signed coordinates such as `-17, -65` in the X, Z field and press Return. Spawn takes you back.
+- Drag a rectangle to select blocks, or click for one column. Both corner blocks and both heights count. Edit Bottom and Top between -64 and 319. The dimensions show width × depth × height.
 - Diagonal stripes mark ungenerated chunks. The lower left reports the surface height or missing terrain. Return to the library to open a different save.
 - For repeatable local tests, set `BLUEPRINTS_WORLD` to an existing folder or ZIP before starting the server. This replaces the picker for Open a world until the server restarts without it.
 

@@ -1,3 +1,6 @@
+mod bounds;
+pub use bounds::*;
+
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};

@@ -6,7 +6,11 @@ use leptos::{ev, html, prelude::*, task::spawn_local};
 use renderer::{MapGpu, MapView, Tile, parse_location};
 use web_sys::{PointerEvent, WheelEvent};
 
-use crate::{Page, Ui, World, send};
+use crate::{
+    Page, Ui, World,
+    footprint::{CropTools, Footprint},
+    send,
+};
 
 struct Cached {
     slot: u32,
@@ -232,6 +236,8 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
         tiles: StoredValue::new_local(Tiles::default()),
         remaining: RwSignal::new(1),
     };
+    let footprint = Footprint::new();
+    let selecting = RwSignal::new(false);
     let pan = RwSignal::new(None::<[f64; 2]>);
     let cursor = RwSignal::new(None::<[f64; 2]>);
     let field = RwSignal::new(String::new());
@@ -305,16 +311,35 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
         if let Some(el) = canvas.get_untracked() {
             let _ = el.set_pointer_capture(e.pointer_id());
         }
-        pan.set(Some(point(&e)));
+        let p = point(&e);
+        if e.button() == 0 && !e.shift_key() {
+            selecting.set(true);
+            footprint
+                .corners
+                .set(Some([Footprint::point(view.get_untracked(), p); 2]));
+        } else {
+            pan.set(Some(p));
+        }
     };
     let motion = move |e: PointerEvent| {
         let p = point(&e);
         cursor.set(Some(p));
-        if let Some(start) = pan.get_untracked() {
+        if selecting.get_untracked() {
+            let end = Footprint::point(view.get_untracked(), p);
+            footprint.corners.update(|v| {
+                if let Some(corners) = v {
+                    corners[1] = end
+                }
+            });
+        } else if let Some(start) = pan.get_untracked() {
             pan.set(Some(p));
             view.update(|v| v.pan([p[0] - start[0], p[1] - start[1]]));
             map.refresh();
         }
+    };
+    let end = move |_: PointerEvent| {
+        pan.set(None);
+        selecting.set(false)
     };
     let wheel = move |e: WheelEvent| {
         e.prevent_default();
@@ -333,9 +358,10 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
         </header>
         <section class="stage map-stage">
             <canvas node_ref=canvas aria-label="World map" class:dragging=move ||pan.get().is_some()
-                on:pointerdown=down on:pointermove=motion on:pointerup=move |_|pan.set(None)
-                on:pointercancel=move |_|pan.set(None) on:pointerleave=move |_|cursor.set(None)
+                on:pointerdown=down on:pointermove=motion on:pointerup=end
+                on:pointercancel=end on:pointerleave=move |_|cursor.set(None)
                 on:contextmenu=move |e|e.prevent_default() on:wheel=wheel/>
+            <CropTools footprint view proceed=Callback::new(move |_| {})/>
             <form class="jump" on:submit=jump>
                 <input aria-label="X, Z" placeholder="X, Z" autocomplete="off" prop:value=move ||field.get()
                     aria-invalid=move ||invalid.get().to_string()

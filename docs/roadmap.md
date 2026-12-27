@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Next task** [M02.1, Select a footprint](milestones/02-region-selection.md#tasks). Draw across zero in either direction and check inclusive bounds and heights.
+**Next task** [M02.2, Retain the full crop](milestones/02-region-selection.md#tasks). Read the selected sections and check for missing chunks before publishing a preview.
 
 Start with the [agent guide](README.md). M00 established the runtime and tested graphics and terrain assumptions. The product owner approved the [interface](specifications/user-interface.md) on 2026-12-27. Use those layouts and [decisions D10 onward](decisions/README.md#d10-inspect-layers-in-3d-only) for implementation. The watchtower grid was a graphics experiment. Each milestone below needs evidence from the running app.
 
@@ -8,7 +8,7 @@ Start with the [agent guide](README.md). M00 established the runtime and tested 
 | --- | --- | --- | --- |
 | [M00 Foundation and prototypes](milestones/00-foundation.md) | Done | None | Run locally, link Figma prototypes, test graphics and terrain assumptions |
 | [M01 World import and map](milestones/01-world-import.md) | Done | M00 | Open, cancel or retry an import and find the academy from spawn or X and Z |
-| [M02 Region selection](milestones/02-region-selection.md) | Ready | M01 | Outline a footprint, set heights and continue to a 3D preview |
+| [M02 Region selection](milestones/02-region-selection.md) | In progress | M01 | Outline a footprint, set heights and continue to a 3D preview |
 | [M03 Textured models and layers](milestones/03-rendering.md) | Planned | M02 | Switch between the complete model and a 3D cutaway on one canvas, then scrub layers |
 | [M04 Building materials](milestones/04-materials.md) | Planned | M03 | Inspect by name, measure and open Materials for a layer or the whole build |
 | [M05 Library](milestones/05-library.md) | Planned | M04 | Save to the viewer, rename, check occupied dimensions and edit without the world |
