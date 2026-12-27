@@ -25,9 +25,33 @@ Measure takes two visible block picks. Show the inclusive span and the interveni
 
 Resolve models from locally imported Java 1.21 block states, geometry and textures. For example, [stone brick stairs](https://raw.githubusercontent.com/misode/mcmeta/1.21-assets/assets/minecraft/blockstates/stone_brick_stairs.json) use facing, half and shape together. Preserve connections, transparent surfaces, fluid levels and waterlogging. Render the supported decorations and block details listed in [world import](world-import.md). Show stored redstone states without simulating updates.
 
-The Java 1.21 client supplies entity textures for heads and containers. The renderer uses the [chest atlas orientation](https://mojira.dev/MC-161338) and adapts the [Deepslate special renderer](https://github.com/misode/deepslate/blob/main/src/render/SpecialRenderer.ts) layout for the dragon head. See its [license](../../crates/minecraft/DEEPSLATE-LICENSE). No skin lookup or block animation is required.
+The Java 1.21 client supplies entity textures for heads and containers. The renderer uses the [chest atlas orientation](https://mojira.dev/MC-161338) and adapts the [Deepslate special renderer](https://github.com/misode/deepslate/blob/main/src/render/SpecialRenderer.ts) layouts for the dragon head and decorated pot. See its [license](../../crates/minecraft/DEEPSLATE-LICENSE). No skin lookup or block animation is required.
 
 Draw a crossed white block for a missing model. Keep it pickable by name and retain its identifier and coordinates internally. A rendering failure must never remove a block from [material counts](materials.md).
+
+### Java 1.21 block entities
+
+Use the placed state for a static guide. Keep every detail on its block's selection key, even where it extends into a neighboring cell. The carried item picture can differ from the placed model.
+
+| Block | Treatment |
+| --- | --- |
+| Sign, hanging sign | Draw the wood, post, chains or bar from the sign skin. Draw both text faces. The local ASCII font uses a question mark for unsupported characters. |
+| Chest, trapped chest, ender chest | Draw closed halves, including the lid exterior and front latch. No seasonal skin or inventory. |
+| Head, skull | Draw the corresponding skin and head shape. Use the local default player skin. The dragon jaw and piglin ears stay still. |
+| Banner | Draw the pole, crossbar, dyed cloth and supported patterns. No wind. |
+| Shulker box | Draw an overlapping lid and base in the stored direction. Keep it closed. |
+| Bed | Draw each half with its own sides, top, end, underside and legs. |
+| Conduit | Draw the inactive shell. Activation effects depend on live world conditions. |
+| Bell | Combine each support model with a stationary gold body and rim. |
+| Decorated pot | Draw the 14 × 16 × 14 body, neck, rim and up to four stored sherd patterns. Omit the contents. |
+| Enchanting table, lectern | Add a static open book to the table and to a lectern with a book. Omit text, particles and page motion. |
+| Campfire, soul campfire | Use the block model and the first flame frame when lit. Omit cooking items and smoke. |
+| Beacon | Use the base, crystal and glass model. Omit the beam. |
+| End portal, end gateway | Use static portal textures and the appropriate height. Omit the animated sky and beams. |
+| Spawner, trial spawner, vault | Use the block state model. Omit spinning mobs, reward previews and particles. |
+| Brushable sand and gravel | Use the saved dust level. Omit the transient item emerging while brushing. |
+| Structure block | Use the saved mode model. Omit the operator's editing bounds. |
+| Moving piston | Mark this transient state with the crossed placeholder and a survival notice. The moving block cannot be inferred from its block state alone. Ordinary pistons and extended heads use the game models. |
 
 ## Proposed rendering strategy
 

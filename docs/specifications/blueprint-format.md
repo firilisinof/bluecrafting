@@ -11,7 +11,7 @@ The durable unit is one extracted structure. Its saved volume includes excluded 
 | Identity and version | Stable structure ID, name, format version, original game data version and source metadata sufficient to explain the import |
 | Source volume | Signed origin, dimensions and the exact block state at each position inside the crop, including air |
 | Palette | Namespaced block ID and complete state properties, including orientation, shape, half and waterlogging |
-| Decorations | Block-linked sign and banner details, plus stable identities, placement and appearance for supported decorative entities |
+| Decorations | Block-linked sign, banner and decorated pot details, plus stable identities, placement and appearance for supported decorative entities |
 | Extraction | Original working selection, heuristic class per assessed position and explicit include or exclude edits |
 
 Preserve the original positions even when an edit removes a block from the guide. Never persist player data, container contents, executable commands or a required absolute source path. Unknown block IDs retain their identity and properties for inspection. Report unavailable content explicitly.

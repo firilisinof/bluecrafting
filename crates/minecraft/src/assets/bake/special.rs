@@ -1,5 +1,6 @@
 // models whose geometry Java normally supplies outside its block model files
 mod containers;
+mod furniture;
 mod heads;
 
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
@@ -84,14 +85,13 @@ impl Frame {
     fn quad(self, faces: &mut Vec<Template>, [p, u, v]: [Vec3; 3], paint: Paint) {
         let xyz = [self.origin + self.axes * p, self.axes * u, self.axes * v];
         let normal = xyz[1].cross(xyz[2]).normalize_or_zero();
-        let texture = paint.texture;
         faces.push(template(
             xyz,
-            texture,
+            Some(paint.texture),
             [Vec2::Y, Vec2::ONE, Vec2::ZERO],
             paint.tint,
             if paint.glow { 1. } else { shade(normal) },
-            if texture.is_some() { 0. } else { -2. },
+            0.,
             0,
         ));
     }
@@ -99,7 +99,7 @@ impl Frame {
 
 #[derive(Clone, Copy)]
 pub(super) struct Paint {
-    texture: Option<Sprite>,
+    texture: Sprite,
     tint: Vec3,
     pub glow: bool,
 }
@@ -107,15 +107,8 @@ pub(super) struct Paint {
 impl Paint {
     pub fn new(s: Sprite) -> Self {
         Self {
-            texture: Some(s),
+            texture: s,
             tint: Vec3::ONE,
-            glow: false,
-        }
-    }
-    pub fn solid(color: u32) -> Self {
-        Self {
-            texture: None,
-            tint: rgb(color),
             glow: false,
         }
     }
@@ -124,10 +117,8 @@ impl Paint {
         self
     }
     pub fn rect(mut self, [x, y, w, h]: [f32; 4]) -> Self {
-        if let Some(texture) = &mut self.texture {
-            texture.origin += Vec2::new(x, y);
-            texture.size = Vec2::new(w, h);
-        }
+        self.texture.origin += Vec2::new(x, y);
+        self.texture.size = Vec2::new(w, h);
         self
     }
 }
@@ -201,27 +192,30 @@ impl Baker<'_> {
             } else {
                 [24., 12., 2.]
             };
+            let depth = if hanging { 1. } else { 2. / 3. };
             sign.skin(
                 &mut self.faces,
-                [-w / 2., -h / 2., -0.7],
-                [w / 2., h / 2., 0.7],
+                [-w / 2., -h / 2., -depth],
+                [w / 2., h / 2., depth],
                 texture,
                 if hanging { [0., 12.] } else { [0., 0.] },
                 skin,
             );
             if hanging {
-                let iron = self.paint("block/iron_block")?;
-                for x in [-5., 5.] {
-                    frame.cube(
-                        &mut self.faces,
-                        [x - 0.45, 10., -0.45],
-                        [x + 0.45, 16., 0.45],
-                        iron,
-                    );
-                }
+                frame.chains(
+                    &mut self.faces,
+                    texture,
+                    state.property("attached") == "true" && !wall,
+                );
                 if wall {
-                    let plank = self.paint(&format!("block/{wood}_planks"))?;
-                    frame.cube(&mut self.faces, [-8., 14., -2.], [8., 16., 2.], plank);
+                    frame.skin(
+                        &mut self.faces,
+                        [-8., 14., -2.],
+                        [8., 16., 2.],
+                        texture,
+                        [0., 0.],
+                        [16., 2., 4.],
+                    );
                 }
             } else if !wall {
                 frame.skin(
@@ -239,32 +233,33 @@ impl Baker<'_> {
                 .paint("entity/banner/base")?
                 .dyed(color)
                 .rect([1., 1., 20., 40.]);
-            let pole = self.paint("block/oak_planks")?;
+            let pole = self.paint("entity/banner_base")?;
             if !wall {
-                frame.cube(&mut self.faces, [-0.68, 0., -0.68], [0.68, 28., 0.68], pole)
+                frame.skin(
+                    &mut self.faces,
+                    [-0.68, 0., -0.68],
+                    [0.68, 28., 0.68],
+                    pole,
+                    [44., 0.],
+                    [2., 42., 2.],
+                )
             }
             let f = flag(state);
-            f.cube(&mut self.faces, [-6.7, -0.5, -0.6], [6.7, 0.8, 0.6], pole);
+            f.skin(
+                &mut self.faces,
+                [-6.7, -0.5, -0.6],
+                [6.7, 0.8, 0.6],
+                pole,
+                [0., 42.],
+                [20., 2., 2.],
+            );
             f.cube(&mut self.faces, [-6.67, -26.67, 0.6], [6.67, 0., 1.], cloth);
         } else if id.ends_with("_skull") || id.ends_with("_head") && id != "piston_head" {
             return frame.head(self, state);
         } else if matches!(id, "chest" | "ender_chest" | "trapped_chest") {
             frame.chest(self, state)?;
         } else if let Some(color) = id.strip_suffix("_bed") {
-            let tex = self.paint(&format!("entity/bed/{color}"))?;
-            let head = state.property("part") == "head";
-            let y = if head { 6. } else { 28. };
-            frame.cube(
-                &mut self.faces,
-                [-8., 3., -8.],
-                [8., 9., 8.],
-                tex.rect([6., y, 16., 16.]),
-            );
-            let leg = tex.rect([53., 4., 3., 3.]);
-            let z = if head { 5. } else { -8. };
-            for x in [-8., 5.] {
-                frame.cube(&mut self.faces, [x, 0., z], [x + 3., 3., z + 3.], leg)
-            }
+            frame.bed(self, state, color)?;
         } else if let Some(prefix) = id.strip_suffix("shulker_box") {
             let name = if prefix.is_empty() {
                 "shulker".to_owned()
@@ -296,17 +291,7 @@ impl Baker<'_> {
                 [16., 12., 16.],
             );
         } else if id == "decorated_pot" {
-            let side = self.paint("entity/decorated_pot/decorated_pot_side")?;
-            let top = self.paint("block/terracotta")?;
-            frame.cube(&mut self.faces, [-7., 0., -7.], [7., 13., 7.], side);
-            frame.cube(&mut self.faces, [-3., 13., -3.], [3., 15., 3.], top);
-            frame.cube(&mut self.faces, [-4., 15., -4.], [4., 16., 4.], top);
-            frame.cube(
-                &mut self.faces,
-                [-3., 15.95, -3.],
-                [3., 16.01, 3.],
-                Paint::solid(0x30190f),
-            );
+            frame.pot(self)?;
         } else if id == "conduit" {
             let tex = self.paint("entity/conduit/base")?;
             frame.skin(

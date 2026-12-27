@@ -118,6 +118,19 @@ pub fn attached(data: &Tags) -> Result<Option<Decoration>> {
     let keys: &[&str] = match kind {
         "minecraft:sign" | "minecraft:hanging_sign" => &["front_text", "back_text", "is_waxed"],
         "minecraft:banner" => &["patterns"],
+        "minecraft:decorated_pot" => {
+            let Some(Value::List(parts)) = data.get("sherds") else {
+                return Ok(None);
+            };
+            ensure!(
+                parts.len() <= 4
+                    && parts
+                        .iter()
+                        .all(|p| p.as_str().is_some_and(|s| s.len() <= 128)),
+                "invalid decorated pot pattern"
+            );
+            &["sherds"]
+        }
         _ => return Ok(None),
     };
     let anchor = coords(data, ["x", "y", "z"])?;
@@ -170,4 +183,29 @@ pub fn entity(data: &Tags) -> Result<Option<Decoration>> {
         rotation: vec_of::<2>(data, "Rotation")?.map(|v| v as f32),
         details: details(data, keys)?,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use fastnbt::nbt;
+
+    #[test]
+    fn pots_preserve_the_face_order_without_storing_their_contents() -> Result<()> {
+        let Value::Compound(data) = nbt!({
+            "id":"minecraft:decorated_pot", "x":-4, "y":1, "z":2,
+            "sherds":["minecraft:brick","minecraft:archer_pottery_sherd","minecraft:brick","minecraft:heart_pottery_sherd"],
+            "item":{"id":"minecraft:diamond","count":42}
+        }) else {
+            unreachable!()
+        };
+        let pot = attached(&data)?.unwrap();
+        assert!(pot.attached());
+        assert_eq!(pot.anchor, [-4, 1, 2]);
+        assert_eq!(pot.details.len(), 1);
+        let sides: Vec<String> = serde_json::from_str(&pot.details["sherds"])?;
+        assert_eq!(sides[1], "minecraft:archer_pottery_sherd");
+        assert_eq!(sides[3], "minecraft:heart_pottery_sherd");
+        Ok(())
+    }
 }

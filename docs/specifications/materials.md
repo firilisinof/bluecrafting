@@ -35,7 +35,7 @@ Resolve multipart objects in the full extraction before filtering by layer. The 
 | Painting, frame or armor stand | One per included entity. Also count each displayed item or occupied equipment slot once. Omit container contents. |
 | No matching item or no direct survival placement | Keep separate mapping and survival notices. Give each a location in the original selection. Reject an unreadable or ungenerated chunk before offering any quantities. |
 
-Count the finished item for decorated blocks. This list covers the placed banner and displayed equipment. It does not estimate cosmetic dyes, patterns, armor trims, wear or custom text. Preserve those supported details in the volume.
+Count the finished item for decorated blocks. This list covers the placed banner and displayed equipment. It does not estimate cosmetic dyes, banner patterns, pottery sherds, armor trims, wear or custom text. Preserve those supported details in the volume.
 
 ## Raw materials
 

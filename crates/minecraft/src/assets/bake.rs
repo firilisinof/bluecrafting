@@ -255,6 +255,7 @@ impl Baker<'_> {
             if !matches!(id, "water" | "lava" | "bubble_column") {
                 if !self.special(state)? {
                     self.elements(state, &mut shape)?;
+                    self.with_block_model(state)?;
                 }
                 ensure!(self.faces.len() > shape.start as usize, "No model faces");
             }

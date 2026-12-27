@@ -111,3 +111,11 @@ One door spanning two layers requires one door item. One double slab requires tw
 - Addressed the three other suggestions from the second review. An open disclosure now stays open through a layer change. Reopening Materials resets both groups. The redstone wire fixture now has all four connection states and its original color. Very small dark items such as Melon Seeds get the same lighter backing as black blocks.
 - In Chrome 159 checked that Placement notes stayed open after following an upper-door reference to the layer below, then closed with the panel. Rechecked incomplete counts, retries, the redstone model and the sheet at display size. Passed 36 Rust tests, native and Wasm lint and the targeted browser cases.
 - Next, repeat the complete verification run and request a new M04 decision.
+
+### M04.3 · 2026-12-27 · Java block entities
+
+- Opus 5.6 at high effort gave a green flag at `b16f88b` after inspecting 27 of 43 screenshots and the two changes since `642f812`. Kept M04 open for note 29. I confirmed repeated pillows on bed sides, missing bell bodies and gaps on both sides of decorated pots.
+- Fixed all three and used the original textures for chains, hanging sign bars, banner poles and books. Imported the four pot sherds without the contents. Documented the [static block entity coverage](../specifications/rendering.md#java-121-block-entities), including the unsupported transient moving piston, which remains identifiable by name. Also covered the optional rotated double chest check.
+- Ran `furniture.cjs` in Chrome 159 on macOS and reviewed 10 new shots. Picked the gold body in all four mounts, the outer edges and upper rim of both pots, both books and both sides of the east-facing latch. The blanket and single pillow gave RGB (53, 77, 158) and (244, 244, 244). The heart differed from the plain pot. Checked three painted faces and two pots in the list. The 42 diamonds inside the pot were absent. Both halves of the bed count once together.
+- Passed 37 Rust tests, native and Wasm lint and the 899-picture coverage check. Repeated the hand-counted tower layer and the academy icon run. All 98 and 253 pictures loaded in 176 and 368 ms.
+- Next, repeat all checks and have Opus review the additional corrections before closing M04.

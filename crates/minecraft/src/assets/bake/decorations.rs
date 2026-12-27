@@ -115,6 +115,25 @@ impl Baker<'_> {
     }
 
     fn attached(&mut self, state: &State, d: &Decoration) -> Result<()> {
+        if d.kind == "minecraft:decorated_pot" {
+            let frame = Frame::block(state);
+            let sherds = get(d, "sherds");
+            // Java stores back, left, right, front, with plain brick as the default
+            for (i, angle) in [PI, -FRAC_PI_2, FRAC_PI_2, 0.].into_iter().enumerate() {
+                let Some(pattern) = id(&sherds[i]).strip_suffix("_pottery_sherd") else {
+                    continue;
+                };
+                let skin =
+                    self.paint(&format!("entity/decorated_pot/{pattern}_pottery_pattern"))?;
+                frame.at([0.; 3], Mat3::from_rotation_y(angle)).panel(
+                    &mut self.faces,
+                    [-7., 0., 7.003],
+                    [14., 16.],
+                    skin.rect([1., 0., 14., 16.]),
+                );
+            }
+            return Ok(());
+        }
         if d.kind == "minecraft:banner" {
             let frame = flag(state);
             let patterns = get(d, "patterns");
@@ -144,6 +163,11 @@ impl Baker<'_> {
             return Ok(());
         }
         let (frame, w, h) = board(state);
+        let depth = if state.id().ends_with("_hanging_sign") {
+            1.04
+        } else {
+            0.71
+        };
         let texture = self.paint("font/ascii")?;
         for (name, angle) in [("front_text", 0.), ("back_text", PI)] {
             let face = get(d, name);
@@ -171,7 +195,7 @@ impl Baker<'_> {
                     let code = if c.is_ascii_graphic() { c as u32 } else { 63 };
                     let x = (j as f32 - n as f32 / 2.) * scale * 0.75;
                     let g = glyph.rect([(code % 16 * 8) as f32, (code / 16 * 8) as f32, 8., 8.]);
-                    board.panel(&mut self.faces, [x, y, 0.74], [scale, scale], g);
+                    board.panel(&mut self.faces, [x, y, depth], [scale, scale], g);
                 }
             }
         }

@@ -70,7 +70,10 @@ impl Decoration {
     pub fn attached(&self) -> bool {
         matches!(
             self.kind.as_str(),
-            "minecraft:sign" | "minecraft:hanging_sign" | "minecraft:banner"
+            "minecraft:sign"
+                | "minecraft:hanging_sign"
+                | "minecraft:banner"
+                | "minecraft:decorated_pot"
         )
     }
 }
