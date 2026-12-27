@@ -59,6 +59,10 @@ impl Game {
         })))
     }
 
+    pub fn data(&self) -> Option<Arc<GameData>> {
+        self.0.lock().unwrap().data.clone()
+    }
+
     pub fn routes(&self) -> Router {
         Router::new()
             .route("/api/game", get(status).post(start))

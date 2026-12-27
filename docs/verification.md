@@ -44,11 +44,12 @@ node tests/browser/revisions.cjs
 node tests/browser/region.cjs
 node tests/browser/edges.cjs
 node tests/browser/game.cjs
+node tests/browser/models.cjs
 ```
 
 The map check covers missing WebGPU, adapter failure, device rejection and loss, signed input, panning, zoom, resize, spawn and returning to the library. The import check generates disposable saves for cancellation, late results, damaged chunks, invalid versions, broken archives and choosing among worlds. Test the actual native panel separately with the environment variable unset.
 
-The footprint check draws across zero, then tries invalid heights and excessive sizes. The crop and revisions checks test incomplete data, cancellation and responses arriving out of order. Preview orbits an 18-block cube with eight distinct corners and then crops down to the hidden gold block. Region checks retry a damaged entity file. Edges checks recovery after GPU failure, an empty crop and the bottom and top of the Overworld.
+The footprint check draws across zero, then tries invalid heights and excessive sizes. The crop and revisions checks test incomplete data, cancellation and responses arriving out of order. Preview orbits an 18-block cube with eight distinct corners and then crops down to the hidden gold block. Region checks retry a damaged entity file. Edges checks recovery after GPU failure, an empty crop and the bottom and top of the Overworld. Models omits a model from a temporary copy of the JAR. It picks a crossed placeholder, stairs, partial blocks, water and decorations in both color modes.
 
 ## Desktop probe checks
 

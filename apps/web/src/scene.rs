@@ -2,13 +2,39 @@ use std::sync::Arc;
 
 use gloo_timers::future::TimeoutFuture;
 use leptos::{ev, html, prelude::*, task::spawn_local};
-use renderer::{Camera, Grid, Models, SceneGpu};
+use renderer::{Camera, Grid, Models, SceneGpu, Theme};
 use web_sys::{PointerEvent, WheelEvent};
 
 use crate::{Page, Project, Ui};
 
+fn theme(canvas: &web_sys::HtmlCanvasElement) -> Theme {
+    let styles = window().get_computed_style(canvas).ok().flatten();
+    let read = |name: &str| {
+        let value = styles
+            .as_ref()
+            .and_then(|s| s.get_property_value(name).ok())
+            .unwrap_or_default();
+        let hex = value.trim().trim_start_matches('#');
+        let mut bytes = u32::from_str_radix(hex, 16)
+            .unwrap_or_default()
+            .to_be_bytes();
+        if hex.len() == 6 {
+            bytes = [bytes[1], bytes[2], bytes[3], 255]
+        }
+        bytes.map(|b| f32::from(b) / 255.)
+    };
+    Theme {
+        clear: read("--drawing-clear"),
+        ink: read("--drawing-ink"),
+        accent: read("--drawing-highlight"),
+        contrast: read("--drawing-contrast"),
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Scene {
+    simplified: RwSignal<bool>,
+    grid: StoredValue<Option<Grid>>,
     project: StoredValue<Arc<Project>>,
     gpu: StoredValue<Option<SceneGpu>, LocalStorage>,
     camera: RwSignal<Camera>,
@@ -42,10 +68,14 @@ impl Scene {
         let Some(camera) = self.camera.try_get_untracked() else {
             return;
         };
-        let picked = self.picked.get_untracked();
+        let picked = self.picked.get_untracked().and_then(|key| {
+            self.project
+                .with_value(|p| p.volume.anchor(key).map(|pos| p.volume.bounds.offset(pos)))
+        });
         let ratio = window().device_pixel_ratio().min(2.) as f32;
         self.gpu.update_value(|gpu| {
             if let Some(gpu) = gpu {
+                gpu.simplified = self.simplified.get_untracked();
                 if let Err(why) = gpu.draw(camera, ratio, true, picked) {
                     self.failure.set(Some(why));
                 } else if self.progress.get_untracked() == 100 && !self.ready.get_untracked() {
@@ -74,9 +104,20 @@ impl Scene {
 
     async fn prepare(self, canvas: web_sys::HtmlCanvasElement) -> Result<(), String> {
         let project = self.project.get_value();
-        let models = Models::cubes(&project.volume);
+        let colors = theme(&canvas);
+        let path = format!("{}/models", project.path);
+        let bytes = crate::send(gloo_net::http::Request::get(&path))
+            .await?
+            .binary()
+            .await
+            .map_err(|_| "Could not read the block models.")?;
+        if self.camera.is_disposed() {
+            return Ok(());
+        }
+        let models = Models::decode(&bytes, &project.volume)?;
+        drop(bytes);
         let failure = self.failure;
-        let mut gpu = SceneGpu::open(canvas, &models.faces, move |msg| {
+        let mut gpu = SceneGpu::open(canvas, &models, colors, move |msg| {
             failure.try_set(Some(msg));
         })
         .await?;
@@ -96,6 +137,7 @@ impl Scene {
                 }
             }
         }
+        self.grid.set_value(Some(grid));
         self.gpu.set_value(Some(gpu));
         self.progress.set(100);
         self.schedule();
@@ -137,8 +179,15 @@ impl Scene {
             return String::new();
         };
         self.project.with_value(|p| {
-            let pos = p.volume.bounds.point(key);
-            let name = p.volume.at(pos).map_or("", |s| s.id()).replace('_', " ");
+            let Some(pos) = p.volume.anchor(key) else {
+                return String::new();
+            };
+            let name = p
+                .volume
+                .identifier(key)
+                .unwrap_or_default()
+                .trim_start_matches("minecraft:")
+                .replace('_', " ");
             let [x, y, z] = pos;
             format!("{name} · X {x} · Y {y} · Z {z}")
         })
@@ -164,6 +213,8 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     let size = format!("{w} × {d} × {h}");
     let canvas = NodeRef::<html::Canvas>::new();
     let scene = Scene {
+        grid: StoredValue::new(None),
+        simplified: RwSignal::new(false),
         camera: RwSignal::new(Camera::new(bounds.size(), [1.; 2])),
         project: StoredValue::new(project.clone()),
         gpu: StoredValue::new_local(None),
@@ -272,6 +323,8 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             <small class="empty-scene" hidden=move ||!scene.ready.get()||scene.faces.get()!=0>"No blocks in this range. Go back to adjust the bounds."</small>
             <div class="scene-nav row" hidden=move ||!scene.ready.get()>
                 <small>"Drag to orbit · Shift-drag to pan · Scroll to zoom"</small>
+                <button aria-pressed=move ||scene.simplified.get().to_string() title="Toggle simplified block colors"
+                    on:click=move |_|{scene.simplified.update(|v| *v = !*v);scene.schedule()}>"Simple colors"</button>
                 <button title="Reset camera" on:click=move |_|scene.reset()>"Fit"</button>
             </div>
         </section>

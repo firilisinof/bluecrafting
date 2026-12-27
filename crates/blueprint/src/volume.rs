@@ -70,6 +70,26 @@ impl Volume {
         }
     }
 
+    pub fn anchor(&self, key: u32) -> Option<Position> {
+        if key < self.bounds.volume() {
+            Some(self.bounds.point(key))
+        } else {
+            self.decorations
+                .get((key - self.bounds.volume()) as usize)
+                .map(|d| d.anchor)
+        }
+    }
+
+    pub fn identifier(&self, key: u32) -> Option<&str> {
+        if key < self.bounds.volume() {
+            self.at(self.bounds.point(key)).map(|s| s.name.as_str())
+        } else {
+            self.decorations
+                .get((key - self.bounds.volume()) as usize)
+                .map(|d| d.kind.as_str())
+        }
+    }
+
     pub fn visit_rows(&self, mut row: impl FnMut(u32, usize, &[u16])) {
         for (i, cells) in self.sections.iter().enumerate() {
             let b = self.bounds.section(i as u32);

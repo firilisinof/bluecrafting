@@ -1,4 +1,11 @@
 :root {
+    --drawing-clear: #00000000;
+    --drawing-ink: #171d23;
+    --drawing-highlight: #ffffff;
+    --drawing-contrast: #ffffff;
+    --shadow-panel: 0 2px 12px #151c2420;
+    --shadow-control: 0 1px 5px #151c2420;
+    --font: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     --ink: #1a1a1a;
     --muted: #595959;
     --canvas: #f2f2f2;
@@ -6,7 +13,7 @@
     --border: #c4c4c4;
     --focus: #216763;
     color: var(--ink);
-    font: 13px/18px -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font: 13px/18px var(--font);
     background: var(--canvas);
     color-scheme: light;
 }
@@ -98,7 +105,7 @@ progress::-webkit-progress-value { background: var(--ink); border-radius: 4px; t
 .map-nav button:not(:first-child) { width:32px; font-size:17px; }
 .map-status { bottom:16px; left:16px; font-variant-numeric:tabular-nums; pointer-events:none; }
 .map-status > * { background:rgba(255,255,255,.94); padding:6px 10px; border-radius:4px; }
-.map-stage :is(button,input,output) { box-shadow:0 1px 5px #151c2420; }
+.map-stage :is(button,input,output) { box-shadow:var(--shadow-control); }
 .loading { color:var(--muted); }
 .map-warning {
     position:absolute;
@@ -131,7 +138,7 @@ progress::-webkit-progress-value { background: var(--ink); border-radius: 4px; t
     left:50%;
     transform:translateX(-50%);
     background:white;
-    box-shadow:0 2px 12px #151c2420;
+    box-shadow:var(--shadow-panel);
     border-radius:6px;
     padding:9px 10px;
     width:max-content;
@@ -159,7 +166,7 @@ progress::-webkit-progress-value { background: var(--ink); border-radius: 4px; t
     border-radius:6px;
     padding:9px 10px;
     background:white;
-    box-shadow:0 2px 12px #151c2420;
+    box-shadow:var(--shadow-panel);
     overflow-wrap:anywhere;
 }
 .crop-result progress { width:128px; }

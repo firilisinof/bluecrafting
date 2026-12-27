@@ -2,7 +2,16 @@ use futures_channel::oneshot;
 use web_sys::HtmlCanvasElement;
 use wgpu::{util::DeviceExt, *};
 
-use crate::{Batch, Camera, MAX_FACES, Template, gpu::Gpu};
+use crate::{Batch, Camera, MAX_FACES, Models, gpu::Gpu};
+use blueprint::ATLAS_WIDTH;
+
+#[derive(Clone, Copy)]
+pub struct Theme {
+    pub clear: [f32; 4],
+    pub ink: [f32; 4],
+    pub accent: [f32; 4],
+    pub contrast: [f32; 4],
+}
 
 pub struct SceneGpu {
     gpu: Gpu,
@@ -15,11 +24,14 @@ pub struct SceneGpu {
     ids: Texture,
     chunks: Vec<Chunk>,
     pub faces: usize,
+    pub theme: Theme,
+    pub simplified: bool,
 }
 
 struct Chunk {
     buffer: Buffer,
     count: u32,
+    blend: bool,
 }
 
 fn attachment(gpu: &Gpu, format: TextureFormat) -> Texture {
@@ -43,7 +55,7 @@ fn attachment(gpu: &Gpu, format: TextureFormat) -> Texture {
 fn pipeline(gpu: &Gpu, shader: &ShaderModule, overlay: bool) -> RenderPipeline {
     let color = ColorTargetState {
         format: gpu.config.format,
-        blend: overlay.then_some(BlendState::ALPHA_BLENDING),
+        blend: Some(BlendState::ALPHA_BLENDING),
         write_mask: ColorWrites::ALL,
     };
     let targets = [Some(color), Some(TextureFormat::R32Uint.into())];
@@ -113,7 +125,8 @@ fn append_box(lines: &mut Vec<[f32; 8]>, min: [f32; 3], max: [f32; 3], style: f3
 impl SceneGpu {
     pub async fn open(
         canvas: HtmlCanvasElement,
-        templates: &[Template],
+        resources: &Models,
+        theme: Theme,
         loss: impl Fn(String) + Send + 'static,
     ) -> Result<Self, String> {
         let gpu = Gpu::open(canvas, loss).await?;
@@ -124,10 +137,11 @@ impl SceneGpu {
         let pipeline = pipeline(&gpu, &shader, false);
         let frame = device.create_buffer(&BufferDescriptor {
             label: Some("camera"),
-            size: 96,
+            size: 144,
             usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
+        let templates = resources.faces.as_slice();
         let content = if templates.is_empty() {
             &[[[0.; 4]; 6]][..]
         } else {
@@ -141,6 +155,33 @@ impl SceneGpu {
             contents: bytemuck::cast_slice(content),
             usage: BufferUsages::STORAGE,
         });
+        let size = Extent3d {
+            width: ATLAS_WIDTH as u32,
+            height: (resources.pixels.len() / (ATLAS_WIDTH * 4)) as u32,
+            depth_or_array_layers: 1,
+        };
+        let atlas = device.create_texture(&TextureDescriptor {
+            label: Some("local game textures"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: TextureDimension::D2,
+            format: TextureFormat::Rgba8Unorm,
+            usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        gpu.queue.write_texture(
+            atlas.as_image_copy(),
+            &resources.pixels,
+            TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(ATLAS_WIDTH as u32 * 4),
+                rows_per_image: None,
+            },
+            size,
+        );
+        let texture = atlas.create_view(&Default::default());
         let entries = [
             BindGroupEntry {
                 binding: 0,
@@ -149,6 +190,10 @@ impl SceneGpu {
             BindGroupEntry {
                 binding: 1,
                 resource: models.as_entire_binding(),
+            },
+            BindGroupEntry {
+                binding: 2,
+                resource: BindingResource::TextureView(&texture),
             },
         ];
         let group = device.create_bind_group(&BindGroupDescriptor {
@@ -179,29 +224,34 @@ impl SceneGpu {
             ids,
             chunks: vec![],
             faces: 0,
+            theme,
+            simplified: false,
         })
     }
 
     pub fn upload(&mut self, batch: Batch) -> Result<(), String> {
-        if batch.faces.is_empty() {
-            return Ok(());
-        }
-        self.faces += batch.faces.len();
-        if self.faces > MAX_FACES {
-            return Err("Too much detail for one preview. Select a smaller area.".into());
-        }
-        let buffer = self
-            .gpu
-            .device
-            .create_buffer_init(&util::BufferInitDescriptor {
-                label: Some("exposed block faces"),
-                contents: bytemuck::cast_slice(&batch.faces),
-                usage: BufferUsages::VERTEX,
+        for (blend, instances) in [(false, batch.faces), (true, batch.translucent)] {
+            if instances.is_empty() {
+                continue;
+            }
+            self.faces += instances.len();
+            if self.faces > MAX_FACES {
+                return Err("Too much detail for one preview. Select a smaller area.".into());
+            }
+            let buffer = self
+                .gpu
+                .device
+                .create_buffer_init(&util::BufferInitDescriptor {
+                    label: Some("exposed block faces"),
+                    contents: bytemuck::cast_slice(&instances),
+                    usage: BufferUsages::VERTEX,
+                });
+            self.chunks.push(Chunk {
+                buffer,
+                count: instances.len() as u32,
+                blend,
             });
-        self.chunks.push(Chunk {
-            buffer,
-            count: batch.faces.len() as u32,
-        });
+        }
         Ok(())
     }
 
@@ -225,7 +275,15 @@ impl SceneGpu {
             c,
             p,
             [size[0], size[1], size[2], 0.],
-            [camera.viewport[0], camera.viewport[1], 0., 0.],
+            [
+                camera.viewport[0],
+                camera.viewport[1],
+                f32::from(self.simplified),
+                0.,
+            ],
+            self.theme.ink,
+            self.theme.accent,
+            self.theme.contrast,
         ];
         self.gpu
             .queue
@@ -253,10 +311,10 @@ impl SceneGpu {
                     color(
                         &output,
                         LoadOp::Clear(Color {
-                            r: 0.949,
-                            g: 0.949,
-                            b: 0.949,
-                            a: 1.,
+                            r: self.theme.clear[0] as f64,
+                            g: self.theme.clear[1] as f64,
+                            b: self.theme.clear[2] as f64,
+                            a: self.theme.clear[3] as f64,
                         }),
                     ),
                     color(&ids, LoadOp::Clear(Color::TRANSPARENT)),
@@ -273,7 +331,10 @@ impl SceneGpu {
             });
             pass.set_pipeline(&self.pipeline);
             pass.set_bind_group(0, &self.group, &[]);
-            for chunk in &self.chunks {
+            for chunk in [false, true]
+                .into_iter()
+                .flat_map(|blend| self.chunks.iter().filter(move |chunk| chunk.blend == blend))
+            {
                 pass.set_vertex_buffer(0, chunk.buffer.slice(..));
                 pass.draw(0..4, 0..chunk.count);
             }

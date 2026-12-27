@@ -1,4 +1,6 @@
+mod bake;
 mod model;
+mod texture;
 pub use model::{Element, ElementFace, Part, Rotation};
 
 use std::{

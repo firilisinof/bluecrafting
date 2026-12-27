@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Next task** [M03.2, Resolve block geometry](milestones/03-rendering.md#tasks). Draw resolved elements and textures, then verify picking against partial shapes.
+**Next task** [M03.3, Scrub layers](milestones/03-rendering.md#tasks). Apply the approved paper and controls, add layer cuts and measure loaded navigation.
 
 Start with the [agent guide](README.md). M00 established the runtime and tested graphics and terrain assumptions. The product owner approved the [interface](specifications/user-interface.md) on 2026-12-27. Use those layouts and [decisions D10 onward](decisions/README.md#d10-inspect-layers-in-3d-only) for implementation. The watchtower grid was a graphics experiment. Each milestone below needs evidence from the running app.
 

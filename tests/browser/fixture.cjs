@@ -8,6 +8,9 @@ const bin = Buffer.concat
 const int=n=>{const b=Buffer.alloc(4);b.writeInt32BE(n);return b}
 const text=s=>{const b=Buffer.from(s);return bin([Buffer.from([b.length>>8,b.length&255]),b])}
 const byte=n=>({tag:1,b:Buffer.from([n])})
+const intArray=nums=>({tag:11,b:bin([int(nums.length),...nums.map(int)])})
+const double=n=>{const b=Buffer.alloc(8);b.writeDoubleBE(n);return {tag:6,b}}
+const float=n=>{const b=Buffer.alloc(4);b.writeFloatBE(n);return {tag:5,b}}
 const longArray=words=>{
     const data=Buffer.alloc(words.length*8)
     words.forEach((v,i)=>data.writeBigUInt64BE(v,8*i))
@@ -52,7 +55,7 @@ function section(cx,cy,cz,block){
     return {Y:byte(cy),block_states}
 }
 
-function save(folder,{min=[-2,-1,-2],max=[2,1,2],name='Test build',spawn=[0,0,0],block,blockEntities=[],skip=()=>false}){
+function save(folder,{min=[-2,-1,-2],max=[2,1,2],name='Test build',spawn=[0,0,0],block,blockEntities=[],entities=[],skip=()=>false}){
     mkdirSync(join(folder,'region'),{recursive:true})
     writeFileSync(join(folder,'level.dat'),gzipSync(root({Data:{
         LevelName:name,SpawnX:spawn[0],SpawnY:spawn[1],SpawnZ:spawn[2],DataVersion:3953,
@@ -61,15 +64,31 @@ function save(folder,{min=[-2,-1,-2],max=[2,1,2],name='Test build',spawn=[0,0,0]
     const [x0,y0,z0]=min.map(n=>n>>4),[x1,y1,z1]=max.map(n=>n>>4)
     for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){
         if(skip(x,z))continue
-        const region='r.'+(x>>5)+'.'+(z>>5)+'.mca'
-        if(!regions.has(region))regions.set(region,{sectors:[Buffer.alloc(8192)],next:2})
-        const r=regions.get(region)
         const sections=[]
         for(let y=y0;y<=y1;y++)sections.push(section(x,y,z,block))
-        const raw=deflateSync(root({
+        write('region',x,z,{
             DataVersion:3953, xPos:x,zPos:z,Status:'minecraft:full',sections,
             block_entities:blockEntities.filter(e=>(e.x>>4)===x&&(e.z>>4)===z),
-        }))
+        })
+    }
+    const chunks=new Map()
+    for(const [i,e] of entities.entries()){
+        const [x,,z]=e.Pos.map(n=>Math.floor(n/16))
+        const key=x+','+z
+        if(!chunks.has(key))chunks.set(key,{x,z,list:[]})
+        chunks.get(key).list.push({
+            ...e,UUID:intArray([0,0,0,i+1]),Pos:e.Pos.map(double),Rotation:(e.Rotation||[0,0]).map(float),
+        })
+    }
+    for(const {x,z,list} of chunks.values()){
+        write('entities',x,z,{DataVersion:3953,Position:intArray([x,z]),Entities:list})
+    }
+    function write(kind,x,z,data){
+        mkdirSync(join(folder,kind),{recursive:true})
+        const region=join(kind,'r.'+(x>>5)+'.'+(z>>5)+'.mca')
+        if(!regions.has(region))regions.set(region,{sectors:[Buffer.alloc(8192)],next:2})
+        const r=regions.get(region)
+        const raw=deflateSync(root(data))
         const count=Math.ceil((raw.length+5)/4096)
         const sector=Buffer.alloc(count*4096)
         sector.writeUInt32BE(raw.length+1,0)
@@ -79,7 +98,7 @@ function save(folder,{min=[-2,-1,-2],max=[2,1,2],name='Test build',spawn=[0,0,0]
         r.sectors.push(sector)
         r.next+=count
     }
-    for(const [name,r] of regions)writeFileSync(join(folder,'region',name),bin(r.sectors))
+    for(const [name,r] of regions)writeFileSync(join(folder,name),bin(r.sectors))
 }
 
 async function outline(page,min,max,{zoom=0,jump=true}={}){

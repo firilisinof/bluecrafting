@@ -36,9 +36,10 @@ impl Gpu {
         let surface = instance
             .create_surface(wgpu::SurfaceTarget::Canvas(canvas.clone()))
             .map_err(|_| "Cannot create a WebGPU canvas. Reload the page to retry.")?;
-        let config = surface
+        let mut config = surface
             .get_default_config(&adapter, width, height)
             .ok_or("No supported WebGPU canvas format")?;
+        config.alpha_mode = wgpu::CompositeAlphaMode::PreMultiplied;
         surface.configure(&device, &config);
 
         Ok(Self {
