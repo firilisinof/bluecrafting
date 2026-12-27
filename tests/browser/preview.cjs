@@ -7,7 +7,12 @@ const frames=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>re
 test(async ({dir,pageFor})=>{
     const folder=join(dir,'input')
     const min=[-1,-1,-1],max=[16,16,16]
-    save(folder,{min,max,block:(x,y,z)=>x||y||z?'stone':'gold_block'})
+    const corners=['acacia_planks','bricks','copper_block','diamond_block','emerald_block','iron_block','oak_planks','quartz_block']
+    const index=(x,y,z)=>(x===16?4:0)+(y===16?2:0)+(z===16?1:0)
+    save(folder,{min,max,block:(x,y,z)=>{
+        if([x,y,z].every(v=>v===-1||v===16))return corners[index(x,y,z)]
+        return x||y||z?'stone':'gold_block'
+    }})
     await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         const mouse=page.mouse
@@ -50,7 +55,8 @@ test(async ({dir,pageFor})=>{
                 const v=(y-7.5)*Math.cos(p)-Math.sin(p)*((x-7.5)*Math.sin(a)+(z-7.5)*Math.cos(a))
                 await mouse.click(Math.round(cx+scale*u),Math.round(cy-scale*v))
                 await page.waitForFunction(([x,y,z])=>document.querySelector('.pick-label')?.innerText.includes('X '+x+' · Y '+y+' · Z '+z),[x,y,z],{timeout:2500})
-                assert.match(await label.innerText(),/stone/i)
+                const actual=(await label.innerText()).split(' · ')[0].toLowerCase()
+                assert.equal(actual,corners[index(x,y,z)].replaceAll('_',' '))
             }
         }
         console.log('Picked all eight signed corners after orbit')

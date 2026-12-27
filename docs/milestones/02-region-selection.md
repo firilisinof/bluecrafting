@@ -74,3 +74,10 @@ Draw two different footprints across a chunk boundary and zero. Drag in both dir
 - All six tests in `cargo test --locked -p minecraft --test chunks` passed. A crop with a zero-byte entity file kept the stair and sign. Empty terrain was ungenerated and refused. One-byte and 8,191-byte partial headers failed for both kinds of region.
 - In Chrome 159, `node tests/browser/region.cjs` encountered a damaged entity record in an otherwise valid region, replaced the file with an empty one, then clicked Retry crop. It invalidated cached data, kept the same world handle and drew all 24 exterior faces.
 - Next, strengthen the corner fixture and submit M02 for re-review.
+
+### M02.3 · 2026-12-27 · Corner identities, recovery and repeat use
+
+- Updated `preview.cjs` to check a different material at every corner. `edges.cjs` recovered from preview device rejection and loss, displayed the empty state, then picked bedrock at Y -64 and oak planks at Y 319. All eight browser scripts, 24 Rust tests, formatting and native and Wasm Clippy passed.
+- Reopened the 185 × 206 × 250 academy crop 36 times through Back and Continue, collected browser garbage before each measurement, and picked the same center coordinate each time. Wasm linear memory stayed at 36.1 MiB. Chrome reported 105 DOM nodes and 39 listeners throughout. Summed renderer RSS rose from 406 MiB to 581 at cycle 12, 636 at cycle 24 and 640 at cycle 36. Server RSS ended at 77 MiB.
+- A separate 12-cycle trial explicitly destroying devices and textures showed similar growth. The later plateau does not establish a cause. Repeat with textured geometry in performance testing.
+- Next, re-review the M02 fixes with Opus 5.6.
