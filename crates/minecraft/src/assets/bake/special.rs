@@ -336,23 +336,24 @@ impl Baker<'_> {
             };
             let tex = self.paint(&format!("entity/shulker/{name}"))?;
             let r = match state.property("facing") {
-                "up" => Mat3::IDENTITY,
                 "down" => Mat3::from_rotation_x(PI),
-                _ => Mat3::from_rotation_x(FRAC_PI_2),
+                "north" | "south" | "east" | "west" => Mat3::from_rotation_x(FRAC_PI_2),
+                _ => Mat3::IDENTITY,
             };
             let f = frame.at([0., 8., 0.], r);
             f.skin(
                 &mut self.faces,
                 [-8., -8., -8.],
-                [8., -4., 8.],
+                [8., 0., 8.],
                 tex,
                 [0., 28.],
-                [16., 4., 16.],
+                [16., 8., 16.],
             );
+            // the lid overlaps the base, offset its skirt to avoid coplanar faces
             f.skin(
                 &mut self.faces,
-                [-8., -4., -8.],
-                [8., 8., 8.],
+                [-8.01, -4., -8.01],
+                [8.01, 8., 8.01],
                 tex,
                 [0., 0.],
                 [16., 12., 16.],

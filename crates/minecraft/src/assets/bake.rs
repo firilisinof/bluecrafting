@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod audit;
 mod decorations;
 mod inventory;
 mod special;
@@ -119,26 +121,46 @@ pub(super) fn template(
 }
 
 fn tint(state: &State) -> Vec3 {
+    tint_rule(state).unwrap_or(Vec3::ONE)
+}
+
+// a tint index marks the face, but the block still needs an assigned color
+fn tint_rule(state: &State) -> Option<Vec3> {
     let code = match state.id() {
         "redstone_wire" => {
             let p = state.property("power").parse::<u8>().unwrap_or(0).min(15) as f32 / 15.;
-            return Vec3::new(
+            return Some(Vec3::new(
                 if p > 0. { p * 0.6 + 0.4 } else { 0.3 },
                 (p * p * 0.7 - 0.5).max(0.),
                 (p * p * 0.6 - 0.7).max(0.),
-            );
+            ));
         }
         "spruce_leaves" => 0x619961,
         "birch_leaves" => 0x80a755,
         "lily_pad" => 0x208030,
-        "grass_block" | "short_grass" | "tall_grass" | "fern" | "large_fern" | "sugar_cane" => {
-            0x91bd59
+        "grass_block" | "short_grass" | "tall_grass" | "fern" | "large_fern" | "potted_fern"
+        | "pink_petals" | "sugar_cane" => 0x91bd59,
+        "water" | "bubble_column" | "water_cauldron" => 0x3f76e4,
+        "vine" | "acacia_leaves" | "dark_oak_leaves" | "mangrove_leaves" | "oak_leaves"
+        | "jungle_leaves" => 0x77ab2f,
+        "melon_stem" | "pumpkin_stem" => {
+            let age = state
+                .property("age")
+                .parse::<u32>()
+                .unwrap_or_default()
+                .min(7);
+            ((32 * age) << 16) | ((255 - 8 * age) << 8) | (4 * age)
         }
-        "water" | "bubble_column" => 0x3f76e4,
-        id if id.contains("leaves") || id == "vine" => 0x77ab2f,
-        _ => 0xffffff,
+        "attached_melon_stem" | "attached_pumpkin_stem" => 0xe0c71c,
+        "cherry_leaves"
+        | "bamboo"
+        | "bamboo_sapling"
+        | "lava_cauldron"
+        | "powder_snow_cauldron"
+        | "stonecutter" => 0xffffff,
+        _ => return None,
     };
-    rgb(code)
+    Some(rgb(code))
 }
 
 pub(super) fn rgb(code: u32) -> Vec3 {

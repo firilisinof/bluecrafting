@@ -85,3 +85,10 @@ One door spanning two layers requires one door item. One double slab requires tw
 - Found four long names partially behind the open Materials panel at 820 × 610. Infested Chiseled Stone Bricks overlapped by 27 px. The label now uses the space beside the panel, wraps and stays 12 px inside the window. Added this case to the synthetic location check.
 - Passed the full 18-script run at `d9d8a36`. Rechecked the four long names, the counts, notice, inspection and model cases in Chrome 159 plus Wasm lint after the wrap change. Reviewed the compact screenshot.
 - Next, repeat the M04 gate.
+
+### M04.3 · 2026-12-27 · Java colors and closed containers
+
+- Verified both issues in note 27 in the shared model code. Replaced the catch-all for leaves with explicit assignments, kept cherry pink and restored grass, water and stem colors. Corrected the overlapping shulker base and lid, including the missing-facing default for inventory pictures. Rebuilt and reviewed the contact sheet.
+- Resolved all referenced models in the local archive, including weighted and multipart alternatives. Of 1,062 block IDs, 29 reference a tint index. All have an assigned color or an explicit decision to use the texture without a tint. This still uses representative foliage, grass and water colors, without per-biome variation. Tested three stem ages and the mature attachment.
+- The archive audit verified 17 upright shulker box pictures. In Chrome 159 checked the same box facing all six ways and a second color. Found 0 blue background pixels in the projected row and picked all six boxes. Verified cherry, fern and mature stem colors by sampling the front view. Reviewed the upper view and item list, including blue water in the cauldron.
+- Next, verify recovery when the chosen game archive is no longer available and repeat the M04 gate.
