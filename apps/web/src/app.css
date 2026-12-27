@@ -149,3 +149,18 @@ progress::-webkit-progress-value { background: var(--ink); border-radius: 4px; t
 @media (max-width:950px) {
     .crop-tools, .map-hint { bottom:60px; }
 }
+.crop-result {
+    position:absolute;
+    left:50%;
+    transform:translateX(-50%);
+    top:16px;
+    max-width:min(660px,100% - 32px);
+    width:max-content;
+    border-radius:6px;
+    padding:9px 10px;
+    background:white;
+    box-shadow:0 2px 12px #151c2420;
+    overflow-wrap:anywhere;
+}
+.crop-result progress { width:128px; }
+.crop-result[role=alert] { border-left:4px solid #aa4f34; }

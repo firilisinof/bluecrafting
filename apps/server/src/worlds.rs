@@ -1,3 +1,5 @@
+mod crops;
+
 use std::{
     collections::HashMap,
     env,
@@ -30,6 +32,7 @@ struct Job {
     status: Mutex<Opening>,
     source: Mutex<Option<Arc<Source>>>,
     cancelled: AtomicBool,
+    crop: Mutex<crops::Workspace>,
 }
 
 impl Job {
@@ -116,6 +119,7 @@ pub fn router() -> Router {
         .route("/api/worlds/{id}", get(status).delete(cancel))
         .route("/api/worlds/{id}/{index}/tiles/{tx}/{tz}", get(tile))
         .route("/api/worlds/{id}/{index}/refresh", post(refresh))
+        .merge(crops::routes())
         .with_state(jobs)
 }
 
@@ -126,6 +130,7 @@ async fn start(State(jobs): State<Jobs>) -> Result<String, (StatusCode, &'static
         status: Mutex::new(Opening::Picking),
         source: Mutex::new(None),
         cancelled: AtomicBool::new(false),
+        crop: Mutex::default(),
     });
     {
         let mut jobs = jobs.lock().unwrap();

@@ -56,6 +56,46 @@ impl Bounds {
         })
     }
 
+    // positions are local to a validated crop and advance by X, Z, then Y
+    pub fn volume(self) -> u32 {
+        self.size().into_iter().product()
+    }
+
+    pub fn key(self, point: Position) -> Option<u32> {
+        self.contains(point).then(|| self.offset(point))
+    }
+
+    pub fn offset(self, [x, y, z]: Position) -> u32 {
+        let [w, _, d] = self.size();
+        let [a, b, c] = self.min;
+        (x - a) as u32 + w * ((z - c) as u32 + d * (y - b) as u32)
+    }
+
+    pub fn point(self, key: u32) -> Position {
+        let [w, _, d] = self.size();
+        let [a, b, c] = self.min;
+        [
+            a + (key % w) as i32,
+            b + (key / w / d) as i32,
+            c + (key / w % d) as i32,
+        ]
+    }
+
+    pub fn sections(self) -> Bounds {
+        Bounds {
+            min: self.min.map(|n| n.div_euclid(16)),
+            max: self.max.map(|n| n.div_euclid(16)),
+        }
+    }
+
+    pub fn section(self, slot: u32) -> Bounds {
+        let base = self.sections().point(slot).map(|p| p * 16);
+        Bounds {
+            min: std::array::from_fn(|i| self.min[i].max(base[i])),
+            max: std::array::from_fn(|i| self.max[i].min(base[i] + 15)),
+        }
+    }
+
     pub fn contains(self, point: Position) -> bool {
         (0..3).all(|i| (self.min[i]..=self.max[i]).contains(&point[i]))
     }

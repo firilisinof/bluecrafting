@@ -38,6 +38,7 @@ Build with `./run.sh`, then stop the server. The tests launch an isolated server
 node tests/browser/map.cjs
 node tests/browser/import.cjs
 node tests/browser/footprint.cjs
+node tests/browser/crop.cjs
 ```
 
 The map check covers missing WebGPU, adapter failure, device rejection and loss, signed input, panning, zoom, resize, spawn and returning to the library. The import check generates disposable saves for cancellation, late results, damaged chunks, invalid versions, broken archives and choosing among worlds. Test the actual native panel separately with the environment variable unset.

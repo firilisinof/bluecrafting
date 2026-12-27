@@ -8,6 +8,7 @@ use web_sys::{PointerEvent, WheelEvent};
 
 use crate::{
     Page, Ui, World,
+    crop::Crop,
     footprint::{CropTools, Footprint},
     send,
 };
@@ -237,6 +238,7 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
         remaining: RwSignal::new(1),
     };
     let footprint = Footprint::new();
+    let crop = Crop::new(ui, world.index);
     let selecting = RwSignal::new(false);
     let pan = RwSignal::new(None::<[f64; 2]>);
     let cursor = RwSignal::new(None::<[f64; 2]>);
@@ -361,7 +363,21 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
                 on:pointerdown=down on:pointermove=motion on:pointerup=end
                 on:pointercancel=end on:pointerleave=move |_|cursor.set(None)
                 on:contextmenu=move |e|e.prevent_default() on:wheel=wheel/>
-            <CropTools footprint view proceed=Callback::new(move |_| {})/>
+            <CropTools footprint view proceed=Callback::new(move |bounds|crop.start(bounds))/>
+            <div class="crop-result row" hidden=move ||crop.progress.get().is_none()>
+                <span>"Reading selection"</span>
+                <progress aria-label="Reading selection" max="100" value=move ||crop.progress.get().unwrap_or_default()></progress>
+                <button on:click=move |_|crop.cancel()>"Cancel"</button>
+            </div>
+            <div class="crop-result row" role="alert" hidden=move ||crop.error.get().is_none()>
+                <span>{move ||crop.error.get()}</span>
+                <button on:click=move |_|crop.cancel()>"Adjust"</button>
+                <button on:click=move |_|ui.open()>"Choose another"</button>
+            </div>
+            <div class="crop-result row" hidden=move ||crop.ready.with(Option::is_none)>
+                <span>"Selection ready"</span>
+                <button on:click=move |_|crop.cancel()>"Back"</button>
+            </div>
             <form class="jump" on:submit=jump>
                 <input aria-label="X, Z" placeholder="X, Z" autocomplete="off" prop:value=move ||field.get()
                     aria-invalid=move ||invalid.get().to_string()

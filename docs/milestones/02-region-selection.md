@@ -13,7 +13,7 @@ Select an approximate volume on the map, inspect it in 3D and refine its bounds 
 ## Tasks
 
 - [x] **M02.1** Let the player draw a rectangular footprint on the map. Reveal editable Bottom and Top fields and Continue. Show inclusive crop dimensions and source coordinates in the crop tools.
-- [ ] **M02.2** Read the intersecting sections on the backend. Retain the full crop and original block states independently of preview geometry. Start with the manual selection until [M06](06-extraction.md) adds suggestions.
+- [x] **M02.2** Read the intersecting sections on the backend. Retain the full crop and original block states independently of preview geometry. Start with the manual selection until [M06](06-extraction.md) adds suggestions.
 - [ ] **M02.3** Continue opens the 3D extractor preview. Use direct `wgpu` for orbit, pan, zoom, block picking and a visible boundary. Back returns to the map for adjustments.
 - [ ] **M02.4** Recompute affected data after bounds change. Discard stale previews if a newer request finishes first.
 
@@ -33,3 +33,10 @@ Draw two different footprints across a chunk boundary and zero. Drag in both dir
 - Crossing X 0 with opposite drags gave X -17 through 16 and Z -16 through 1 both times, 34 × 18 × 84 with Y -64 through 19. A click at zero with both heights -1 measured 1 × 1 × 1. Shift-drag kept the endpoints. A second footprint measured 30 × 53 × 84.
 - Invalid heights and more than 64 million positions disable Continue. The same shared check caps horizontal reads at 4,096 chunks. The control supplies validated bounds, with the read and transition covered by M02.2 and M02.3.
 - Next, read the selected sections and check for missing chunks before publishing a preview.
+
+### M02.2 · 2026-12-27 · Retained crop
+
+- Ran `cargo test -p minecraft crop_keeps` and `node tests/browser/crop.cjs` on macOS, plus native and Wasm Clippy. Checked all 525 positions across two signed chunks, including oppositely facing waterlogged stairs, six decorations, packed uniform sections and exclusions. Unpacking restored the same states. Partial payloads, ungenerated chunks, late revisions, oversize requests and cancellation published no usable preview. Chrome 159 recovered on the next Continue.
+- Used the academy ZIP at X 685 to 723, Z 1186 to 1227, Y 91 to 240 and then X 577 to 761, Z 1094 to 1299, Y 70 to 319. From Continue to decoded selection took 206 and 815 ms respectively in a debug build with the map loaded. The larger transfer had 8,155,849 bytes, 1,184 palette entries and 16 decorations for 9,527,500 positions. These timings exclude drawing.
+- Axum keeps the immutable volume. The browser receives a clipped section index per cell, or one for a uniform section, plus the shared palette and visual details for drawing and picking. Membership starts with the entire rectangle. Incomplete chunks and malformed supported decoration data stop the crop with a diagnostic.
+- Next, draw exposed faces with WebGPU and verify orbit, pan, zoom and corner picks.

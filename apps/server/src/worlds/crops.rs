@@ -1,0 +1,156 @@
+use std::sync::Arc;
+
+use anyhow::ensure;
+use axum::{
+    Json, Router,
+    extract::{Path, State},
+    http::StatusCode,
+    response::{IntoResponse, Response},
+    routing::{get, post},
+};
+use blueprint::{Bounds, CropStatus, Volume};
+use tokio::task::spawn_blocking;
+
+use super::{Jobs, WORKERS, lookup};
+
+#[derive(Default)]
+pub(super) struct Workspace {
+    revision: u32,
+    status: Option<CropStatus>,
+    volume: Option<Arc<Volume>>,
+}
+
+impl Workspace {
+    fn reading(&self, revision: u32) -> bool {
+        self.revision == revision && matches!(self.status, Some(CropStatus::Reading(_)))
+    }
+
+    fn cancel(&mut self, revision: u32) {
+        if self.revision <= revision {
+            self.revision = revision;
+            self.status = Some(CropStatus::Cancelled);
+            self.volume = None;
+        }
+    }
+}
+
+pub(super) fn routes() -> Router<Jobs> {
+    Router::new()
+        .route(
+            "/api/worlds/{id}/crops/{revision}",
+            post(start).get(status).delete(cancel),
+        )
+        .route("/api/worlds/{id}/crops/{revision}/data", get(data))
+}
+
+async fn start(
+    State(jobs): State<Jobs>,
+    Path((id, revision)): Path<(String, u32)>,
+    Json((index, bounds)): Json<(usize, Bounds)>,
+) -> Result<StatusCode, (StatusCode, &'static str)> {
+    bounds
+        .validate()
+        .map_err(|why| (StatusCode::UNPROCESSABLE_ENTITY, why))?;
+    let job = lookup(&jobs, &id).map_err(|s| (s, "This world has closed. Open it again."))?;
+    let source = job
+        .source
+        .lock()
+        .unwrap()
+        .clone()
+        .filter(|s| index < s.worlds().len())
+        .ok_or((
+            StatusCode::CONFLICT,
+            "Choose a world before selecting a build.",
+        ))?;
+    {
+        let mut current = job.crop.lock().unwrap();
+        if revision <= current.revision {
+            return Err((StatusCode::CONFLICT, "This selection has changed."));
+        }
+        *current = Workspace {
+            revision,
+            status: Some(CropStatus::Reading(0)),
+            volume: None,
+        };
+    }
+    tokio::spawn(async move {
+        let Ok(permit) = WORKERS.acquire().await else {
+            return;
+        };
+        let worker = job.clone();
+        let result = spawn_blocking(move || {
+            let _permit = permit;
+            source.crop(index, bounds, |n| {
+                worker.check()?;
+                let mut current = worker.crop.lock().unwrap();
+                ensure!(current.reading(revision), "Cancelled");
+                current.status = Some(CropStatus::Reading(n));
+                Ok(())
+            })
+        })
+        .await;
+        let mut current = job.crop.lock().unwrap();
+        if !current.reading(revision) {
+            return;
+        }
+        current.status = Some(match result {
+            Ok(Ok(volume)) => {
+                current.volume = Some(Arc::new(volume));
+                CropStatus::Ready
+            }
+            Ok(Err(reason)) => CropStatus::Failed(format!("{reason:#}")),
+            Err(_) => {
+                CropStatus::Failed("Cannot prepare the selection. Try a smaller area.".into())
+            }
+        });
+    });
+    Ok(StatusCode::ACCEPTED)
+}
+
+async fn status(
+    State(jobs): State<Jobs>,
+    Path((id, revision)): Path<(String, u32)>,
+) -> Result<Json<CropStatus>, StatusCode> {
+    let job = lookup(&jobs, &id)?;
+    let current = job.crop.lock().unwrap();
+    if current.revision != revision {
+        return Err(StatusCode::CONFLICT);
+    }
+    Ok(Json(current.status.clone().ok_or(StatusCode::NOT_FOUND)?))
+}
+
+async fn cancel(
+    State(jobs): State<Jobs>,
+    Path((id, revision)): Path<(String, u32)>,
+) -> Result<StatusCode, StatusCode> {
+    lookup(&jobs, &id)?.crop.lock().unwrap().cancel(revision);
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn data(
+    State(jobs): State<Jobs>,
+    Path((id, revision)): Path<(String, u32)>,
+) -> Result<Response, StatusCode> {
+    let job = lookup(&jobs, &id)?;
+    let volume = {
+        let current = job.crop.lock().unwrap();
+        if current.revision != revision {
+            return Err(StatusCode::CONFLICT);
+        }
+        current.volume.clone().ok_or(StatusCode::CONFLICT)?
+    };
+    let permit = WORKERS
+        .acquire()
+        .await
+        .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    let result = spawn_blocking(move || {
+        let _permit = permit;
+        volume.encode()
+    })
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(match result {
+        Ok(data) => data.into_response(),
+        Err(reason) => (StatusCode::UNPROCESSABLE_ENTITY, reason).into_response(),
+    })
+}

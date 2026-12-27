@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Next task** [M02.2, Retain the full crop](milestones/02-region-selection.md#tasks). Read the selected sections and check for missing chunks before publishing a preview.
+**Next task** [M02.3, Open the 3D extractor](milestones/02-region-selection.md#tasks). Draw exposed faces with WebGPU and verify orbit, pan, zoom and corner picks.
 
 Start with the [agent guide](README.md). M00 established the runtime and tested graphics and terrain assumptions. The product owner approved the [interface](specifications/user-interface.md) on 2026-12-27. Use those layouts and [decisions D10 onward](decisions/README.md#d10-inspect-layers-in-3d-only) for implementation. The watchtower grid was a graphics experiment. Each milestone below needs evidence from the running app.
 

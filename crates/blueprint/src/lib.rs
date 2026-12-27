@@ -1,5 +1,7 @@
 mod bounds;
+mod volume;
 pub use bounds::*;
+pub use volume::*;
 
 use std::collections::BTreeMap;
 

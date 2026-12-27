@@ -1,5 +1,6 @@
 #![cfg(target_arch = "wasm32")]
 
+mod crop;
 mod footprint;
 mod map;
 
@@ -15,10 +16,12 @@ pub fn start() {
 }
 
 async fn send(request: RequestBuilder) -> Result<Response, String> {
-    let response = request
-        .send()
-        .await
-        .map_err(|_| "Local server unreachable. Restart the app and try again.")?;
+    check_response(request.send().await).await
+}
+
+async fn check_response(response: Result<Response, gloo_net::Error>) -> Result<Response, String> {
+    let response =
+        response.map_err(|_| "Local server unreachable. Restart the app and try again.")?;
     if response.ok() {
         Ok(response)
     } else {
@@ -70,6 +73,7 @@ struct Ui {
     dialog: RwSignal<Option<Import>>,
     prior_error: RwSignal<Option<String>>,
     epoch: RwSignal<u32>,
+    crop_id: RwSignal<u32>,
     progress: RwSignal<u8>,
 }
 
@@ -210,6 +214,7 @@ fn App() -> impl IntoView {
         dialog: RwSignal::new(None),
         prior_error: RwSignal::new(None),
         epoch: RwSignal::new(0),
+        crop_id: RwSignal::new(0),
         progress: RwSignal::new(0),
     };
     view! {

@@ -193,3 +193,95 @@ fn supports_all_vanilla_compression_types_and_external_streams() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn crop_keeps_interior_states_and_details_separate_from_edits() -> Result<()> {
+    use blueprint::{Bounds, Selection, Volume};
+    let temp = tempdir()?;
+    let dir = temp.path();
+    level(dir)?;
+    for x in [-1, 0] {
+        fs::write(
+            dir.join(format!("region/r.{x}.0.mca")),
+            region(x, &chunk(x, 3953, "full")?)?,
+        )?;
+    }
+    fs::write(dir.join("entities/r.0.0.mca"), entities()?)?;
+    let source = Source::open(dir, |_| Ok(()))?;
+    let bounds = Bounds::from_corners([2, 0], [-2, 2], -32, 2);
+    let mut progress = vec![];
+    let volume = source.crop(0, bounds, |p| {
+        progress.push(p);
+        Ok(())
+    })?;
+    assert_eq!(progress, vec![0, 49, 99, 100]);
+    assert_eq!(volume.sections.len(), 6);
+    assert_eq!(
+        volume
+            .sections
+            .iter()
+            .filter(|section| section.len() == 1)
+            .count(),
+        4
+    );
+    assert_eq!(volume.decorations.len(), 6);
+    let cells = volume.expand();
+    assert_eq!(cells.len(), 5 * 3 * 35);
+    let mut selection = Selection::default();
+    for (i, &id) in cells.iter().enumerate() {
+        let key = i as u32;
+        let p = bounds.point(key);
+        assert_eq!(bounds.key(p), Some(key));
+        let state = volume.at(p).unwrap();
+        assert_eq!(&volume.palette[id as usize], state);
+        assert!(selection.included(key));
+        match p {
+            [_, -32..=-17, _] => assert_eq!(state.id(), "stone"),
+            [x @ (-1 | 0), -1, 0] => {
+                selection.overrides.insert(key, false);
+                assert!(!selection.included(key));
+                assert_eq!(
+                    volume.at(p).unwrap().property("facing"),
+                    if x == -1 { "east" } else { "west" }
+                );
+                assert_eq!(state.property("half"), "top");
+                assert_eq!(state.property("waterlogged"), "true");
+            }
+            _ => assert!(state.air()),
+        }
+    }
+    assert!(volume.at([3, 0, 0]).is_none());
+    assert!(volume.at([0, -33, 0]).is_none());
+    let bytes = volume.encode().unwrap();
+    assert_eq!(Volume::decode(&bytes).unwrap(), volume);
+    for n in [0, 3, bytes.len() / 2, bytes.len() - 1] {
+        assert!(Volume::decode(&bytes[..n]).is_err());
+    }
+    let mut bad = bytes;
+    bad.reverse();
+    assert!(Volume::decode(&bad).is_err());
+    let gap = Bounds::from_corners([-2, 0], [16, 0], -1, -1);
+    assert!(
+        source
+            .crop(0, gap, |_| Ok(()))
+            .unwrap_err()
+            .to_string()
+            .contains("Chunk 1, 0")
+    );
+    let stopped = source
+        .crop(0, bounds, |n| {
+            anyhow::ensure!(n < 40, "cancel");
+            Ok(())
+        })
+        .unwrap_err();
+    assert_eq!(stopped.to_string(), "cancel");
+    let one = source.crop(
+        0,
+        Bounds::from_corners([-1, 0], [-1, 0], -1, -1),
+        |_| Ok(()),
+    )?;
+    assert_eq!(one.sections, vec![vec![1]]);
+    assert_eq!(one.at([-1, -1, 0]).unwrap().property("facing"), "east");
+    assert!(one.decorations.is_empty());
+    Ok(())
+}
