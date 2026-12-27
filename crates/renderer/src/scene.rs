@@ -1,4 +1,5 @@
 use futures_channel::oneshot;
+use std::collections::HashMap;
 use web_sys::HtmlCanvasElement;
 use wgpu::{util::DeviceExt, *};
 
@@ -23,6 +24,7 @@ pub struct SceneGpu {
     depth: Texture,
     ids: Texture,
     chunks: Vec<Chunk>,
+    anchors: HashMap<u32, u32>,
     pub faces: usize,
     pub theme: Theme,
     pub simplified: bool,
@@ -30,8 +32,10 @@ pub struct SceneGpu {
 
 struct Chunk {
     buffer: Buffer,
+    start: [u32; 3],
     count: u32,
-    blend: bool,
+    blend: Vec<crate::Instance>,
+    order: Option<[bool; 3]>,
 }
 
 fn attachment(gpu: &Gpu, format: TextureFormat) -> Texture {
@@ -223,6 +227,7 @@ impl SceneGpu {
             depth,
             ids,
             chunks: vec![],
+            anchors: resources.extras.iter().map(|d| (d.key, d.anchor)).collect(),
             faces: 0,
             theme,
             simplified: false,
@@ -244,15 +249,51 @@ impl SceneGpu {
                 .create_buffer_init(&util::BufferInitDescriptor {
                     label: Some("exposed block faces"),
                     contents: bytemuck::cast_slice(&instances),
-                    usage: BufferUsages::VERTEX,
+                    usage: BufferUsages::VERTEX | BufferUsages::COPY_DST,
                 });
             self.chunks.push(Chunk {
                 buffer,
+                start: batch.start,
                 count: instances.len() as u32,
-                blend,
+                order: None,
+                blend: if blend { instances } else { Vec::new() },
             });
         }
         Ok(())
+    }
+
+    // an orthographic ray visits grid cells monotonically on each axis
+    // reverse both spatial chunks and translucent cells when a sign changes
+    fn sort_translucent(&mut self, extent: [u32; 3], reverse: [bool; 3]) {
+        let [w, h, d] = extent;
+        let volume = w * h * d;
+        let sort_key = |[x, y, z]: [u32; 3]| {
+            let axis = |v: u32, i: usize| if reverse[i] { !v } else { v };
+            [axis(y, 1), axis(z, 2), axis(x, 0)]
+        };
+        let mut reorder = false;
+        for chunk in &mut self.chunks {
+            if chunk.blend.is_empty() || chunk.order == Some(reverse) {
+                continue;
+            }
+            chunk.order = Some(reverse);
+            reorder = true;
+            chunk.blend.sort_by_key(|&[key, _]| {
+                let cell = if key < volume {
+                    key
+                } else {
+                    self.anchors.get(&key).copied().unwrap_or(key)
+                };
+                sort_key([cell % w, cell / w / d, cell / w % d])
+            });
+            self.gpu
+                .queue
+                .write_buffer(&chunk.buffer, 0, bytemuck::cast_slice(&chunk.blend));
+        }
+        if reorder {
+            self.chunks
+                .sort_by_key(|c| (!c.blend.is_empty(), sort_key(c.start)));
+        }
     }
 
     pub fn draw(
@@ -268,6 +309,7 @@ impl SceneGpu {
             self.ids = attachment(&self.gpu, TextureFormat::R32Uint);
         }
         let [a, b, c, p] = camera.rows();
+        self.sort_translucent(camera.extent, [c[0] > 0., c[1] > 0., c[2] > 0.]);
         let size = camera.extent.map(|s| s as f32);
         let params = [
             a,
@@ -331,10 +373,11 @@ impl SceneGpu {
             });
             pass.set_pipeline(&self.pipeline);
             pass.set_bind_group(0, &self.group, &[]);
-            for chunk in [false, true]
-                .into_iter()
-                .flat_map(|blend| self.chunks.iter().filter(move |chunk| chunk.blend == blend))
-            {
+            for chunk in [false, true].into_iter().flat_map(|blend| {
+                self.chunks
+                    .iter()
+                    .filter(move |chunk| chunk.blend.is_empty() != blend)
+            }) {
                 pass.set_vertex_buffer(0, chunk.buffer.slice(..));
                 pass.draw(0..4, 0..chunk.count);
             }

@@ -51,3 +51,9 @@ Hiding higher layers exposes selectable surfaces without holes. Orbiting reveals
 - Followed the Figma Blueprint style frames and local handoff for first launch, progress, map and extractor. Used the supplied 960 × 600 dithered background fixed at 3×, the local Barlow Semi Condensed faces and OFL license, the supplied control colors and a transparent 3D canvas. Kept the map's natural terrain colors and used a neutral shade outside the outline. Ungenerated map areas now show the paper. Damaged chunks keep their hatching and message.
 - Passed 29 Rust tests, formatting, native and Wasm lint and 10 Chrome 159 browser checks. Checked first launch and the extractor at 1440 × 900 and a map height error at 820 × 610. Both local font faces loaded. Kept the crop boundary for selection and the map dimensions for verification before Continue.
 - Next, verify that translucent surfaces compose correctly when the camera reverses, then test layer changes on the same canvas.
+
+### M03.2 · 2026-12-27 · Glass and water
+
+- Reproduced note 17 in Chrome 159 with `transparency.cjs`. Looking north, a water column in front of red glass produced the same RGB (31, 66, 134) as water alone. Blue glass showed the same fault. Sort translucent chunks and cells from far to near whenever a camera axis reverses.
+- After the correction the water sample was (48, 65, 122) and the blue glass sample (55, 57, 117). Both rear surfaces changed the composite from both sides. All nearest-block picks, the 40 model checks and Wasm lint passed.
+- Next, keep that ordering while changing layer ranges and exposing cut surfaces.
