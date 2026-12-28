@@ -403,18 +403,21 @@ The platform fix on `97c414f` could treat a deck like a roof. A click on a plank
 
 Compared positions, counts and limit flags with `24a785d`. All 33,840 picks on steps matched.
 
-| Top picks | Picks | Originally level | Changed a level result | Corrected to level |
-| --- | ---: | ---: | ---: | ---: |
-| Platforms and domes, including steps | 146,340 | 89,237 | 0 | 14,859 |
-| Gables, hip roofs and domes | 54,252 | 2,611 | 0 | 1,509 |
-| Wide roofs at four limits | 896 | 434 | 0 | 462 |
-| Longer profiles up to 257 blocks | 150,960 | 129,428 | 0 | 21,244 |
-| Seven arrangements of 38 materials | 25,080 | 24,658 | 0 | 240 |
-| Random mixed decks and terraces | 107,656 | 94,406 | 0 | 5,423 |
+Every originally level selection stayed identical. The last three columns partition all picks. The last column counts changed results that still span multiple heights.
+
+| Top picks | Picks | Originally level | Unchanged | Became level | Changed across heights |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Platforms and domes, including steps | 146,340 | 89,237 | 128,661 | 14,859 | 2,820 |
+| Gables, hip roofs and domes | 54,252 | 2,611 | 52,487 | 1,509 | 256 |
+| Wide roofs at four limits | 896 | 434 | 434 | 462 | 0 |
+| Longer profiles up to 257 blocks | 150,960 | 129,428 | 129,500 | 21,244 | 216 |
+| Seven arrangements of 38 materials | 25,080 | 24,658 | 24,828 | 240 | 12 |
+| Random mixed decks and terraces | 107,656 | 94,406 | 101,401 | 5,423 | 832 |
 
 - All 100,092 picks on broad crowns in the first set and 150,624 in the longer set took the full top. All 16,856 inlay checks passed. On crowns below a quarter we deliberately kept the old 1,196 level picks in the first set. That leaves 112 of 2,000 shapes where a different click can take the dome. For example, four of 49 clicks on a 7 by 7 crown with four rings take the top. The other 45 take the dome. The [test](../../crates/extraction/tests/parts/platforms.rs) checks those exact positions. A covered skylight stays out of an exposed deck unless picked directly. Seven level picks already excluded it.
 - Repeated all 36 deck examples and 103 groups of pillar, wall, stair, slab and platform checks with actual properties. All 103 deck picks and 2,920 other picks matched. In the seven arrangements above, 182 picks still left the level surface, all of which did so before. Separate comparisons matched all 1,208,928 side, underside and unspecified picks on roofs and 150,480 on mixed decks.
 - Generated 1,200 more decks, with seed `0x202612280182`, sides from 3 to 14 and all 38 accent types. Tried random inlays, rims, grids, holes, leaves and up to four step rings. The total includes 18,318 picks with one direction off and a limit between 1 and 256.
+- Also tested two crops at the 64 million block limit, with and without log beams. All 200 picks on a 992 by 992 platform stopped at 4,096 positions with the limit flag and stayed on top. At the plain edge 25 of 50 picks changed. The median for that group went from 0.878 to 1.758 ms, with a maximum of 2.267 ms. Other medians stayed below 0.6 ms. These are native selection times on a shared Mac.
 - An independent set of 4,096 decks with sides from 3 to 19 and up to four rings used seed `0x5ca1ab1e34120bba`. Of 63,439 top picks, all 54,999 originally level picks stayed identical on `1054b7a`. On `97c414f`, 22,810 of those had changed. Of 6,574 step picks, all 1,710 originally level picks also stayed identical on `1054b7a`.
 - The [browser test](../../tests/browser/wand.cjs) failed with 21 of 81 blocks selected. Clicking the planks, beam or frame now picks the same 81 blocks. Compared every position after Apply and restored the original crop and totals with Undo. In Chrome 159 the rim, beam, hatch, grid and slab examples went from 10 of 20 exact picks to 20 of 20. The 56 platform, 12 wall and ten eave picks passed again. The 1,245 labeled roof checks, 11 small-building picks and five academy picks still matched.
 - All 282 regular Rust tests, formatting and both Clippy targets passed. Seven affected browser scripts and the ten checks used on GitHub passed locally. Next, recheck the complete browser suite and request the follow-up review before [M12.1](12-mac-app.md#tasks).

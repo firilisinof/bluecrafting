@@ -205,3 +205,13 @@ U23. After the app failed to open a saved file, Escape and Back to library both 
 U24. When the very first library request failed, Retry took focus but a successful second request left it on the page body. The [library](../../apps/web/src/library.rs) now remembers a previous card target when it has one. On an initial failure, Retry sends focus to Search builds or to Open a world when there are no saved builds.
 
 The [library check](../../tests/browser/library.cjs) failed on the empty state before the change. At each of the four desktop sizes, forced two failures and used Enter twice. All eight attempts with empty and populated libraries lost focus before the fix. All eight now show the keyboard outline on the intended control. Inspected both sets of captures and the smallest size at full resolution. The library, focus and keyboard checks passed on a second loopback port. All 282 regular Rust tests and both Clippy targets passed. Next, run the complete browser checks and request the follow-up review.
+
+### Follow-up review
+
+On 2026-12-28 Claude Opus 5.6 at high effort found a [mixed-floor regression](13-reliable-tests.md#m135--2026-12-28--keeping-level-selections) on `97c414f`. It reviewed the correction and both keyboard follow-ups, then gave **GREEN FLAG M11** again at `ef5da07`. The review covered the changed source, tests, verification log, contact sheets and full-size views of the deck and Retry states. No open visual exception or blocking finding.
+
+- All 282 regular Rust tests, formatting and both Clippy targets passed. The complete Chrome 159 run passed all 66 invocations of 64 browser scripts. For concurrent runs, the local copy used a second loopback port with the same release web client. All 19 Java versions matched between folder and ZIP, then reopened offline. The original 1.0 guide retained all decisions, 252 item rows, 93 resource rows and its notices. All 87 source hashes matched.
+- All 24 ways back from a saved card matched the expected control. The 16 views repeated from U23 matched by pixel. The local comparison now covers 35 examples and 1,027 shared desktop views, with 1,155 pairs checked. The selection comparison covers 42 examples with 262 captures.
+- [Hosted checks](https://github.com/firilisinof/bluecrafting/actions/runs/52340746631) passed on the normal port. Production line coverage was 93.7% on Linux and 93.8% on macOS, with 91.2% on the server in both.
+
+Next is [M12.1](12-mac-app.md#tasks).

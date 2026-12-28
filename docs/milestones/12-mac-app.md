@@ -1,6 +1,6 @@
 # M12 Mac app
 
-**Status** Ready
+**Status** In progress
 
 **Depends on** [M11](11-interface.md)
 
@@ -34,4 +34,4 @@ The local Homebrew package and Nix flake each install a Mac app that opens and r
 
 ## Evidence
 
-None yet.
+The [M11 follow-up review](11-interface.md#follow-up-review) passed. M12.1 is checking the system web view before choosing the app layout.
