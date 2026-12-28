@@ -3,6 +3,10 @@ use std::collections::BTreeSet;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use blueprint::{SaveRequest, Saved};
+use extraction::{
+    history::{Edit, History},
+    tools::Targets,
+};
 use gloo_net::http::{Request, Response};
 use leptos::{prelude::*, task::spawn_local};
 use web_sys::js_sys::Uint8Array;
@@ -16,14 +20,6 @@ async fn draft_response(reply: Result<Response, gloo_net::Error>) -> Result<Resp
     };
     check_response(Ok(response)).await
 }
-
-#[derive(Clone, Copy)]
-struct Change {
-    key: u32,
-    before: Option<bool>,
-    after: Option<bool>,
-}
-type Operation = Vec<Change>;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Finish {
@@ -52,7 +48,7 @@ pub(super) struct Edits {
     add: RwSignal<bool>,
     sequence: StoredValue<u32>,
     pending: StoredValue<bool>,
-    history: RwSignal<(Vec<Operation>, Vec<Operation>)>,
+    history: RwSignal<History>,
 }
 
 impl Edits {
@@ -94,7 +90,7 @@ impl Edits {
             add: RwSignal::new(false),
             sequence: StoredValue::new(0),
             pending: StoredValue::new(false),
-            history: RwSignal::new((vec![], vec![])),
+            history: RwSignal::new(History::default()),
         }
     }
 }
@@ -142,37 +138,42 @@ impl Scene {
     }
 
     pub fn edit_key(self, key: u32) {
-        let after = Some(self.edits.add.get_untracked());
-        let before = self
-            .grid
-            .with_value(|g| g.as_ref().unwrap().selection.decision(key));
-        if before == after {
-            return;
-        }
-        let op = vec![Change { key, before, after }];
-        self.apply(&op, true);
-        self.edits.history.update(|(undo, redo)| {
-            undo.push(op);
-            redo.clear();
-        });
+        let mut targets = self.project.with_value(|p| Targets::new(&p.volume));
+        targets.insert(key);
+        self.commit(&targets, Some(self.edits.add.get_untracked()));
     }
 
-    fn apply(self, op: &Operation, forward: bool) {
+    fn commit(self, targets: &Targets, after: Option<bool>) {
+        let op = self
+            .grid
+            .with_value(|g| Edit::new(&g.as_ref().unwrap().selection, targets, after));
+        if let Some(op) = op {
+            self.apply(&op, true);
+            self.edits.history.update(|h| h.record(op));
+        }
+    }
+
+    fn apply(self, op: &Edit, forward: bool) {
         let e = self.edits;
         let mut count = e.count.get_untracked();
         let dirty = self
             .grid
             .try_update_value(|slot| {
                 let grid = slot.as_mut().unwrap();
-                for c in op {
-                    let was = grid.selection.included(c.key);
-                    grid.selection
-                        .set_override(c.key, if forward { c.after } else { c.before });
-                    let now = grid.selection.included(c.key);
-                    count = count - u32::from(was) + u32::from(now);
+                count = count
+                    .checked_add_signed(op.apply(&mut grid.selection, forward))
+                    .unwrap();
+                let show_all = count == 0 && !grid.reveal;
+                if show_all {
+                    grid.reveal = true;
+                    e.terrain.set(true);
                 }
-                self.project
-                    .with_value(|p| grid.touched(&p.volume, op.iter().map(|c| c.key)))
+                if show_all || op.count() > 4096 {
+                    grid.batches().into_iter().collect()
+                } else {
+                    self.project
+                        .with_value(|p| grid.touched(&p.volume, op.keys()))
+                }
             })
             .unwrap();
         e.count.set(count);
@@ -180,20 +181,15 @@ impl Scene {
         e.pending.set_value(true);
         e.error.set(None);
         self.refresh(dirty);
-        if count == 0 && !e.terrain.get_untracked() {
-            self.reveal(true)
-        }
     }
 
     fn history(self, forward: bool) {
         if self.edits.busy.get_untracked() {
             return;
         }
-        self.edits.history.update(|(undo, redo)| {
-            let (source, dest) = if forward { (redo, undo) } else { (undo, redo) };
-            if let Some(op) = source.pop() {
-                self.apply(&op, forward);
-                dest.push(op);
+        self.edits.history.update(|h| {
+            if let Some(op) = h.step(forward) {
+                self.apply(op, forward);
             }
         });
     }
@@ -343,13 +339,13 @@ pub(super) fn Controls(scene: Scene) -> impl IntoView {
     view! {
         <div hidden=move||!active()>
             <detect::Terrain scene/>
-            <div class="view-tools edit-tools panel row" role="toolbar" aria-label="Edit selection">
+            <div class="view-tools edit-tools panel row" role="toolbar" aria-label="Edit selection" data-history-bytes=move||e.history.with(History::bytes)>
                 <button aria-pressed=move||e.brush.get().to_string() disabled=busy title="Click a block to change the selection"
                     on:click=move |_|if e.brush.get_untracked(){e.brush.set(false)}else{scene.mode(e.add.get_untracked())}><Icon name="brush"/>"Brush"</button>
                 <button class="group" aria-pressed=move||(e.brush.get()&&e.add.get()).to_string() disabled=busy on:click=move |_|scene.mode(true)><Icon name="add"/>"Add"</button>
                 <button aria-pressed=move||(e.brush.get()&&!e.add.get()).to_string() disabled=busy on:click=move |_|scene.mode(false)><Icon name="remove"/>"Remove"</button>
-                <button class="group" disabled=move||busy()||e.history.with(|h|h.0.is_empty()) on:click=move |_|scene.history(false)><Icon name="undo"/>"Undo"</button>
-                <button disabled=move||busy()||e.history.with(|h|h.1.is_empty()) on:click=move |_|scene.history(true)><Icon name="redo"/>"Redo"</button>
+                <button class="group" disabled=move||busy()||!e.history.with(History::can_undo) on:click=move |_|scene.history(false)><Icon name="undo"/>"Undo"</button>
+                <button disabled=move||busy()||!e.history.with(History::can_redo) on:click=move |_|scene.history(true)><Icon name="redo"/>"Redo"</button>
             </div>
             <small class="nothing" hidden=move||e.count.get()!=0||e.total.get()==0||e.detection.progress.get().is_some()||e.error.with(Option::is_some)>"Nothing selected. Use Add or Undo to restore blocks."</small>
             <div role="alert" class="edit-error row" hidden=move||e.error.with(Option::is_none)>

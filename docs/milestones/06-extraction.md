@@ -85,3 +85,10 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 - Native Rust tests used opposite stair facings and repeated states spanning sections. From the same seed, Same state found 2 positions, Same material 7, Material family 10 and Any solid block 11. Glass and stairs counted as solid. Water and grass stopped the search. A separated diagonal never joined it.
 - Tested each of six directions, a horizontal section, reveal, the material filter, the limit and out-of-range values. A reverse box and a repeated brush path selected the same 23 occupied keys, including one free frame. The attached detail shared its block key. The selection remained unchanged while calculating targets.
 - Next, connect the shared rules to the editor and measure corrections and history at academy scale.
+
+### M06.4 · 2026-12-28 · Group edits and bound memory
+
+- Replaced per-key history with two bits for each previous override in occupied groups of sixteen keys. Undo computes membership against the current suggestions. Repeating an override adds no history. A new edit after Undo clears Redo.
+- Exercised mixed decisions at word boundaries, changing the suggestion under an edit, clearing and restoring all overrides. Nine successive edits of 8,388,608 positions consumed 4 MiB each. Eight whole edits fit the 32 MiB history budget. Undo and Redo restored the expected counts. The history also limits small operations to 256 steps.
+- Workspace tests, formatting and native and WebAssembly Clippy passed. Chrome 159 passed saves, terrain and draft recovery using the new history.
+- Next, verify grouped strokes and large boxes through the editor.
