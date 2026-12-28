@@ -110,12 +110,13 @@ impl Source {
         let sectors = (location & 255) as usize;
         ensure!(
             start >= 8192 && sectors > 0 && start + sectors * 4096 <= raw.len(),
-            "invalid sector range at offset {start} ({sectors} sectors)"
+            "invalid sector range at byte {start} (sector count {sectors})"
         );
         let len = u32::from_be_bytes(raw[start..start + 4].try_into()?) as usize;
         ensure!(
             len > 0 && len + 4 <= sectors * 4096,
-            "invalid chunk length {len} for {sectors} sectors"
+            "invalid chunk length {len} (expected 1 to {} bytes)",
+            sectors * 4096 - 4
         );
         let codec = raw[start + 4];
         let external;

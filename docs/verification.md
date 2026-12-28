@@ -32,7 +32,7 @@ Exercise every [recovery case](specifications/user-interface.md#recovery-in-the-
 
 ## Browser regression checks
 
-Build with `./run.sh --build-only` and stop any running instance. The tests launch an isolated server on port 4317 with a temporary database and block external requests. Use Node with `playwright-core` on its module search path. Set `CHROME` to the Chrome executable and `BLUEPRINTS_WORLD` to a single Java 1.21 save (folder or ZIP). Set `BLUEPRINTS_JAR` to an unmodified local Java 1.21 client JAR for 3D cases. The game test uses Python 3 to generate a version mismatch and validate the cache.
+Build with `./run.sh --build-only` and stop any running instance. The tests launch an isolated server on port 4317 with a temporary database and block external requests. Use Node with `playwright-core` on its module search path. Set `CHROME` to the Chrome executable and `BLUEPRINTS_WORLD` to a single Java 1.21 save (folder or ZIP). Set `BLUEPRINTS_JAR` to an unmodified local Java 1.21 client JAR for 3D cases. The game test uses Python 3 to generate a version mismatch and validate the cache. It also damages a temporary cache, reopens a saved guide and replaces the cache using the client JAR. A final restart checks the original save and supplies with neither input.
 
 ```sh
 node tests/browser/map.cjs

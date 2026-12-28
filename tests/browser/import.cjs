@@ -99,7 +99,8 @@ test(async ({dir,pageFor})=>{
         await field.fill('12, 9')
         await field.press('Enter')
         await page.getByText('X 12 · Z 9 · Unreadable',{exact:true}).waitFor()
-        assert.match(await page.locator('body').innerText(),/invalid chunk length/)
+        assert.match(await broken.innerText(),/invalid chunk length 5000 \(expected 1 to 4092 bytes\)/)
+        if(process.env.QA)await page.screenshot({path:join(process.env.QA,'damaged-world.png')})
         const active=await page.locator('main').getAttribute('data-world')
         const delay=async route=>{
             if(route.request().method()==='GET')await page.waitForTimeout(500)

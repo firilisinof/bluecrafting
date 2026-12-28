@@ -22,7 +22,7 @@ test(async ({dir,pageFor})=>{
         await button(page,'Continue').click()
         const alert=page.locator('.crop-result[role=alert]')
         await alert.waitFor()
-        assert.match(await alert.innerText(),/entity region.*invalid chunk length/)
+        assert.match(await alert.innerText(),/entity region.*invalid chunk length 5000 \(expected 1 to 4092 bytes\)/)
         writeFileSync(file,Buffer.alloc(0))
         await button(page,'Retry crop').click()
         await game(page)
