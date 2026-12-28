@@ -71,12 +71,26 @@ impl Tags<'_> {
         }
         let mut choices = BTreeSet::new();
         for entry in options {
-            match (entry.get("item"), entry.get("tag")) {
-                (Some(item), None) => {
-                    choices.insert(name(item)?.to_string());
+            // 1.21.2 changed ingredient objects to resource IDs and #tags
+            if let Some(key) = entry.as_str() {
+                if let Some(tag) = key.strip_prefix('#') {
+                    if value.is_array() {
+                        return None;
+                    }
+                    choices.extend(self.members(id(tag)?, 0)?.iter().cloned());
+                } else {
+                    choices.insert(id(key)?.to_owned());
                 }
-                (None, Some(tag)) => choices.extend(self.members(name(tag)?, 0)?.iter().cloned()),
-                _ => return None,
+            } else {
+                match (entry.get("item"), entry.get("tag")) {
+                    (Some(item), None) => {
+                        choices.insert(name(item)?.to_string());
+                    }
+                    (None, Some(tag)) => {
+                        choices.extend(self.members(name(tag)?, 0)?.iter().cloned())
+                    }
+                    _ => return None,
+                }
             }
             if choices.len() > MAX_CHOICES {
                 return None;
@@ -117,7 +131,7 @@ fn shaped(r: &Value) -> Option<Vec<&Value>> {
 
 fn fixed(path: &str, kind: &str, r: &Value, tags: &mut Tags) -> Option<(String, Recipe)> {
     let result = r.get("result")?;
-    let output = name(result.get("id")?)?.to_string();
+    let output = name(result.get("id").unwrap_or(result))?.to_string();
     let yield_count = match result.get("count") {
         None => 1,
         Some(n) => n.as_u64().filter(|n| (1..=64).contains(n))?,
@@ -125,6 +139,7 @@ fn fixed(path: &str, kind: &str, r: &Value, tags: &mut Tags) -> Option<(String, 
     let single = || Some(vec![r.get("ingredient")?]);
     let (method, inputs) = match kind {
         "crafting_shaped" => (Method::Craft, shaped(r)?),
+        "crafting_transmute" => (Method::Craft, vec![r.get("input")?, r.get("material")?]),
         "crafting_shapeless" => {
             let slots = r.get("ingredients")?.as_array()?;
             if slots.len() > 9 {
@@ -139,7 +154,10 @@ fn fixed(path: &str, kind: &str, r: &Value, tags: &mut Tags) -> Option<(String, 
         "campfire_cooking" => (Method::Campfire, single()?),
         "smithing_transform" => (
             Method::Smith,
-            vec![r.get("template")?, r.get("base")?, r.get("addition")?],
+            ["template", "base", "addition"]
+                .into_iter()
+                .filter_map(|field| r.get(field))
+                .collect(),
         ),
         _ => return None,
     };
@@ -187,8 +205,20 @@ pub(super) fn parse<'a>(files: impl Iterator<Item = (&'a str, &'a [u8])>) -> Boo
             continue;
         };
         let kind = name(&r["type"]).unwrap_or("");
+        // transmuting a single box or bundle has a fixed item cost, cloning maps does not
         if kind.starts_with("crafting_special_")
-            || matches!(kind, "crafting_decorated_pot" | "smithing_trim")
+            || matches!(
+                kind,
+                "crafting_decorated_pot"
+                    | "smithing_trim"
+                    | "brewing"
+                    | "crafting_dye"
+                    | "crafting_imbue"
+            )
+            || kind == "crafting_transmute"
+                && (r.get("material_count").is_some()
+                    || r.get("add_material_count_to_result")
+                        .is_some_and(|v| v.as_bool() != Some(false)))
         {
             book.dynamic += 1;
             book.special.insert(kind.to_string());

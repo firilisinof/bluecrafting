@@ -32,7 +32,7 @@ with zipfile.ZipFile(path,'w') as f:
  put('assets/minecraft/models/item/stone',{'parent':'minecraft:block/stone'})
  put('assets/minecraft/items/stone',{'model':{'type':'minecraft:model','model':'minecraft:block/stone'}})
  f.writestr('assets/minecraft/textures/block/stone.png',png)
- put('data/minecraft/recipe/stone',{'type':'minecraft:smelting','ingredient':{'item':'minecraft:cobblestone'},'result':{'id':'minecraft:stone','count':1 if name=='Harbor' else 2},'cookingtime':200,'experience':0.1})
+ put('data/minecraft/recipe/stone',{'type':'minecraft:smelting','ingredient':{'item':'minecraft:cobblestone'} if name=='Harbor' else 'minecraft:cobblestone','result':{'id':'minecraft:stone','count':1 if name=='Harbor' else 2},'cookingtime':200,'experience':0.1})
  f.writestr('inert.class','ignored')
 `,path,source.name,source.release,String(source.version),source.color])
 }

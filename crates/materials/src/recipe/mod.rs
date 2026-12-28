@@ -32,6 +32,7 @@ pub struct Recipe {
 
 #[derive(Default)]
 pub struct Book {
+    version: Option<blueprint::JavaVersion>,
     pub choices: BTreeMap<String, Vec<Recipe>>,
     pub dynamic: usize,
     special: std::collections::BTreeSet<String>,
@@ -40,6 +41,8 @@ pub struct Book {
 
 impl Book {
     pub fn read(game: &GameData) -> Self {
-        read::parse(game.files())
+        let mut book = read::parse(game.files());
+        book.version = Some(game.version());
+        book
     }
 }

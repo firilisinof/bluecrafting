@@ -76,7 +76,7 @@ fn a_missing_recipe_is_not_a_gathering_rule() {
 }
 
 #[test]
-#[ignore = "requires a local 1.21 archive"]
+#[ignore = "requires a matching local Java client archive"]
 fn audit_client_recipes_defaults() {
     let path = std::env::var_os("BLUECRAFTING_JAR").unwrap();
     let game = GameData::load(std::path::Path::new(&path), |_| Ok(())).unwrap();
@@ -86,7 +86,7 @@ fn audit_client_recipes_defaults() {
     let mut cycles = Vec::new();
     let mut bad_ids = Vec::new();
     let mut gather_count = 0;
-    for id in gather() {
+    for id in gather(game.version().data()) {
         if !matches!(id.as_str(), "water" | "lava") && !game.has_item(&id) {
             bad_ids.push(id);
         }
@@ -178,4 +178,41 @@ fn audit_client_recipes_defaults() {
         false,
         &[("shulker_box", 1), ("blue_dye", 1)],
     );
+}
+
+#[test]
+fn versioned_conversions_use_only_their_own_items() {
+    let before = Book::default().defaults();
+    assert_eq!(before.source("saddle"), Source::Gather);
+    for id in [
+        "sulfur",
+        "copper_golem_statue",
+        "stripped_poplar_log",
+        "resin_clump",
+    ] {
+        assert_eq!(before.source(id), Source::Missing);
+    }
+    let book = Book {
+        version: blueprint::JavaVersion::from_id("26.4.1"),
+        ..Default::default()
+    };
+    let after = book.defaults();
+    for id in ["sulfur", "chiseled_soulshale", "resin_clump", "poplar_log"] {
+        assert_eq!(after.source(id), Source::Gather);
+    }
+    for id in ["name_tag", "saddle"] {
+        assert_eq!(after.source(id), Source::Missing);
+    }
+    for (id, source) in [
+        ("stripped_pale_oak_log", "pale_oak_log"),
+        ("stripped_poplar_log", "poplar_log"),
+        ("oxidized_lightning_rod", "lightning_rod"),
+        ("exposed_copper_chain", "copper_chain"),
+        ("weathered_copper_golem_statue", "copper_golem_statue"),
+    ] {
+        let Source::Produce(step) = after.source(id) else {
+            panic!("{id}")
+        };
+        assert_eq!(step.ingredients, BTreeMap::from([(source.to_string(), 1)]));
+    }
 }

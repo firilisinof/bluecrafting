@@ -53,7 +53,7 @@ Show one list of resources to gather, each with a 3D icon, a name and a total. C
 
 ### Choosing a conversion
 
-Java 1.21 has no recipe popularity data. These are fixed planning assumptions under [D15](../decisions/README.md#d15-show-raw-totals-from-default-recipes). The player does not need to choose them.
+The local recipe files contain no popularity data. These are fixed planning assumptions under [D15](../decisions/README.md#d15-show-raw-totals-from-default-recipes). The player does not need to choose them.
 
 - Stop at [gathered items](../../crates/materials/src/recipe/gather.txt), plus coral, pottery sherd and template families. These include mined andesite, diorite, granite, quartz, redstone and coal, harvested wheat, white wool, leather and honey bottles. Gather the template for each smithing operation. Duplication would assume an existing template. Include source fluids and filled buckets as requested by the placement count.
 - Use the crafting table before the furnace, smithing table and stonecutter. Prefer a recipe whose ID matches the output. For iron, copper and gold ingots smelt the raw metal. Smelt kelp for dried kelp. Craft nuggets from ingots. Never use a smoker, blast furnace, campfire or salvaged equipment in place of the furnace.
@@ -61,6 +61,12 @@ Java 1.21 has no recipe popularity data. These are fixed planning assumptions un
 - For interchangeable slots choose oak logs, planks or slabs, white wool, coal, sand, cobblestone, soul sand and unstripped logs or stems of the required wood. Choose a plain block for bamboo, quartz, purpur, sandstone, red sandstone and copper alternatives. Break any remaining tie by item ID. The [preference order](../../crates/materials/src/recipe/defaults.rs) is independent of archive and tag order. For example, a chiseled sandstone input would lead from a slab back to itself.
 - Treat [hardening concrete powder](https://www.minecraft.net/en-us/article/concrete-powder), [stripping logs](https://www.minecraft.net/en-us/article/java-devs-talk-update-aquatic), stems and [bamboo blocks](https://www.minecraft.net/en-us/article/trails-tales-update-out-today-java), [carving pumpkins](https://www.minecraft.net/en-us/article/update-aquatic-out-java) and [oxidizing copper](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21) blocks, doors and trapdoors as one-for-one changes in the world. Exclude reusable tools, the water used for hardening and waiting time.
 - Two special handlers have a fixed default here. Dye a [shulker box](https://www.minecraft.net/en-us/article/block-week--shulker-box) with one dye. Use four bricks for a [decorated pot](https://www.minecraft.net/en-us/article/decorated-pot) without pricing cosmetic sherds. Other dynamic or missing conversions and cycles are unknown unless the item is a gathering stop. This includes chipped and damaged anvils.
+
+### Release differences
+
+- Read both the original item and tag objects and [1.21.2 string ingredients](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-2). For a fixed box or bundle recolor, use the uncolored item and one dye. Follow [26.1 result forms](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1), including counted furnace output. Leave variable map cloning, component transfers that change the product and [brewing](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-3) outside the fixed production plan.
+- Add natural materials and drops only when their release introduces them. Use the Saddle recipe from [1.21.6](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-6) and the Name Tag recipe from 26.1. Use Resin Clumps as the gathering stop so the block and its recovery recipe cannot form a cycle.
+- Apply the same one-for-one stripping rule to Pale Oak and Poplar. Allow copper chains, bars, lanterns, chests, lightning rods and statues to weather. Price each [Copper Golem Statue](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-9) as a copper block and a carved pumpkin. Allow the golem to oxidize and scrape it to the desired stage. Do not credit its bonus chest against another requested item.
 
 ## Verification cases
 
