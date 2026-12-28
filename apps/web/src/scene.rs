@@ -1,6 +1,7 @@
 mod edit;
 mod inspection;
 mod materials;
+mod section;
 use inspection::{InspectTools, Readout};
 
 use std::sync::Arc;
@@ -41,6 +42,7 @@ struct Scene {
     edits: edit::Edits,
     viewer: RwSignal<bool>,
     layers: RwSignal<bool>,
+    section: RwSignal<Option<Cut>>,
     layer: RwSignal<u32>,
     lower: RwSignal<Lower>,
     options: RwSignal<bool>,
@@ -66,7 +68,11 @@ struct Scene {
 
 impl Scene {
     fn cut(self) -> Option<Cut> {
-        (self.viewer.get() && self.layers.get()).then(|| Cut {
+        if !self.viewer.get() {
+            return self.section.get();
+        }
+        self.layers.get().then(|| Cut {
+            axis: 1,
             layer: self.layer.get(),
             lower: self.lower.get(),
         })
@@ -338,6 +344,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         edits: edit::Edits::new(&project),
         viewer: RwSignal::new(project.viewer),
         layers: RwSignal::new(false),
+        section: RwSignal::new(None),
         layer: RwSignal::new(0),
         lower: RwSignal::new(Lower::Dimmed),
         options: RwSignal::new(false),
@@ -555,12 +562,14 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             <LayerTools scene height=h/>
             <materials::Panel scene/>
             <div class="scene-nav row" class:viewer=move ||scene.viewer.get() hidden=move ||!usable()>
-                <small hidden=move ||scene.viewer.get()>"Drag to orbit · Shift-drag to pan · Scroll to zoom"</small>
+                <section::Scrub scene/>
+                <small hidden=move ||scene.viewer.get()||scene.section.get().is_some()>"Drag to orbit · Shift-drag to pan · Scroll to zoom"</small>
                 <button hidden=move ||scene.viewer.get() title="Reset camera" on:click=move |_|scene.reset()>"Fit"</button>
                 <button aria-expanded=move ||scene.options.get().to_string() aria-controls="view-options"
-                    on:click=move |_|scene.options.update(|v| *v = !*v)>"View options"</button>
+                    on:click=move |_|{edits.detection.menu.set(false);scene.options.update(|v| *v = !*v)}>"View options"</button>
                 <div id="view-options" class="view-options panel" hidden=move ||!scene.options.get()>
-                    <label hidden=move ||scene.cut().is_none()>"Lower layers"
+                    <section::Options scene/>
+                    <label hidden=move ||!scene.viewer.get()||scene.cut().is_none()>"Lower layers"
                         <select aria-label="Lower layers" on:change=move |e|{
                             scene.lower.set(match event_target_value(&e).as_str(){
                                 "visible"=>Lower::Visible,"hidden"=>Lower::Hidden,_=>Lower::Dimmed
@@ -590,7 +599,8 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
 
 #[component]
 fn LayerTools(scene: Scene, height: u32) -> impl IntoView {
-    let hidden = move || scene.cut().is_none() || scene.failure.with(Option::is_some);
+    let hidden =
+        move || !scene.viewer.get() || scene.cut().is_none() || scene.failure.with(Option::is_some);
     let text = move || format!("Layer {} of {height}", scene.layer.get() + 1);
     let scrub = move |e: ev::Event| {
         if let Ok(n) = event_target_value(&e).parse::<u32>() {

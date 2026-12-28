@@ -68,6 +68,7 @@ node tests/browser/conflict.cjs
 node tests/browser/reload.cjs
 node tests/browser/roundtrip.cjs
 node tests/browser/terrain.cjs
+node tests/browser/sections.cjs
 cargo run --locked -p materials --example check_items -- "$BLUEPRINTS_JAR"
 ```
 
@@ -78,6 +79,8 @@ The footprint check draws across zero, then tries invalid heights and excessive 
 Saves uses a signed crop with an upside-down stair and diamond in an item frame. It removes both edges, empties the selection, tests recovery, retries a failed save and compares the complete volume and decisions across a restart. Draft destroys the GPU device during editing, preview and revision, rejects a retry and verifies the recovered history, layer, totals and guarded exits. With no device, it simulates a failed write, saves without a thumbnail, reopens the guide and checks a conflict with another tab. Interrupted uses Python 3 to block the SQLite write in a temporary directory, terminates its own test server after the file reaches disk, and verifies the committed revision on restart. It also holds a real write lock through save, rename and delete timeouts, then releases the lock and retries from the same page. Disconnect stops the server with an edited crop open and checks the warning, expired crop and last good revision after restarting. Library creates four builds, checks the PNG bounds and dimensions and tests search, cancellation, a late result, a damaged crop and a missing thumbnail. It also checks recovery, browsing without WebGPU, and search and keyboard focus after renaming or deleting filtered results. Manage renames in all three workspaces, verifies the same file after a rename, restores a block and exercises Cancel and confirmation for deletion. Conflict changes the name from a second tab, saves the old draft as a copy and removes a damaged card without WebGPU. Reload checks the release of server memory after six reloads and closing the guide. Roundtrip requires the private academy ZIP. It measures the time from the thumbnail click to a visible guide after an offline restart. It checks every saved byte of the volume and selection and compares the whole-build and layer 81 material reports with both inputs disconnected.
 
 Terrain uses the cliff house to verify the default suggestion, a manual start, clearing and rerunning, Skip before a delayed start, a late result after Cancel and a failed request followed by correction and retry. Compare with the [original experiment](../README.md#check-terrain-detection). Native tests also cover the courtyard, several origins, the footprint mask and cancellation in each phase.
+
+Sections samples adjacent uncertain and removed faces on light calcite and dark deepslate. It checks all three axes, picks, signed coordinates and the selection and totals with Terrain and Show below. Save with a section active and check the full thumbnail and guide for stray marks.
 
 ## Desktop probe checks
 

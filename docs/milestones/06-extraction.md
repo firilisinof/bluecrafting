@@ -13,7 +13,7 @@ Help the player separate construction from terrain, inspect ambiguous areas and 
 ## Tasks
 
 - [x] **M06.1** Run terrain detection on the backend within the footprint. Test floor continuity across neighboring columns and section boundaries. Report progress, allow cancellation and keep manual selection usable if detection fails or is skipped.
-- [ ] **M06.2** Include construction and uncertain blocks. Mark uncertainty with hatched outlines. Terrain toggles a dimmed view of excluded blocks. Support cross sections.
+- [x] **M06.2** Include construction and uncertain blocks. Mark uncertainty with hatched outlines. Terrain toggles a dimmed view of excluded blocks. Support cross sections.
 - [ ] **M06.3** Add Wand, Brush and Box, plus polygon footprints and material filters. Implement all four [wand modes](../specifications/extraction.md#selection-tools), directional constraints, bounded preview and a visible limit warning.
 - [ ] **M06.4** Follow the tools with Add or Remove, then Undo and Redo. Put icons before tool, mode, history and Terrain labels. Group each stroke or operation into one edit. Allow clearing an override and preserve remaining corrections across detection and saves.
 
@@ -38,3 +38,11 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 - Chrome 159 on the M1 Max passed terrain.cjs with the 2,010 occupied cells, preview totals, manual start, Skip, Cancel, a delayed start and result, failure, manual correction and retry. Preview and saves still worked with detection disabled. Captures include the map choice, progress, failure, revealed terrain and 820 × 610 layout.
 - A natural stone room can still blend into a hill. The player can keep the full crop and restore excluded positions. The academy audit and the two types of hatching remain to check.
 - Next, distinguish uncertain edges from removed faces, then check cuts against the full selection.
+
+### M06.2 · 2026-12-28 · Uncertain edges and three-axis cross sections
+
+- Chrome 159 passed sections.cjs, terrain.cjs and layers.cjs. On neighboring calcite and deepslate, uncertainty put 70 gold samples per face near the edges, none in the center. Red marks crossed both excluded centers (670 and 673 samples). The first fixture used a deepslate state with no axis. The crossed placeholder exposed that error. Correcting it to axis Y supplied the intended texture.
+- Picked an enclosed block through the Z section. Checked horizontal and vertical cuts, negative coordinates, keyboard movement, clamping, Show below, Terrain, section state on return from Preview and the full guide and thumbnail after saving with a cut active. All selection bytes and totals stayed identical across view changes. No marks appeared on the card. Reviewed 1,440 × 900 and 820 × 610 captures. Narrowed the hatch band at small scales.
+- Rust tests checked both sides of the vertical sections across spatial chunks. The workspace tests, WGSL compilation, formatting and native and WebAssembly Clippy passed. Sections operate on anchors for decorations. Only Y sections offer context below the cut.
+- On the academy, review identified substantial natural stone retained over caves and plants without ground. Check those cases against hand labels before closing the milestone.
+- Next, add polygon footprints, filters, Wand, Brush and Box. First refine the terrain comparison over caves and around planted ground.

@@ -348,7 +348,7 @@ impl SceneGpu {
         if self.cut == cut {
             return Ok(());
         }
-        let active = |c: Cut| (c.layer, c.lower == Lower::Hidden);
+        let active = |c: Cut| (c.axis, c.layer, c.lower == Lower::Hidden);
         if self.cut.map(active) != cut.map(active) {
             let batches = if let Some(c) = cut {
                 grid.slice(c)?
@@ -481,7 +481,12 @@ impl SceneGpu {
                 camera.viewport[0],
                 camera.viewport[1],
                 f32::from(live.is_some() && self.simplified),
-                f32::from(cut.is_some_and(|c| c.lower == Lower::Dimmed)),
+                // negative for editor marks, positive for dimmed context in the viewer
+                if boundary {
+                    -1.
+                } else {
+                    f32::from(cut.is_some_and(|c| c.lower == Lower::Dimmed))
+                },
             ],
             self.theme.ink,
             self.theme.accent,
@@ -549,7 +554,7 @@ impl SceneGpu {
                 pass.draw(0..4, range);
             }
         }
-        if cut.is_some() {
+        if cut.is_some() && !boundary {
             // color only, testing the model depth while leaving every pick id untouched
             let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
                 color_attachments: &[color(&output, LoadOp::Load)],

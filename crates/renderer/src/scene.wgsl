@@ -92,10 +92,17 @@ fn paint(s:Surface)->Pixel {
         color=mix(camera.ink.rgb,vec3f(0.24,0.55,0.92)*s.light,step(threshold,value));
         alpha*=0.87;
     }
-    if (s.mark & 2u)!=0u {
+    if camera.screen.w<0. && (s.mark & 2u)!=0u {
         let pencil=1.-smoothstep(0.025,0.10,abs(fract((s.clip.x+s.clip.y)/15.)-0.5));
         color*=0.76;
         color=mix(color,vec3f(1.,0.49,0.36),pencil*0.97);
+    } else if camera.screen.w<0. && (s.mark & 1u)!=0u {
+        // short reverse strokes near the edges leave the center of the texture clear
+        let band=min(vec2f(5.5),0.115/unit);
+        let edge=1.-smoothstep(-0.65,0.65,min(dist.x-band.x,dist.y-band.y));
+        let phase=abs(fract((s.clip.x-s.clip.y)/8.)-0.5);
+        let hatch=mix(vec3f(1.,0.88,0.45),camera.ink.rgb,smoothstep(0.10,0.18,phase));
+        color=mix(color,hatch,edge*(1.-smoothstep(0.18,0.31,phase))*0.95);
     }
     return Pixel(vec4f(color,alpha),s.block);
 }

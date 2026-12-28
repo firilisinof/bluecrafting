@@ -12,8 +12,8 @@ impl Scene {
         let cut = self.cut();
         self.project.with_value(|p| {
             let pos = p.volume.anchor(key)?;
-            let y = pos[1].abs_diff(p.volume.bounds.min[1]);
-            cut.is_none_or(|c| c.includes(y)).then_some(key)
+            let cell = std::array::from_fn(|i| pos[i].abs_diff(p.volume.bounds.min[i]));
+            cut.is_none_or(|c| c.includes(cell)).then_some(key)
         })
     }
 
@@ -107,7 +107,19 @@ impl Scene {
                 });
             }
             let name = id.trim_start_matches("minecraft:").replace('_', " ");
-            format!("{name} · X {x} · Y {y} · Z {z}")
+            let status = self.grid.with_value(|g| {
+                let Some(g) = g else { return "" };
+                if !g.selection.included(key) {
+                    " · Excluded"
+                } else if g.selection.decision(key).is_some() {
+                    " · Added"
+                } else if g.selection.class(key) == blueprint::Class::Uncertain {
+                    " · Uncertain"
+                } else {
+                    ""
+                }
+            });
+            format!("{name} · X {x} · Y {y} · Z {z}{status}")
         })
     }
 

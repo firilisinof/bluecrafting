@@ -1,7 +1,8 @@
-use blueprint::{Bounds, LIQUID, Models, SUBMERGED, Selection, Shape, TRANSLUCENT, Volume};
+use blueprint::{Bounds, Class, LIQUID, Models, SUBMERGED, Selection, Shape, TRANSLUCENT, Volume};
 use std::collections::BTreeSet;
 
 pub type Instance = [u32; 2];
+const UNCERTAIN: u32 = 1 << 29;
 const REMOVED: u32 = 1 << 30;
 pub const MAX_FACES: usize = 16_000_000;
 pub const CHUNK: [u32; 3] = [64, 32, 64];
@@ -15,13 +16,15 @@ pub enum Lower {
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct Cut {
+    pub axis: usize,
     pub layer: u32,
     pub lower: Lower,
 }
 
 impl Cut {
-    pub fn includes(self, y: u32) -> bool {
-        self.layer == y || (self.layer > y && self.lower != Lower::Hidden)
+    pub fn includes(self, cell: [u32; 3]) -> bool {
+        let at = cell[self.axis];
+        self.layer == at || (self.layer > at && self.lower != Lower::Hidden)
     }
 }
 
@@ -91,6 +94,10 @@ impl Grid {
     fn mark(&self, key: u32) -> u32 {
         if self.reveal && !self.selection.included(key) {
             REMOVED
+        } else if self.selection.class(key) == Class::Uncertain
+            && self.selection.decision(key).is_none()
+        {
+            UNCERTAIN
         } else {
             0
         }
@@ -116,20 +123,32 @@ impl Grid {
 
     // only the active plane needs new neighbor tests, all other ranges stay on the GPU
     pub fn slice(&self, cut: Cut) -> Result<Vec<Batch>, &'static str> {
-        let [w, h, d] = self.bounds.size();
-        if cut.layer >= h {
-            return Err("Layer outside the crop.");
+        let size = self.bounds.size();
+        if cut.axis > 2
+            || cut.layer >= size[cut.axis]
+            || (cut.axis != 1 && cut.lower != Lower::Hidden)
+        {
+            return Err("Invalid cross section.");
         }
         let mut result = Vec::new();
         let mut faces = 0;
-        for z in (0..d).step_by(CHUNK[2] as usize) {
-            for x in (0..w).step_by(CHUNK[0] as usize) {
-                let b = self.region([x, cut.layer, z], Some(cut))?;
-                faces += b.faces.len() + b.translucent.len();
+        let [a, b] = match cut.axis {
+            0 => [2, 1],
+            1 => [0, 2],
+            _ => [0, 1],
+        };
+        let mut start = [0; 3];
+        start[cut.axis] = cut.layer;
+        for outer in (0..size[b]).step_by(CHUNK[b] as usize) {
+            start[b] = outer;
+            for inner in (0..size[a]).step_by(CHUNK[a] as usize) {
+                start[a] = inner;
+                let batch = self.region(start, Some(cut))?;
+                faces += batch.faces.len() + batch.translucent.len();
                 if faces > MAX_FACES {
                     return Err("This layer has too much detail to draw.");
                 }
-                result.push(b)
+                result.push(batch)
             }
         }
         Ok(result)
@@ -139,10 +158,12 @@ impl Grid {
         let sizes = self.bounds.size();
         let [w, h, d] = sizes;
         let mut end = std::array::from_fn(|i| (start[i] + CHUNK[i]).min(sizes[i]));
-        if cut.is_some() {
-            end[1] = start[1] + 1;
+        let mut clipped = [false; 6];
+        if let Some(cut) = cut {
+            end[cut.axis] = start[cut.axis] + 1;
+            clipped[cut.axis * 2] = cut.lower == Lower::Hidden;
+            clipped[cut.axis * 2 + 1] = true;
         }
-        let floor = cut.is_some_and(|c| c.lower == Lower::Hidden);
         let mut batch = Batch {
             start,
             end,
@@ -171,20 +192,36 @@ impl Grid {
                         continue;
                     }
                     let adjacent = [
-                        if x > 0 { state(key - 1) } else { outside },
-                        if x + 1 < w { state(key + 1) } else { outside },
-                        if y > 0 && !floor {
+                        if x > 0 && !clipped[0] {
+                            state(key - 1)
+                        } else {
+                            outside
+                        },
+                        if x + 1 < w && !clipped[1] {
+                            state(key + 1)
+                        } else {
+                            outside
+                        },
+                        if y > 0 && !clipped[2] {
                             state(key - area)
                         } else {
                             outside
                         },
-                        if y + 1 < h && cut.is_none() {
+                        if y + 1 < h && !clipped[3] {
                             state(key + area)
                         } else {
                             outside
                         },
-                        if z > 0 { state(key - w) } else { outside },
-                        if z + 1 < d { state(key + w) } else { outside },
+                        if z > 0 && !clipped[4] {
+                            state(key - w)
+                        } else {
+                            outside
+                        },
+                        if z + 1 < d && !clipped[5] {
+                            state(key + w)
+                        } else {
+                            outside
+                        },
                     ];
                     if shape.opaque == 63 && adjacent.iter().all(|n| n.opaque == 63) {
                         continue;
@@ -212,7 +249,7 @@ impl Grid {
                                     5 => key + w,
                                     _ => continue,
                                 };
-                                let covered = cut.is_none()
+                                let covered = !clipped[3]
                                     && y + 1 < h
                                     && state(neighbor + area).liquid == shape.liquid;
                                 if covered || (!submerged && other.level <= shape.level) {
@@ -311,6 +348,7 @@ mod tests {
         assert_eq!(interface(&wall), [[0, SUBMERGED | (8 << 20) | 1]]);
         let cut = grid
             .slice(Cut {
+                axis: 1,
                 layer: 0,
                 lower: Lower::Visible,
             })
@@ -360,7 +398,11 @@ mod tests {
         assert_eq!(faces, 2 * (67 * 41 + 67 * 18 + 41 * 18));
         for layer in [0, 1, 31, 32, 39, 40] {
             for lower in [Lower::Dimmed, Lower::Hidden, Lower::Visible] {
-                let cut = Cut { layer, lower };
+                let cut = Cut {
+                    axis: 1,
+                    layer,
+                    lower,
+                };
                 let top = grid.slice(cut).unwrap();
                 let mut caps = vec![0; 67 * 18];
                 for [key, i] in top.into_iter().flat_map(|b| b.faces) {
@@ -375,6 +417,29 @@ mod tests {
                 assert!(caps.iter().all(|n| *n == 1));
             }
         }
+        // a vertical slice exposes both faces of each cell, including across chunk seams
+        for axis in [0, 2] {
+            for layer in [0, 1, bounds.size()[axis] - 1] {
+                let cut = Cut {
+                    axis,
+                    layer,
+                    lower: Lower::Hidden,
+                };
+                let mut caps = [0; 2];
+                for [key, i] in grid.slice(cut).unwrap().into_iter().flat_map(|b| b.faces) {
+                    let p = bounds.point(key);
+                    assert_eq!(p[axis].abs_diff(bounds.min[axis]), layer);
+                    if i as usize / 2 == axis {
+                        caps[i as usize % 2] += 1;
+                    }
+                }
+                assert_eq!(caps, [bounds.volume() / bounds.size()[axis]; 2]);
+            }
+        }
+        grid.selection.set_suggestion(0, Class::Uncertain, false);
+        assert!(grid.build([0; 3]).unwrap().faces.contains(&[0, UNCERTAIN]));
+        grid.selection.set_override(0, Some(true));
+        assert!(grid.build([0; 3]).unwrap().faces.contains(&[0, 0]));
         let key = bounds.offset([47, -1, -6]);
         grid.selection.set_override(key, Some(false));
         let touched = grid.touched(&volume, std::iter::once(key));

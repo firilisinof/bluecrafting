@@ -491,3 +491,10 @@ progress::-webkit-progress-value { background:var(--chalk); }
 #terrain-options button:hover,.detect-progress button:hover { background:#3069bf; }
 .detect-progress { left:50%; transform:translateX(-50%); top:78px; }
 .detect-progress progress { width:160px; }
+.section-track { padding-left:12px; background:var(--paper-deep); }
+.section-track input[type=number] { width:104px; }
+.section-track .layer-track { width:clamp(124px,18vw,260px); }
+.section-track button { font-size:21px; padding:6px 10px; }
+@media(max-width:980px) {
+    .scene:has(.section-track:not([hidden])) .pick-label { bottom:66px; }
+}

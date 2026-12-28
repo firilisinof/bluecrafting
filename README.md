@@ -49,6 +49,8 @@ The app reads the version from the archive and stores the game data it needs und
 
 ## Save and reopen a build
 
+Short gold strokes along the edges mark uncertain blocks. They still count toward the build. Click one to inspect it. Under **View options**, choose a **Cross section** along X, Y or Z. Enter a coordinate or move the slider. **Show below** keeps lower blocks in view under a Y section. Close the section with ×.
+
 Choose **Remove** and use the **Brush** to click a block or decoration. **Terrain** shows excluded blocks with red pencil marks. **Add** reveals them so you can click one to put it back. Use **Undo** and **Redo** to correct edits. If you remove everything, add something back before saving.
 
 **Preview** lets you check the guide and totals, then go back to editing. **Save** opens the saved viewer. Use the pencil beside the name to rename a build. Press Return or click **Save** in the name field to accept the change. Escape or **Cancel** keeps the old name. Renaming a saved build takes effect immediately. If the graphics device fails while you are working, **Retry preview** rebuilds the drawing from memory. You can also choose **Save without thumbnail** to keep edits if the device stays unavailable. Open the saved name to view the build once WebGPU works again. If you leave with unsaved edits, choose **Cancel** to keep working or **Discard** to leave.

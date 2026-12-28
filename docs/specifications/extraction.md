@@ -18,6 +18,12 @@ The player locates the build, reviews a suggested selection in 3D and corrects i
 | Terrain | Exclude | Allow inspection and recovery |
 | Uncertain | Include | Mark with a hatched outline for review |
 
+### Review a section
+
+The editor marks uncertain positions with short gold and dark strokes along the edges. An explicit Add or Remove resolves the mark. Revealed exclusions have long red strokes in the opposite direction. Inspect a position for its status. The viewer, thumbnails and item pictures omit these marks.
+
+In View options choose a horizontal Y section or a vertical X or Z section. Start at the inspected block or the middle of the crop. Move with the slider, arrow keys or a signed world coordinate. Show below includes lower blocks under a Y section. Otherwise each section is one block thick with both sides exposed. Orbit, zoom and pick on the same canvas. The editor remembers the cut across Preview. A saved guide opens on the complete selection.
+
 ### Terrain detection
 
 Detect terrain starts checked on the map. Uncheck it to start with the whole footprint. Skip stops the initial pass. Terrain options in the extractor lets the player rerun detection or clear suggestions while retaining the footprint and every manual decision. Each pass makes a separate proposal. A result from a canceled or superseded pass cannot replace the selection.

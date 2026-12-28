@@ -25,12 +25,12 @@ function basement(folder){
 const ready3d=page=>page.locator('canvas[data-ready=true]').waitFor()
 const decisions=async (page,path)=>(await page.request.get(path+'/selection')).body()
 const reports=async (page,path)=>totals(await (await post(page,path+'/materials',null)).json())
-async function enter(page,lo=min,hi=max,detect='default'){
+async function enter(page,lo=min,hi=max,detect='default',capture=false){
     await button(page,'Open a world').click()
     await ready(page)
     await outline(page,lo,hi,{detect})
     await frames(page)
-    await shot(page,detect?'terrain-map':'terrain-manual')
+    if(capture)await shot(page,detect?'terrain-map':'terrain-manual')
     const data=page.waitForResponse(r=>r.url().endsWith('/data'))
     await button(page,'Continue').click()
     await game(page)
@@ -58,7 +58,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
     const expected={...all,stone:127}
     await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
-        const crop=await enter(page)
+        const crop=await enter(page,min,max,'default',true)
         await ready3d(page)
         await frames(page)
         await shot(page,'detected')
@@ -162,7 +162,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
         await button(page,'Library').click()
         let calls=0
         page.on('request',req=>{if(req.url().includes('/terrain/'))calls++})
-        const third=await enter(page,min,max,false)
+        const third=await enter(page,min,max,false,true)
         assert.deepEqual(await preview(page,third),manual)
         assert.equal(calls,0)
         await page.close()
