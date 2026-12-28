@@ -3,3 +3,5 @@
 mod terrain;
 #[cfg(not(target_arch = "wasm32"))]
 pub use terrain::detect;
+
+pub mod polygon;

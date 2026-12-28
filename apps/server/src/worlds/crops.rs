@@ -9,6 +9,7 @@ use axum::{
     routing::{get, post},
 };
 use blueprint::{Bounds, CropStatus, MaterialRequest, Selection, Volume};
+use extraction::polygon;
 use tokio::task::spawn_blocking;
 
 use super::{Jobs, WORKERS, lookup};
@@ -59,14 +60,21 @@ pub(super) fn routes() -> Router<Jobs> {
         .route("/api/worlds/{id}/crops/{revision}/data", get(data))
 }
 
+#[derive(serde::Deserialize)]
+struct Request(usize, Bounds, #[serde(default)] Vec<polygon::Point>);
+
 async fn start(
     State(jobs): State<Jobs>,
     Path((id, revision)): Path<(String, u32)>,
-    Json((index, bounds)): Json<(usize, Bounds)>,
+    Json(Request(index, bounds, points)): Json<Request>,
 ) -> Result<StatusCode, (StatusCode, &'static str)> {
     bounds
         .validate()
         .map_err(|why| (StatusCode::UNPROCESSABLE_ENTITY, why))?;
+    if !points.is_empty() {
+        polygon::validate(bounds, &points)
+            .map_err(|why| (StatusCode::UNPROCESSABLE_ENTITY, why))?;
+    }
     let job = lookup(&jobs, &id).map_err(|s| (s, "This world has closed. Open it again."))?;
     let source = job
         .source
@@ -98,13 +106,19 @@ async fn start(
         let worker = job.clone();
         let result = spawn_blocking(move || {
             let _permit = permit;
-            source.crop(index, bounds, |n| {
+            let volume = source.crop(index, bounds, |n| {
                 worker.check()?;
                 let mut current = worker.crop.lock().unwrap();
                 ensure!(current.reading(revision), "Cancelled");
                 current.status = Some(CropStatus::Reading(n));
                 Ok(())
-            })
+            })?;
+            let selection = if points.is_empty() {
+                Selection::new(&volume)
+            } else {
+                polygon::selection(&volume, &points).map_err(anyhow::Error::msg)?
+            };
+            Ok::<_, anyhow::Error>((volume, selection))
         })
         .await;
         let mut current = job.crop.lock().unwrap();
@@ -112,8 +126,8 @@ async fn start(
             return;
         }
         current.status = Some(match result {
-            Ok(Ok(volume)) => {
-                current.selection = Arc::new(Selection::new(&volume));
+            Ok(Ok((volume, selection))) => {
+                current.selection = Arc::new(selection);
                 current.volume = Some(Arc::new(volume));
                 CropStatus::Ready
             }

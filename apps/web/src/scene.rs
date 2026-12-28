@@ -177,7 +177,9 @@ impl Scene {
             .occupied(&project.volume)
             .map_or(0, |o| o.count);
         self.edits.total.set(total);
-        if project.saved().is_some() {
+        if project.saved().is_some()
+            || matches!(&project.source, crate::Source::Map(w) if w.draft.as_ref().is_some_and(|d| !d.polygon.is_empty()))
+        {
             let bytes = crate::send(gloo_net::http::Request::get(&format!(
                 "{}/selection",
                 project.path
@@ -197,6 +199,10 @@ impl Scene {
             );
         } else {
             self.edits.count.set(total);
+        }
+        if total > 0 && self.edits.count.get_untracked() == 0 {
+            self.edits.terrain.set(true);
+            grid.reveal = true;
         }
         self.edits.detection.assessed.set(grid.selection.assessed());
         self.present(canvas, grid).await?;

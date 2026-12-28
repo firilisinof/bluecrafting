@@ -52,15 +52,18 @@ impl Selection {
         self.0
     }
 
-    // manual decisions can be newer than the snapshot used by the native worker
-    pub fn apply_suggestions(&mut self, proposal: &Selection) -> Result<bool, &'static str> {
-        if self.0.len() != proposal.0.len()
-            || self
+    pub fn same_footprint(&self, other: &Selection) -> bool {
+        self.0.len() == other.0.len()
+            && self
                 .0
                 .iter()
-                .zip(&proposal.0)
-                .any(|(a, b)| (a ^ b) & OUTSIDE != 0)
-        {
+                .zip(&other.0)
+                .all(|(a, b)| (a ^ b) & OUTSIDE == 0)
+    }
+
+    // manual decisions can be newer than the snapshot used by the native worker
+    pub fn apply_suggestions(&mut self, proposal: &Selection) -> Result<bool, &'static str> {
+        if !self.same_footprint(proposal) {
             return Err("The footprint changed. Detect terrain again.");
         }
         let mut changed = false;

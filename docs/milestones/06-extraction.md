@@ -60,3 +60,9 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 - The repeated gold strokes obscured the stone texture on distant walls. Fade them in between 7 and 19 CSS pixels per block. Chrome 159 showed no gold pixels in the sampled gatehouse overview, then 10,064 close up. Its 7,834 uncertain positions stayed selected. Inspected both the full academy and the original gatehouse at fit.
 - The close light and dark face samples in sections.cjs still passed. Under concurrent test load a pick label could arrive after its assertion. Wait for the expected label in the section test. The marks still appear at inspection scale and picking still reports status at every zoom.
 - Next, select a polygon and test M06.3 corrections within and beyond its edges.
+
+### M06.3 · 2026-12-28 · Polygon footprints
+
+- Checked integer edges, local extrema, concave outlines in either winding at the world borders and malformed polygons. Chrome 159 passed footprint, crop, revisions and polygon. An L shape kept 22 of 28 planks and one of two frames in the build. All 84 crop cells and both frames stayed available. Added a gold block outside the outline, reran detection and reopened with the original inputs disconnected. The mask, override and material totals matched. An attempt to overwrite the mask failed with HTTP 422.
+- Compared 820 × 610 and 1,440 × 900. On close inspection the line through block centers shaded half an included cell. Now the shading follows whole cells when zoomed in. Pan, resize and Back kept the vertices. The same 256-vertex limit and validation apply on both ends. Formatting, workspace tests, native and WebAssembly Clippy and the diff check passed.
+- Next, finish M06.3 with the three tools, material filters, directional wand limits and preview.

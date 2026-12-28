@@ -19,6 +19,7 @@ pub struct Draft {
     view: MapView,
     bounds: Bounds,
     pub detect: bool,
+    pub polygon: Vec<Tile>,
     field: String,
 }
 
@@ -262,7 +263,12 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
             min: [x, y, z],
             max: [a, b, c],
         } = draft.bounds;
-        footprint.corners.set(Some([[x, z], [a, c]]));
+        if draft.polygon.is_empty() {
+            footprint.corners.set(Some([[x, z], [a, c]]));
+        } else {
+            footprint.polygon.set(true);
+            footprint.points.set(draft.polygon.clone());
+        }
         footprint.bottom.set(y.to_string());
         footprint.top.set(b.to_string());
         field.set(draft.field.clone());
@@ -279,12 +285,14 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
             crop.cancel();
         }
         if let Some(volume) = crop.ready.get()
-            && Some(volume.bounds) == current
+            && let Some((bounds, polygon)) = current
+            && volume.bounds == bounds
         {
             let mut world = previous.clone();
             world.draft = Some(Draft {
                 view: view.get_untracked(),
-                bounds: volume.bounds,
+                bounds,
+                polygon,
                 detect: footprint.detect.get_untracked(),
                 field: field.get_untracked(),
             });
@@ -369,10 +377,13 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
         }
         let p = point(&e);
         if e.button() == 0 && !e.shift_key() {
-            selecting.set(true);
-            footprint
-                .corners
-                .set(Some([Footprint::point(view.get_untracked(), p); 2]));
+            let point = Footprint::point(view.get_untracked(), p);
+            if footprint.polygon.get_untracked() {
+                footprint.place(point);
+            } else {
+                selecting.set(true);
+                footprint.corners.set(Some([point; 2]));
+            }
         } else {
             pan.set(Some(p));
         }

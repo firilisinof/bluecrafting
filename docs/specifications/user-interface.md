@@ -57,7 +57,7 @@ The [first launch](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft
 
 In the prototype, any click on the map outlines the same footprint. The wand responds on the leftover cliff and the hatched foundation. Undo and Redo cover one step. Only the Harbor Gate card opens or has a working menu. Brush, Box, the coordinate field and the layer fields do not respond.
 
-The [wand modes](extraction.md#selection-tools), block limit, polygon footprints, material filters and cross sections are specified but not drawn. The editor offers one-block [cross sections](extraction.md#review-a-section) under View options with the position controls beside Fit. The app adds a search field in the library bar. It matches part of a name in any letter case. Rename uses the same name field, Save and Cancel in each workspace. The extractor sets the name of a new draft locally until the build is saved. Renaming a saved build updates the library immediately.
+The [wand modes](extraction.md#selection-tools), block limit, polygon footprints, material filters and cross sections are specified but not drawn. The map offers [Polygon](extraction.md#polygon-footprints) in the upper right and Undo point while drawing. The editor offers one-block [cross sections](extraction.md#review-a-section) under View options with the position controls beside Fit. The app adds a search field in the library bar. It matches part of a name in any letter case. Rename uses the same name field, Save and Cancel in each workspace. The extractor sets the name of a new draft locally until the build is saved. Renaming a saved build updates the library immediately.
 
 ## Recovery in the running app
 

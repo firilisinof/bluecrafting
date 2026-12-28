@@ -1,15 +1,17 @@
 use std::sync::Arc;
 
-use blueprint::{Bounds, CropStatus, Volume};
+use blueprint::{CropStatus, Volume};
 use gloo_net::http::Request;
 use gloo_timers::future::TimeoutFuture;
 use leptos::{prelude::*, task::spawn_local};
+
+use crate::footprint::Outline;
 
 use crate::{Ui, check_response, get, send};
 
 #[derive(Clone, Copy)]
 pub struct Crop {
-    pub requested: StoredValue<Option<Bounds>>,
+    pub requested: StoredValue<Option<Outline>>,
     pub progress: RwSignal<Option<u8>>,
     pub error: RwSignal<Option<String>>,
     pub ready: RwSignal<Option<Arc<Volume>>>,
@@ -46,11 +48,11 @@ impl Crop {
         }
     }
 
-    pub fn start(self, bounds: Bounds) {
+    pub fn start(self, bounds: Outline) {
         self.issue(bounds, false)
     }
 
-    fn issue(self, bounds: Bounds, refresh: bool) {
+    fn issue(self, bounds: Outline, refresh: bool) {
         self.cancel();
         let id = self
             .ui
@@ -60,7 +62,7 @@ impl Crop {
                 *id
             })
             .unwrap();
-        self.requested.set_value(Some(bounds));
+        self.requested.set_value(Some(bounds.clone()));
         self.revision.set(id);
         self.error.set(None);
         self.progress.set(Some(0));
@@ -92,7 +94,12 @@ impl Crop {
         self.ready.set(None);
     }
 
-    async fn load(self, id: u32, bounds: Bounds, refresh: bool) -> Result<Volume, String> {
+    async fn load(
+        self,
+        id: u32,
+        (bounds, polygon): Outline,
+        refresh: bool,
+    ) -> Result<Volume, String> {
         if refresh {
             let path = format!(
                 "/api/worlds/{}/{}/refresh",
@@ -106,7 +113,7 @@ impl Crop {
         }
         let path = self.path(id);
         let request = Request::post(&path)
-            .json(&(self.world, bounds))
+            .json(&(self.world, bounds, polygon))
             .map_err(|_| "Invalid bounds.")?;
         check_response(request.send().await).await?;
         while self.revision.try_get_untracked() == Some(id) {

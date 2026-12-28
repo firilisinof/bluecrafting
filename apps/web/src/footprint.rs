@@ -1,9 +1,14 @@
 use blueprint::{BOTTOM, Bounds, TOP, WORLD_LIMIT};
+use extraction::polygon;
 use leptos::{ev, prelude::*};
 use renderer::{MapView, Tile};
 
+pub type Outline = (Bounds, Vec<Tile>);
+
 #[derive(Clone, Copy)]
 pub struct Footprint {
+    pub polygon: RwSignal<bool>,
+    pub points: RwSignal<Vec<Tile>>,
     pub corners: RwSignal<Option<[Tile; 2]>>,
     pub bottom: RwSignal<String>,
     pub top: RwSignal<String>,
@@ -13,6 +18,8 @@ pub struct Footprint {
 impl Footprint {
     pub fn new() -> Self {
         Self {
+            polygon: RwSignal::new(false),
+            points: RwSignal::new(Vec::new()),
             corners: RwSignal::new(None),
             bottom: RwSignal::new(BOTTOM.to_string()),
             top: RwSignal::new(TOP.to_string()),
@@ -25,8 +32,35 @@ impl Footprint {
             .map(|p| (p.floor() as i32).clamp(-WORLD_LIMIT, WORLD_LIMIT))
     }
 
+    pub fn place(self, p: Tile) {
+        self.points.update(|points| {
+            if points.len() <= polygon::LIMIT
+                && points.last() != Some(&p)
+                && !(points.len() >= 3 && points.first() == Some(&p))
+            {
+                points.push(p)
+            }
+        });
+    }
+
+    fn extent(self) -> Option<[Tile; 2]> {
+        if self.polygon.get() {
+            self.points.with(|p| polygon::corners(p))
+        } else {
+            self.corners.get()
+        }
+    }
+
+    fn clear(self) {
+        if self.polygon.get_untracked() {
+            self.points.set(vec![])
+        } else {
+            self.corners.set(None)
+        }
+    }
+
     fn bounds(self) -> Result<Bounds, &'static str> {
-        let [a, b] = self.corners.get().ok_or("Drag to select a footprint.")?;
+        let [a, b] = self.extent().ok_or("Drag to select a footprint.")?;
         let parse = |s: String| {
             s.trim()
                 .replace('−', "-")
@@ -41,8 +75,16 @@ impl Footprint {
         ))
     }
 
-    pub fn valid(self) -> Result<Bounds, &'static str> {
-        self.bounds()?.validate()
+    pub fn valid(self) -> Result<Outline, &'static str> {
+        let bounds = self.bounds()?.validate()?;
+        let points = if self.polygon.get() {
+            let points = self.points.get();
+            polygon::validate(bounds, &points)?;
+            points
+        } else {
+            vec![]
+        };
+        Ok((bounds, points))
     }
 
     fn style(self, view: MapView) -> String {
@@ -64,7 +106,7 @@ impl Footprint {
     }
 
     fn summary(self) -> String {
-        let Some([a, b]) = self.corners.get() else {
+        let Some([a, b]) = self.extent() else {
             return String::new();
         };
         let Bounds {
@@ -72,6 +114,13 @@ impl Footprint {
             max: [u, _, v],
         } = Bounds::from_corners(a, b, 0, 0);
         let mut label = format!("X {x} to {u} · Z {z} to {v}");
+        if self.polygon.get() {
+            let n = self.points.with(Vec::len);
+            if n < 3 {
+                return "Choose at least three corners".into();
+            }
+            label = format!("{n} corners · {label}");
+        }
         if let Ok(bounds) = self.bounds()
             && bounds.max[1] >= bounds.min[1]
         {
@@ -86,13 +135,15 @@ impl Footprint {
 pub fn CropTools(
     footprint: Footprint,
     view: RwSignal<MapView>,
-    proceed: Callback<Bounds>,
+    proceed: Callback<Outline>,
 ) -> impl IntoView {
     let Footprint {
-        corners,
+        polygon,
+        points,
         bottom,
         top,
         detect,
+        ..
     } = footprint;
     let submit = move |e: ev::SubmitEvent| {
         e.prevent_default();
@@ -101,13 +152,20 @@ pub fn CropTools(
         }
     };
     view! {
-        <div class="footprint" aria-hidden="true" style=move ||footprint.style(view.get())>
+        <div class="footprint" hidden=move||polygon.get() aria-hidden="true" style=move ||footprint.style(view.get())>
             <i/><i/><i/><i/>
         </div>
-        <small class="map-hint" hidden=move ||corners.get().is_some()>
-            "Drag to select · Shift-drag to pan · Scroll to zoom"
+        <Polygon footprint view/>
+        <div class="row shape-tools">
+            <button hidden=move||!polygon.get()||points.with(Vec::is_empty)
+                on:click=move|_|points.update(|p|{p.pop();})>"Undo point"</button>
+            <button aria-pressed=move||polygon.get().to_string() title="Select a polygon with clicks"
+                on:click=move|_|polygon.update(|v| *v = !*v)>"Polygon"</button>
+        </div>
+        <small class="map-hint" hidden=move ||footprint.extent().is_some()>
+            {move||if polygon.get(){"Click corners · Continue closes the polygon"}else{"Drag to select · Shift-drag to pan · Scroll to zoom"}}
         </small>
-        <form class="crop-tools" hidden=move ||corners.get().is_none() on:submit=submit>
+        <form class="crop-tools" hidden=move ||footprint.extent().is_none() on:submit=submit>
             <output class="crop-summary" title="Width × depth × height in blocks">{move ||footprint.summary()}</output>
             <div class="row">
                 <label>"Bottom"<input aria-label="Bottom" autocomplete="off" inputmode="numeric" prop:value=move ||bottom.get()
@@ -117,9 +175,91 @@ pub fn CropTools(
                 <label><input type="checkbox" prop:checked=move ||detect.get()
                     on:change=move |e|detect.set(event_target_checked(&e))/>"Detect terrain"</label>
                 <button class="primary" type="submit" disabled=move ||footprint.valid().is_err()>"Continue"</button>
-                <button type="button" class="dismiss" aria-label="Clear footprint" title="Clear footprint" on:click=move |_|corners.set(None)>"×"</button>
+                <button type="button" class="dismiss" aria-label="Clear footprint" title="Clear footprint" on:click=move |_|footprint.clear()>"×"</button>
             </div>
-            <p class="crop-error" role="alert" hidden=move ||footprint.valid().is_ok()>{move ||footprint.valid().err()}</p>
+            <p class="crop-error" role="alert" hidden=move ||footprint.valid().is_ok()||polygon.get()&&points.with(|p|p.len()<3)>{move ||footprint.valid().err()}</p>
         </form>
+    }
+}
+
+// when cells are large, shade the true block edges around the center-to-center line
+fn shade_cells(path: &mut String, view: MapView, b: Bounds, mask: &[bool]) {
+    use std::fmt::Write;
+    let [x, _, z] = b.min;
+    let [w, _, d] = b.size().map(|n| n as usize);
+    let offset = |[px, pz]: [f64; 2]| {
+        let [a, c] = view.world([px, pz]);
+        [
+            (a.floor() - f64::from(x)).max(0.) as usize,
+            (c.floor() - f64::from(z)).max(0.) as usize,
+        ]
+    };
+    let [left, top] = offset([0., 0.]);
+    let [right, bottom] = offset(view.size);
+    for row in top..d.min(bottom + 1) {
+        let mut i = left;
+        let end = w.min(right + 1);
+        while i < end {
+            if !mask[row * w + i] {
+                i += 1;
+                continue;
+            }
+            let start = i;
+            while i < end && mask[row * w + i] {
+                i += 1;
+            }
+            let [a, c] = view.pixel([f64::from(x) + start as f64, f64::from(z) + row as f64]);
+            let [u, v] = view.pixel([f64::from(x) + i as f64, f64::from(z) + (row + 1) as f64]);
+            let _ = write!(path, "M{a:.2} {c:.2}H{u:.2}V{v:.2}H{a:.2}Z");
+        }
+    }
+}
+
+#[component]
+fn Polygon(footprint: Footprint, view: RwSignal<MapView>) -> impl IntoView {
+    // one overlay in map coordinates, leave all input and picking on the WebGPU canvas
+    let mask = Memo::new(move |_| {
+        if !footprint.polygon.get() {
+            return None;
+        }
+        footprint.points.with(|points| {
+            let [a, b] = polygon::corners(points)?;
+            let bounds = Bounds::from_corners(a, b, 0, 0);
+            Some((bounds, polygon::mask(bounds, points).ok()?))
+        })
+    });
+    let paths = Memo::new(move |_| {
+        use std::fmt::Write;
+        let v = view.get();
+        let [w, h] = v.size;
+        let mut line = String::new();
+        let mut marks = String::new();
+        let mut shade = String::new();
+        footprint.points.with(|points| {
+            for (i, p) in points.iter().enumerate() {
+                let [x, y] = v.pixel(p.map(|x| f64::from(x) + 0.5));
+                let op = if i == 0 { 'M' } else { 'L' };
+                let _ = write!(line, "{op}{x} {y}");
+                let _ = write!(marks, "M{x} {y}m-3 -3h6v6h-6Z");
+            }
+            if points.len() >= 3 {
+                line.push('Z');
+                shade = format!("M0 0H{w}V{h}H0Z");
+                mask.with(|m| match m {
+                    Some((bounds, inside)) if v.scale >= 4. => {
+                        shade_cells(&mut shade, v, *bounds, inside)
+                    }
+                    _ => shade.push_str(&line),
+                });
+            }
+        });
+        (line, marks, shade)
+    });
+    view! {
+        <svg class="polygon" aria-hidden="true" attr:hidden=move||!footprint.polygon.get()>
+            <path class="shade" d=move||paths.with(|p|p.2.clone())/>
+            <path class="edge" d=move||paths.with(|p|p.0.clone())/>
+            <path class="vertices" d=move||paths.with(|p|p.1.clone())/>
+        </svg>
     }
 }

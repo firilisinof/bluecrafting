@@ -90,17 +90,24 @@ async fn edit(
 ) -> Reply<StatusCode> {
     let job = lookup(&jobs, &id).map_err(|_| CLOSED)?;
     let _guard = job.commit.lock().await;
-    let volume = {
+    let (volume, original) = {
         let current = job.crop.lock().unwrap();
         if current.revision != revision || current.sequence >= sequence {
             return Err(CLOSED);
         }
-        current.volume.clone().ok_or(CLOSED)?
+        (
+            current.volume.clone().ok_or(CLOSED)?,
+            current.selection.clone(),
+        )
     };
     let permit = WORKERS.acquire().await.map_err(|_| BUSY)?;
     let selection = spawn_blocking(move || {
         let _permit = permit;
-        Selection::decode(bytes.into(), &volume)
+        let updated = Selection::decode(bytes.into(), &volume)?;
+        if !original.same_footprint(&updated) {
+            return Err("The original footprint must be preserved.");
+        }
+        Ok(updated)
     })
     .await
     .map_err(|_| BUSY)?

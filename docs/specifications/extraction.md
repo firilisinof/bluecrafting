@@ -36,6 +36,12 @@ These are local estimates. A room made entirely of stone can blend into solid gr
 
 [CraftAssist’s ground estimator](https://github.com/facebookresearch/craftassist/blob/master/python/craftassist/heuristic_perception.py#L310-L329) documents failure cases involving buried objects. Test against hand-labeled samples before choosing thresholds. Measure both missing construction and unwanted terrain. Prioritize retaining construction.
 
+## Polygon footprints
+
+On the map drag a rectangle or choose Polygon and click 3 to 256 corners. The last edge runs back to the first point. Continue accepts the outline. Reject crossing edges, repeated corners and a line with no area. Undo point removes the last corner. Switching to rectangle and back preserves an unfinished outline.
+
+The outline passes through block centers. Include centers inside and on an edge. At four or more pixels per block, shade the actual excluded columns on the map. Retain the smallest enclosing rectangle over the complete height range. Its size determines crop limits. Free decorations use their anchor column. Save the original footprint mask separately from suggestions and overrides. Explicit Add works on an excluded column. Clearing that addition restores the original boundary.
+
 ## Selection tools
 
 Support boxes, polygon footprints, adjustable height limits, material filters, a correction brush, and a magic wand. Let players add or subtract selections and undo or redo edits. The browser previews changes immediately. Apply a brush stroke or wand operation as one undoable edit.
