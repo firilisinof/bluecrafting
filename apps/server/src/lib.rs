@@ -26,7 +26,7 @@ use sqlx::{
 };
 use tokio::net::TcpListener;
 use tower_http::services::ServeFile;
-pub use worlds::{Input, Picker};
+pub use worlds::{Input, Picker, WorldSession};
 
 const ADDRESS: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::LOCALHOST, 4317);
 const ASSETS: [&str; 2] = ["bluecrafting_web.js", "bluecrafting_web_bg.wasm"];
@@ -37,6 +37,7 @@ pub struct Server {
     listener: TcpListener,
     router: Router,
     access: Access,
+    session: WorldSession,
     _lock: fs::File,
 }
 
@@ -53,7 +54,7 @@ impl Server {
             worlds::Inputs {
                 world,
                 jar,
-                picker: None,
+                ..Default::default()
             },
         )
         .await
@@ -107,11 +108,13 @@ impl Server {
                 .await
                 .context("Cannot finish an interrupted library import")?;
         }
+        let session = inputs.session.clone();
         let router = app(pool, assets, dir, inputs, access.clone())?;
         Ok(Self {
             listener,
             router,
             access,
+            session,
             _lock: lock,
         })
     }
@@ -122,6 +125,10 @@ impl Server {
 
     pub fn user_agent(&self) -> Option<&str> {
         self.access.agent.as_deref()
+    }
+
+    pub fn world_session(&self) -> WorldSession {
+        self.session.clone()
     }
 
     pub async fn serve(self) -> Result<()> {
@@ -198,7 +205,7 @@ fn app(
         router = router.merge(library::imports(picker));
     }
     Ok(router
-        .merge(worlds::router())
+        .merge(worlds::router(&inputs.session))
         .merge(game.routes())
         .merge(library::routes())
         .layer(axum::Extension(std::sync::Arc::new(inputs)))

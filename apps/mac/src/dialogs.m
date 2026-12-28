@@ -1,10 +1,19 @@
 #import <AppKit/AppKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#import <WebKit/WebKit.h>
+
+static void cancelPicker(NSWindow *window) {
+    if ([window.attachedSheet isKindOfClass:NSOpenPanel.class]) {
+        [(NSOpenPanel *)window.attachedSheet cancel:nil];
+    }
+}
 
 // AppKit sends Quit directly to the application, bypassing Tauri's window close event
 @interface BCQuitDelegate : NSObject <NSApplicationDelegate>
 @property(strong) id<NSApplicationDelegate> original;
-@property(weak) NSWindow *window;
+@property(weak) WKWebView *view;
+@property(copy) NSString *check;
+@property(strong) NSTimer *pending;
 @end
 
 @implementation BCQuitDelegate
@@ -15,26 +24,67 @@
     return [self.original respondsToSelector:action] ? self.original :
         [super forwardingTargetForSelector:action];
 }
+- (void)answerQuit:(NSTimer *)request edits:(NSNumber *)edits {
+    // a late answer from WebKit must not resolve a newer request or show two alerts
+    if (self.pending != request || !request.valid) return;
+    [request invalidate];
+    BOOL quit = YES;
+    if (!edits || edits.boolValue) {
+        NSAlert *alert = [NSAlert new];
+        alert.messageText = edits ? @"Discard unsaved changes?" : @"Quit Bluecrafting?";
+        alert.informativeText = edits ? @"Your edits will be lost if you quit without saving." :
+            @"Bluecrafting could not check for unsaved changes. Quitting may discard your edits.";
+        NSButton *stay = [alert addButtonWithTitle:@"Keep Editing"];
+        stay.keyEquivalent = @"\e";
+        NSButton *discard = [alert addButtonWithTitle:@"Discard and Quit"];
+        discard.hasDestructiveAction = YES;
+        quit = [alert runModal] == NSAlertSecondButtonReturn;
+    }
+    self.pending = nil;
+    [NSApp replyToApplicationShouldTerminate:quit];
+}
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)app {
-    NSWindow *window = self.window;
-    if (!window) return NSTerminateNow;
-    dispatch_async(dispatch_get_main_queue(), ^{
-        if ([window.attachedSheet isKindOfClass:NSOpenPanel.class]) {
-            [(NSOpenPanel *)window.attachedSheet cancel:nil];
-        }
-        [window performClose:nil];
-    });
-    return NSTerminateCancel;
+    if (self.pending) return NSTerminateLater;
+    if (!self.view.window) return NSTerminateNow;
+    cancelPicker(self.view.window);
+    NSTimer *request = [NSTimer timerWithTimeInterval:4 repeats:NO block:^(NSTimer *timer) {
+        [self answerQuit:timer edits:nil];
+    }];
+    self.pending = request;
+    // AppKit runs a modal loop while waiting for the answer, including during logout
+    [NSRunLoop.mainRunLoop addTimer:request forMode:NSModalPanelRunLoopMode];
+    [NSRunLoop.mainRunLoop addTimer:request forMode:NSDefaultRunLoopMode];
+    [self.view evaluateJavaScript:self.check completionHandler:^(id result, NSError *error) {
+        NSNumber *edits = !error && [result isKindOfClass:NSNumber.class] ? result : nil;
+        [self answerQuit:request edits:edits];
+    }];
+    return NSTerminateLater;
 }
 @end
 
-void bc_guard_quit(void *window) {
+void bc_guard_quit(void *view, const char *check) {
     // NSApplication holds its delegate weakly
     static BCQuitDelegate *guard;
     guard = [BCQuitDelegate new];
     guard.original = NSApp.delegate;
-    guard.window = (__bridge NSWindow *)window;
+    guard.view = (__bridge WKWebView *)view;
+    guard.check = [NSString stringWithUTF8String:check];
     NSApp.delegate = guard;
+}
+
+void bc_request_quit(void) {
+    // let the window finish handling the close event before starting a modal loop
+    dispatch_async(dispatch_get_main_queue(), ^{ [NSApp terminate:nil]; });
+}
+
+bool bc_reopen(void) {
+    cancelPicker(NSApp.mainWindow);
+    NSAlert *alert = [NSAlert new];
+    alert.messageText = @"The Bluecrafting window stopped working.";
+    alert.informativeText = @"Reopen your library to continue. Changes since your last save may be lost.";
+    [alert addButtonWithTitle:@"Reopen"];
+    [alert addButtonWithTitle:@"Quit"].keyEquivalent = @"\e";
+    return [alert runModal] == NSAlertFirstButtonReturn;
 }
 
 // the caller is a blocking server worker. keep the main event loop running during the sheet
@@ -88,19 +138,12 @@ int bc_pick(int kind, const char *release, const void *context,
 }
 
 // alerts are always presented on the AppKit thread
-bool bc_alert(const char *title, const char *detail, bool discard) {
+void bc_alert(const char *title, const char *detail) {
     @autoreleasepool {
         NSAlert *alert = [NSAlert new];
         alert.messageText = [NSString stringWithUTF8String:title];
         alert.informativeText = [NSString stringWithUTF8String:detail];
-        if (discard) {
-            NSButton *stay = [alert addButtonWithTitle:@"Keep Editing"];
-            stay.keyEquivalent = @"\e";
-            NSButton *quit = [alert addButtonWithTitle:@"Discard and Quit"];
-            quit.hasDestructiveAction = YES;
-        } else {
-            [alert addButtonWithTitle:@"OK"];
-        }
-        return [alert runModal] == NSAlertSecondButtonReturn;
+        [alert addButtonWithTitle:@"OK"];
+        [alert runModal];
     }
 }

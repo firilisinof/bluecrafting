@@ -167,6 +167,49 @@ async fn port_and_credentials_belong_to_one_window() {
 }
 
 #[tokio::test]
+async fn reopening_one_page_invalidates_only_its_world_handles() {
+    let first = fixtures();
+    let second = fixtures();
+    let mut windows = Vec::new();
+    for folder in [&first, &second] {
+        let server = Server::desktop(folder.path(), folder.path(), cancel)
+            .await
+            .unwrap();
+        let response = server
+            .router
+            .clone()
+            .oneshot(
+                Request::post("/api/worlds")
+                    .header(header::HOST, &server.access.host)
+                    .header(header::USER_AGENT, server.user_agent().unwrap())
+                    .header(header::ORIGIN, server.origin())
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let id = axum::body::to_bytes(response.into_body(), 64)
+            .await
+            .unwrap();
+        let request = Request::get(format!("/api/worlds/{}", std::str::from_utf8(&id).unwrap()))
+            .header(header::HOST, &server.access.host)
+            .header(header::USER_AGENT, server.user_agent().unwrap())
+            .body(Body::empty())
+            .unwrap();
+        windows.push((server, request));
+    }
+    windows[0].0.world_session().cancel_all();
+    for ((server, request), expected) in windows
+        .into_iter()
+        .zip([StatusCode::NOT_FOUND, StatusCode::OK])
+    {
+        let response = server.router.oneshot(request).await.unwrap();
+        assert_eq!(response.status(), expected);
+    }
+}
+
+#[tokio::test]
 async fn development_accepts_only_the_fixed_port() {
     let dir = fixtures();
     let router = app(

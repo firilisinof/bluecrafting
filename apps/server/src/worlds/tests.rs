@@ -296,11 +296,25 @@ async fn test_router(dir: &Path, world: Option<&Path>, jar: Option<&Path>) -> Ro
     }
     let pool = open_database(dir).await.unwrap();
     let inputs = super::Inputs {
-        picker: None,
         world: world.map(Path::to_path_buf),
         jar: jar.map(Path::to_path_buf),
+        ..Default::default()
     };
     app(pool, &assets, dir, inputs, crate::Access::development()).unwrap()
+}
+
+#[test]
+fn losing_the_desktop_page_cancels_pending_work_and_releases_all_four_slots() {
+    let session = super::WorldSession::default();
+    let register = || super::register(&session.0, Opening::Picking, Default::default());
+    let first = (0..4).map(|_| register().unwrap()).collect::<Vec<_>>();
+    assert!(register().is_err());
+    session.clone().cancel_all();
+    for (id, job) in first {
+        assert!(job.check().is_err());
+        assert!(super::lookup(&session.0, &id).is_err());
+        assert!(register().is_ok());
+    }
 }
 
 fn local_request(method: Method, uri: &str, body: Body, content_type: Option<&str>) -> Request {

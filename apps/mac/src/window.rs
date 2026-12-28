@@ -1,14 +1,11 @@
 use anyhow::{Context, Result};
 use bluecrafting_server::Server;
-use std::{
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        mpsc,
-    },
-    time::Duration,
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
 };
 use tauri::{
-    AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+    AppHandle, Manager, RunEvent, Url, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
     WindowEvent,
     menu::{Menu, MenuItem, PredefinedMenuItem},
     webview::NewWindowResponse,
@@ -32,6 +29,12 @@ struct Navigation {
 }
 
 impl Navigation {
+    // only a native confirmation after losing the page can authorize a replacement
+    fn reopen(&self) -> Url {
+        self.opened.store(false, Ordering::Relaxed);
+        self.start.clone()
+    }
+
     // one document, including its exact port. no reload can bypass the unsaved work check
     fn allow(&self, destination: &Url) -> bool {
         destination == &self.start && !self.opened.swap(true, Ordering::Relaxed)
@@ -69,6 +72,7 @@ fn start(app: &tauri::App) -> Result<()> {
     let dir = app.path().data_dir()?.join("Bluecrafting");
     let assets = app.path().resource_dir()?.join("web");
     let server = tauri::async_runtime::block_on(Server::desktop(&dir, &assets, dialogs::pick))?;
+    app.manage(server.world_session());
     let url: Url = server.origin().parse()?;
     let agent = server
         .user_agent()
@@ -83,7 +87,6 @@ fn start(app: &tauri::App) -> Result<()> {
                 dialogs::alert(
                     "Bluecrafting stopped",
                     "Reopen the app to return to your library.",
-                    false,
                 );
                 app.exit(1);
             }) {
@@ -91,10 +94,11 @@ fn start(app: &tauri::App) -> Result<()> {
             }
         }
     });
-    let navigation = Navigation {
+    let navigation = Arc::new(Navigation {
         start: url.clone(),
         opened: AtomicBool::new(false),
-    };
+    });
+    app.manage(navigation.clone());
     let window = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::External(url))
         .title("Bluecrafting")
         .inner_size(1280., 872.)
@@ -108,51 +112,33 @@ fn start(app: &tauri::App) -> Result<()> {
         .initialization_script(include_str!("window.js"))
         .build()?;
     window.set_focus()?;
-    dialogs::guard_quit(&window)?;
+    dialogs::guard_quit(&window, GUARD)?;
     Ok(())
 }
 
-#[derive(Default)]
-struct Closing(AtomicBool);
-
-fn ask_to_close(window: WebviewWindow) {
-    if window.state::<Closing>().0.swap(true, Ordering::Relaxed) {
-        return;
-    }
-    let (send, recv) = mpsc::channel();
-    if let Err(error) = window.eval_with_callback(GUARD, move |answer| {
-        let _ = send.send(answer);
-    }) {
-        report("check_edits_failed", error);
-    }
-    tauri::async_runtime::spawn_blocking(move || {
-        // an unresponsive web process must allow a deliberate quit without silently losing work
-        let result = recv.recv_timeout(Duration::from_secs(4));
-        let handle = window.app_handle().clone();
-        if let Err(error) = window.run_on_main_thread(move || {
-            let quit = match result.as_deref() {
-                Ok("false") => true,
-                Ok("true") => dialogs::alert(
-                    "Discard unsaved changes?",
-                    "Your edits will be lost if you quit without saving.",
-                    true,
-                ),
-                _ => dialogs::alert(
-                    "Quit Bluecrafting?",
-                    "Bluecrafting could not check for unsaved changes. Quitting may discard your edits.",
-                    true,
-                ),
-            };
-            if quit {
-                handle.exit(0);
-            } else {
-                handle.state::<Closing>().0.store(false, Ordering::Relaxed);
-            }
-        }) {
-            window.state::<Closing>().0.store(false, Ordering::Relaxed);
-            report("close_dialog_failed", error);
+fn recover_page(view: &Webview) {
+    let page = view.clone();
+    if let Err(error) = view.run_on_main_thread(move || {
+        page.state::<bluecrafting_server::WorldSession>()
+            .cancel_all();
+        if !dialogs::reopen() {
+            page.app_handle().exit(0);
+            return;
         }
-    });
+        let navigation = page.state::<Arc<Navigation>>();
+        let start = navigation.reopen();
+        if let Err(error) = page.navigate(start) {
+            report("reopen_failed", error);
+            dialogs::alert(
+                "Cannot reopen Bluecrafting",
+                "Quit and start the app again to return to your library.",
+            );
+            page.app_handle().exit(1);
+        }
+    }) {
+        report("recovery_dialog_failed", error);
+        view.app_handle().exit(1);
+    }
 }
 
 fn import_library(window: WebviewWindow) {
@@ -165,7 +151,6 @@ fn import_library(window: WebviewWindow) {
             dialogs::alert(
                 "Return to the library first",
                 "Close any open dialog and go back to the library, then choose Import Library again.",
-                false,
             );
         }) {
             report("import_dialog_failed", error);
@@ -177,7 +162,7 @@ fn import_library(window: WebviewWindow) {
 
 pub fn run() -> Result<()> {
     let app = tauri::Builder::default()
-        .manage(Closing::default())
+        .on_web_content_process_terminate(recover_page)
         .menu(menu)
         .on_menu_event(|app, event| {
             if event.id() == IMPORT
@@ -190,7 +175,7 @@ pub fn run() -> Result<()> {
             if let Err(error) = start(app) {
                 let detail = format!("{error:#}");
                 report("startup_failed", &detail);
-                dialogs::alert("Cannot open Bluecrafting", &detail, false);
+                dialogs::alert("Cannot open Bluecrafting", &detail);
                 app.handle().exit(1);
             }
             Ok(())
@@ -201,19 +186,15 @@ pub fn run() -> Result<()> {
         RunEvent::WindowEvent {
             event: WindowEvent::CloseRequested { api, .. },
             ..
-        } => {
-            if let Some(window) = handle.get_webview_window(MAIN) {
-                api.prevent_close();
-                ask_to_close(window);
-            }
+        } if handle.get_webview_window(MAIN).is_some() => {
+            api.prevent_close();
+            dialogs::request_quit();
         }
         RunEvent::ExitRequested {
             code: None, api, ..
-        } => {
-            if let Some(window) = handle.get_webview_window(MAIN) {
-                api.prevent_exit();
-                ask_to_close(window);
-            }
+        } if handle.get_webview_window(MAIN).is_some() => {
+            api.prevent_exit();
+            dialogs::request_quit();
         }
         _ => {}
     });
@@ -242,6 +223,10 @@ mod tests {
         ] {
             assert!(!policy.allow(&Url::parse(other).unwrap()));
         }
+        assert!(policy.allow(&start));
+        assert!(!policy.allow(&start));
+        assert_eq!(policy.reopen(), start);
+        assert!(!policy.allow(&start.join("/other").unwrap()));
         assert!(policy.allow(&start));
         assert!(!policy.allow(&start));
     }

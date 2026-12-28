@@ -27,6 +27,18 @@ use uuid::Uuid;
 
 type Jobs = Arc<Mutex<HashMap<String, Arc<Job>>>>;
 
+/// One desktop page owns every open world, including pending file choices.
+#[derive(Clone, Default)]
+pub struct WorldSession(Jobs);
+
+impl WorldSession {
+    pub fn cancel_all(&self) {
+        for (_, job) in self.0.lock().unwrap().drain() {
+            job.cancelled.store(true, Ordering::Relaxed);
+        }
+    }
+}
+
 struct Job {
     active: Mutex<Instant>,
     status: Mutex<Opening>,
@@ -58,6 +70,7 @@ impl Job {
 // paths are fixed at launch, never supplied by a browser request
 #[derive(Default)]
 pub struct Inputs {
+    pub session: WorldSession,
     pub picker: Option<Picker>,
     pub world: Option<PathBuf>,
     pub jar: Option<PathBuf>,
@@ -117,8 +130,8 @@ impl Inputs {
     }
 }
 
-pub fn router() -> Router {
-    let jobs = Jobs::default();
+pub fn router(session: &WorldSession) -> Router {
+    let jobs = session.0.clone();
     let weak = Arc::downgrade(&jobs);
     tokio::spawn(async move {
         loop {

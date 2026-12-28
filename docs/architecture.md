@@ -44,9 +44,11 @@ After [setup](../README.md#set-up-once), `./run.sh` builds the optimized Wasm cl
 
 [The local build](../scripts/build-mac.sh) compiles the client and the [Tauri shell](../apps/mac/src/window.rs). The [bundler](../scripts/bundle_mac.py) takes the version from the Cargo workspace and the app identity and minimum system from [Tauri configuration](../apps/mac/tauri.conf.json). The executable reads the two generated web files from its own bundle. Everything else the page needs is in the executable. No build tool runs at launch.
 
-The window accepts the first navigation to its own document. It rejects subsequent navigation, new windows and downloads. It has no Tauri command permissions. AppKit opens [native sheets](../apps/mac/src/dialogs.m) on the main thread. A server worker waits for the choice or cancellation. The web client never receives the chosen path.
+The window accepts one navigation to its own document. It rejects reloads, new windows and downloads. It has no Tauri command permissions. AppKit opens [native sheets](../apps/mac/src/dialogs.m) on the main thread. A server worker waits for the choice or cancellation. The web client never receives the chosen path.
 
-The window asks the client about unsaved edits, new selections and renames before closing. AppKit sends Quit to the application delegate. The Mac app routes this request through the same check as closing the window and forwards other delegate messages to Tauri. A missing reply after four seconds requires explicit confirmation.
+The [application delegate](../apps/mac/src/dialogs.m) defers quitting while WebKit checks for unsaved edits, new selections and renames. Closing the window, quitting the app and ending a login session share this check. A missing reply after four seconds requires explicit confirmation. The delegate answers AppKit once and forwards other delegate messages to Tauri.
+
+If WebKit loses the page process, the [window](../apps/mac/src/window.rs) cancels the page’s open worlds and offers Reopen or Quit. Only Reopen permits one more navigation to the original document. The in-process server, port, credential and library lock stay in place.
 
 ### Mac server
 

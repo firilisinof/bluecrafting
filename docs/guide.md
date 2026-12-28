@@ -83,6 +83,8 @@ Select **Library** to search by name. Each card shows the width × depth × heig
 
 When you close the Mac window or quit with a draft open, **Keep Editing** returns to the draft. Save before quitting if you want to keep it. In the browser, save before closing the tab or stopping the server.
 
+If the Mac app says the window stopped working, choose **Reopen** to return to the library. Open the saved build and check your last change. You may need to repeat edits made since the last save.
+
 ### Back up the library
 
 Quit the app first. In Finder, press Shift-Command-G, enter `~/Library/Application Support/Bluecrafting` and copy the whole folder to your backup. The development server keeps its own library in `data/` or the folder set by `BLUECRAFTING_DATA_DIR`. Stop it before copying that folder.
