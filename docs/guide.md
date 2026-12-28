@@ -1,6 +1,6 @@
 # User guide
 
-[Setup](../README.md#set-up-once) · [Project guide](README.md)
+[Setup](../README.md#set-up-once) / [Keyboard controls](#keyboard-controls) / [Project guide](README.md)
 
 Start the app with `./run.sh`, then open [http://127.0.0.1:4317](http://127.0.0.1:4317).
 
@@ -12,7 +12,7 @@ Click **Open a world**. Choose a folder or ZIP containing `level.dat` and the Ov
 - Unexplored areas show the blue paper. Hatching and a warning indicate unreadable chunks. Point at one for its error. If it predates Java 1.21, select a different area or use Minecraft’s Optimize World on a copy of the save and open the copy. The lower left reports the surface height or missing terrain. Return to the library to open a different save.
 - Drag a rectangle to select blocks, or click for one column. Both corner blocks and both heights count. The dimensions show width × depth × height. Select at most 64 million positions across 4,096 chunks.
 - For a nonrectangular outline, click **Polygon** and choose at least three corners. **Undo point** removes the last one. Continue closes the shape. Blocks with centers on an edge count. Zoom in to see which cells are shaded. The crop keeps the surrounding rectangle for later additions.
-- Check **Bottom** and **Top** before continuing. Bluecrafting estimates the ground, follows foundations down and includes the highest block or decoration anchor. For a buried room or a build on a steep slope, check the lowest floor. Type any height from -64 to 319. Redrawing updates only the fields you left alone. **Clear footprint** resets both.
+- Check **Bottom** and **Top** before continuing. Bluecrafting estimates the ground, follows foundations down and includes the highest block or decoration anchor. For a buried room or a build on a steep slope, check the lowest floor. Type any height from -64 to 319. Redrawing updates only automatic heights. Delete a value to use the estimate again. **Clear footprint** resets both.
 - **Detect terrain** looks for connected ground, plants and open water while keeping walls, floors and foundations. Leave a little space around the building so it can see the ground. Check where paths and slopes meet the walls. Uncheck **Detect terrain** or choose **Skip** to start with the full selection. Use **Terrain options** in the editor to run it again or clear its suggestions. You can orbit, pan and zoom during detection. Cancel keeps the previous result. Manual changes survive either choice.
 
 ### Choose the game files
@@ -27,9 +27,23 @@ The app checks the version inside the archive and stores each version separately
 
 ### Inspect and measure
 
-- Continue opens the 3D preview. Drag to orbit, Shift-drag to pan and scroll to zoom. Click a block to inspect it. When zoomed in, drag to turn around the inspected block. Without a selection, start the drag on the block you want to keep in view. Fit resets the camera. Back restores the map and your outline.
-- **Preview** opens the viewer on the same canvas. Switch between **Complete model** and **Layers**. Drag or click the slider, use the arrow keys or step with Previous and Next. Layer 1 contains the lowest included block or decoration. Empty layers between floors still count. View options can dim or hide lower layers, reset the camera or simplify the original texture colors. Back returns to editing.
+- **Continue** opens the 3D preview. Drag to orbit, Shift-drag to pan and scroll to zoom. When an editing tool is active, use right-drag to orbit. Click a block to inspect it. When zoomed in, drag to turn around the inspected block. Without a selection, start the drag on the block you want to keep in view. **Fit** beside **View options** resets the camera. **Back** restores the map and your outline.
+- **Preview** opens the viewer on the same canvas. Switch between **Complete model** and **Layers**. Drag or click the slider, use the arrow keys when the slider has focus or step with **Previous** and **Next**. Layer 1 contains the lowest included block or decoration. Empty layers between floors still count. **View options** can dim or hide lower layers or simplify the original texture colors. **Back** returns to editing.
 - **Inspect** shows the name beside the selected block. **Measure** takes two clicks. On a straight line the first number includes both endpoints and the second counts blocks between them. Diagonals use center distance. Click empty space or press Escape to clear.
+
+### Keyboard controls
+
+Press Tab or Shift-Tab to move between controls. Tab to the map or the 3D preview to aim with a crosshair. Moving the mouse hides it. Press an arrow to aim again.
+
+| Action | On the map | In the editor or viewer |
+| --- | --- | --- |
+| Aim | Arrows move one block. Hold Shift to move ten. | Arrows move 12 pixels. Hold Shift to move one. |
+| Zoom at the center | Plus or minus | Plus or minus |
+| Pick with Enter or Space | Set the first corner, move and set the opposite corner. In **Polygon** add a corner with each press. | Inspect a block or use the selected tool. For **Box** and **Measure**, pick both endpoints. |
+| Turn or tilt | Fixed overhead view | A and D turn. W and S tilt. Each press moves 15 degrees. |
+| Reset the view | Tab to **Spawn** or **Origin** and press Enter. | Press Home or use **Fit**. |
+
+Escape cancels an unfinished rectangle. In **Polygon**, Backspace or Delete removes the last point. In a panel, Escape closes it and returns focus to its button. In a confirmation, Tab stays inside the dialog and Escape cancels.
 
 ### Plan supplies
 

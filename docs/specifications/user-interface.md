@@ -1,8 +1,8 @@
 # Approved interface and implementation handoff
 
-[Product](../product.md) · [M00 prototypes](../milestones/archive/00-foundation.md) · [Decision record](../decisions/README.md)
+[Product](../product.md) / [M00 prototypes](../milestones/archive/00-foundation.md) / [Decision record](../decisions/README.md)
 
-The desktop app has three workspaces. The product owner approved the M00 Figma prototype described below on 2026-12-27. Its layouts and controls are the starting point for development. Apply the [blueprint visual direction](../decisions/README.md#d17-give-the-app-the-feel-of-a-physical-blueprint) across those layouts. Shortcuts and transitions remain open.
+The desktop app has three workspaces. The product owner approved the M00 Figma prototype described below on 2026-12-27. The running app follows those layouts and the [blueprint visual direction](../decisions/README.md#d17-give-the-app-the-feel-of-a-physical-blueprint). The [desktop controls](#desktop-controls) include refinements from [M11](../milestones/11-interface.md).
 
 ## Workspaces
 
@@ -27,13 +27,21 @@ The desktop app has three workspaces. The product owner approved the M00 Figma p
 - Make long operations cancelable and failures actionable. Distinguish unsupported WebGPU, missing game assets, unreadable world data and unavailable recipes.
 - Keep all runtime workflows on the same computer. Prototype with synthetic content. Keep the private world and extracted game resources out of design files.
 
+## Desktop controls
+
+- Check the app at 820 × 610, 1,280 × 840, 1,440 × 900 and 1,920 × 1,080. Keep the main tools centered. When space runs short, move the side controls together below them. On short windows place option labels beside their fields.
+- Use spacing for coordinates, sizes, hints and actions. Write measurements in words. Keep the amber focus mark visible against any terrain. Put a contrasting edge around the map outline and each corner.
+- Tab reaches the map after the coordinate field and shape controls. A ready 3D preview also accepts focus. Show the crosshair when aiming by keyboard. Hide it on pointer movement, clicks and scrolling. Describe how to aim and pick on each canvas for assistive technology. List the full [keyboard controls](../guide.md#keyboard-controls) in the guide.
+- Place **Fit** beside **View options** at the bottom right of the editor and top right of the viewer. Keep the inspected block in the same relative position when resizing a close-up. Otherwise retain the point at the center of the view.
+- Keep focus inside Delete and Discard confirmations. Focus Cancel first. Give the destructive action the warning color. Escape dismisses the front dialog before any panel behind it. Closing a panel by keyboard returns focus to its button.
+
 ## Viewer layout
 
 The [viewer prototype](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=5-2694) uses one large canvas, as recorded in [D11](../decisions/README.md#d11-use-one-large-canvas-for-the-viewer). The grays and the Inter font are placeholders.
 
 - The build fills the window. A bar at the top switches between Complete model and Layers and offers Inspect and Measure. A bar at the bottom changes the layer with a slider and Previous and Next buttons. A separate block at the bottom right reads "Layer 4 of 6" for the example below. Keep coordinates, compass, view caption and dimensions out of the viewer.
 - The inspected block is outlined and labeled beside it with its name. The label disappears when the block is above the current layer.
-- The Materials panel starts closed and opens from the left. The scope buttons are This layer and Whole build. Each row of the Blocks tab has a 3D block icon, a name and one total. Omit stacks and summary counts.
+- The Materials panel starts closed and opens from the left. Tab reaches Materials and the view controls before the layer strip. The scope buttons are This layer and Whole build. Each row of the Blocks tab has a 3D block icon, a name and one total. Omit stacks and summary counts.
 - A Raw resources tab in the same panel lists what to gather, in the same row style. It has no crafting steps, recipe choices or extra labels, as recorded in [D15](../decisions/README.md#d15-show-raw-totals-from-default-recipes).
 - Switching tabs keeps the same scope and shows the other totals from the same count. Return to the top of the list on a tab or scope change. Keep the scroll position while stepping through layers when the new list is long enough. Use Left and Right to switch, Home for Blocks or End for Raw resources. Tab moves to the scrolling list. Escape closes the panel and returns focus to Materials.
 - A `?` in Raw resources has the accessible name “No known recipe”. Keep Incomplete totals available on both tabs. Show Placement notes on Blocks only.
@@ -50,7 +58,7 @@ The first comment review removed selected parts, placement controls, the layer's
 The [first launch](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-590), [map](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-592), [extractor](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-593) and [library](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-594) screens follow the minimal approach of the viewer. The product owner reviewed them on 2026-12-26 and asked for button icons and build sizes.
 
 - First launch shows one button, Open a world. [Importing](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=44-591) shows a progress bar and Cancel, which returns to the previous screen.
-- The map fills the window. A field accepts X and Z coordinates. Outlining a footprint reveals Bottom, Top and Continue. Continue opens the extractor. Back returns to the previous screen.
+- The map fills the window. A field accepts X and Z coordinates. Outlining a footprint reveals Bottom, Top, Detect terrain and Continue. Show the suggested height for each automatic field even while it has focus. Clearing a typed value restores the estimate. Continue opens the extractor. Library returns to the saved builds.
 - The extractor shows the suggested build. Uncertain blocks have hatching along their edges. The bar at the top offers Wand, Brush and Box, then Add or Remove, then Undo and Redo. Terrain reveals excluded blocks without changing the selection. Dim their textures slightly and draw spaced red pencil strokes across the faces, as specified in [D17](../decisions/README.md#d17-give-the-app-the-feel-of-a-physical-blueprint).
 - The extractor and viewer share the editable build name. Save in the extractor opens the build in the viewer. It is disabled when [nothing is selected](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=45-1451).
 - The library shows a thumbnail and name for each build. Clicking either opens the viewer. The size appears beneath the name in smaller, muted text. It is the occupied extent in blocks along X, Z and Y, such as 7 × 6 × 6. A damaged file keeps its card with a warning and no size. The menu offers Edit, which reopens the extractor without the world, Rename and Delete. Delete asks for confirmation with Cancel focused. A damaged card offers only Delete. If another tab changes or deletes the build, the editor keeps the draft and offers Save a copy.

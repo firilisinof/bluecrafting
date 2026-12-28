@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Status** Version 1.0 is released. [M09 passed](milestones/09-minecraft-versions.md#final-review) with all 19 Java releases. [M10 passed](milestones/10-selection.md#final-review) with six corrections on the academy sections and no missed construction there. Review stone supports and crossings by hand. The [desktop review](milestones/11-interface.md#evidence) found 12 blocking defects and eight minor ones. The centered dots are gone. M11.3 passed the final desktop review. Next is [M11.4](milestones/11-interface.md#tasks), the guide and screenshots.
+**Status** Version 1.0 is released. [M09 passed](milestones/09-minecraft-versions.md#final-review) with all 19 Java releases. [M10 passed](milestones/10-selection.md#final-review) with six corrections on the academy sections and no missed construction there. Review stone supports and crossings by hand. The [desktop review](milestones/11-interface.md#evidence) found 12 blocking defects and eight minor ones. The centered dots are gone. M11.4 updated the [controls](specifications/user-interface.md#desktop-controls), guide and screenshots. Next is the independent M11 review.
 
 Start with the [agent guide](README.md). Take the milestones in this order. The approved [interface](specifications/user-interface.md) and the [decisions](decisions/README.md) still apply unless a newer decision replaces them.
 

@@ -15,7 +15,7 @@ Make every screen feel finished. Keep the blueprint look, the approved layouts a
 - [x] **M11.1** Review every screen and state in a real browser with Playwright. Look at each screenshot, then test the main action, the keyboard path, reduced motion, console errors, failed requests, overflow, long names and missing data. List the defects as blocking or minor, with the screen, the window size and a screenshot. Finish the list before fixing anything.
 - [x] **M11.2** Remove the centered dot as a separator. It appears in the map hints and coordinates, the footprint label, the block label in the editor, the measurement, the section list, the tool messages and the world details. Separate the parts with layout, spacing or wording. Do not swap the dot for another symbol.
 - [x] **M11.3** Fix the blocking defects, then the minor ones that a player would notice in normal use. Repeat the review on what changed. Stop after three rounds and record what remains.
-- [ ] **M11.4** Update the approved layouts in the specification, the [user guide](../guide.md) and the screenshots in the main README.
+- [x] **M11.4** Update the approved layouts in the specification, the [user guide](../guide.md) and the screenshots in the main README.
 
 Use windows of 820 × 610, 1,280 × 840, 1,440 × 900 and 1,920 × 1,080. Phones and tablets stay out of scope under [D01](../decisions/README.md#d01-run-entirely-on-the-players-mac).
 
@@ -165,3 +165,11 @@ All listed issues, the mixed-input regression and the resize rounding issue are 
 The release checks passed on the same revision. Formatting, both Clippy checks, three mutation scoring tests, 215 workspace tests and seven extra client checks passed. Ran 64 browser scripts with the session and repeated-use scripts in both modes, for 66 runs. Separately, all 19 Java releases passed the browser import test with a matching client and save. Each folder matched its ZIP. Reopening offline preserved the crop, selection, material lists and notices. No sampled model was missing. [The hosted checks](https://github.com/firilisinof/bluecrafting/actions/runs/52321961574) also passed. All 1,139 pairs in the local comparison opened without a network request.
 
 Next, update the layouts, guide and screenshots.
+
+### M11.4 Guide and screenshots, 2026-12-28
+
+Updated the [approved layouts](../specifications/user-interface.md#desktop-controls) and [camera rules](../specifications/rendering.md). The [guide](../guide.md#keyboard-controls) describes each key, automatic heights, mouse controls and focus after a dialog closes.
+
+Captured the running app at `2c66f69` with six original builds in a test world. The [README](../../README.md) shows a keep from map to layers, a lighthouse with its six materials on layer 13 and the library at 820 × 610. All six images came directly from the browser. Checked their dimensions and contents, including the color profile. The source world and game files stay outside Git.
+
+Rendered the README, guide and interface specification locally at all four desktop sizes with network requests blocked. Each image decoded, each had a description and none of the pages scrolled sideways. Checked the keyboard table at 820 × 610. The next step is the independent review.
