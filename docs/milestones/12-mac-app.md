@@ -202,9 +202,17 @@ Repeated the [startup and memory checks](#startup-and-memory) on the upgraded pa
 
 | Build | First page connection | Library with thumbnail | Click to first 3D frame | Launch to 3D | Peak RSS in MiB, library / 3D |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Nix | 485 (478 to 568) | 612 (553 to 855) | 84 (83 to 136) | 697 (637 to 991) | 260 / 281 |
+| Nix | 485 (478 to 568) | 612 (553 to 641) | 84 (83 to 104) | 697 (637 to 725) | 260 / 282 |
 | Local build matching the cask | 483 (420 to 515) | 578 (548 to 647) | 86 (83 to 101) | 678 (632 to 730) | 254 / 283 |
 
-The [regression checks](#regression-checks) passed again after the recovery changes. All 52 Chrome scripts and 19 Java comparisons passed with the same inputs and counts. Harbor Gate supplied the 1.21 case. The private academy remains unavailable.
+The third Nix 3D run used a larger window at 1716 × 1039. It reached the library in 855 ms and the first frame in 991 ms, including 136 ms after the click. Peak RSS was 281 MiB. Repeated just that run at 1280 × 840 and 2× scale. The table uses the five runs at the requested size for each package. The separate connection measurements are unchanged.
 
-Next, repeat the review, the 12 private academy scripts and the Java 1.21 check with that save.
+The [regression checks](#regression-checks) passed again after the recovery changes. All 52 Chrome scripts and 19 Java comparisons passed with the same inputs and counts. Harbor Gate supplied the 1.21 case.
+
+### Technical review
+
+M12.5, 2026-12-28. The second independent review covered `9d211f2..856a8b4`. It confirmed all four fixes and approved the Mac code for final verification. The reviewer inspected all 32 updated library screenshots and four of the original WebKit views. The [push checks](https://github.com/firilisinof/bluecrafting/actions/runs/52378293954) passed on this revision. The public Nix source resolved to the same 27.3 MiB package as the upgrade test. With network access limited to loopback, `nix run --offline`, the package launcher and the bundle executable each opened the isolated library.
+
+The original import page can cancel a copy. After WebKit loses the page, the replacement window shows a copying message and waits for the worker. It cannot cancel that copy. If the worker fails after the request disconnects, the previous library survives but the request handler can miss the failure log. Retrying from the library shows the error.
+
+The private academy was unavailable for this repeat. Before closing M12, run the 12 remaining [browser scripts](../verification.md) and [Java 1.21 comparison](../../tests/browser/java-world.cjs) on that save. Harbor Gate checks the 1.21 workflow on a small scene and cannot establish the result on the academy.
