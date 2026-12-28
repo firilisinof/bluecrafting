@@ -171,6 +171,12 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 - Verified 11 of 11 deliberate position and rotation mutations in `crates/minecraft/src/assets/bake` fail `special.rs` (all 8 changes from review note 100 plus chest latch moved to the back, sitting golem head offset removed and decorated pot rim height shortened).
 - Production coverage measured by `python3 tests/coverage.py`: `crates/minecraft` rose from 77.7% to 90.8% (3,717 lines), `apps/server` stays at 90.7% (1,444 lines) and total coverage reached 92.9% across 9,146 production lines (92.7% expected on Linux given the 0.2% `extraction` difference). Raised the workflow floor in [checks.yml](../../.github/workflows/checks.yml) to 92.6% total and 90.7% for `apps/server`. Task M13.4 is complete.
 
+### M13.6 / 2026-12-28 / Closing the local listener
+
+- At `7c14e0e` the [server test](../../apps/server/src/access/tests.rs) failed three times in 300 runs alongside the library import tests on macOS. A connection appeared to succeed during teardown even though the listener was gone. A second attempt was refused.
+- The test now sends the same authenticated status request if a connection opens during shutdown. Any response byte fails the test. The port must refuse a connection within one second. There is no fixed delay or test retry.
+- Ran three concurrent copies of the full server group on macOS, 300 runs in total, including the pending import recovery test. All 10,200 checks passed in 807 seconds. This stress check is separate from the final 20 workspace runs.
+
 ### M13.6 / 2026-12-28 / Remaining synthetic `waitForResponse` pairing
 
 - Audited every `waitForResponse` call across `tests/browser/` and paired all remaining unpaired calls in 16 synthetic browser scripts (`counts`, `crop`, `draft`, `furniture`, `game-versions`, `game`, `heights`, `import`, `library`, `manage`, `missing-recipe`, `models`, `notices`, `polygon`, `raw`, `terrain`) with `Promise.all`, plus replaced a hardcoded port 4317 URL in `import.cjs` with `origin`.

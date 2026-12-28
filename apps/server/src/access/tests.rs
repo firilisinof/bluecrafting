@@ -2,8 +2,14 @@ use crate::{ASSETS, Access, Input, PathBuf, Server, app, open_database};
 use anyhow::Result;
 use axum::http::{StatusCode, header};
 use axum::{body::Body, extract::Request};
-use std::{fs, net::Ipv4Addr, path::Path};
-use std::{net::TcpStream, sync::atomic::AtomicBool};
+use std::{
+    fs,
+    io::{ErrorKind, Read, Write},
+    net::{Ipv4Addr, SocketAddr, TcpStream},
+    path::Path,
+    sync::atomic::AtomicBool,
+    time::{Duration, Instant},
+};
 use tower::ServiceExt;
 
 fn cancel(_: Input, _: &AtomicBool) -> Result<Option<PathBuf>> {
@@ -16,6 +22,36 @@ fn fixtures() -> tempfile::TempDir {
         fs::write(dir.path().join(name), "test").unwrap();
     }
     dir
+}
+
+// a connect can race socket teardown on macOS, but the old app must never respond
+fn assert_stopped(address: SocketAddr, request: &[u8]) {
+    let deadline = Instant::now() + Duration::from_secs(1);
+    let remaining = || {
+        deadline
+            .checked_duration_since(Instant::now())
+            .expect("port still open")
+    };
+    loop {
+        let mut socket = match TcpStream::connect_timeout(&address, remaining()) {
+            Err(error) if error.kind() == ErrorKind::ConnectionRefused => return,
+            result => result.unwrap(),
+        };
+        socket.set_write_timeout(Some(remaining())).unwrap();
+        let _ = socket.write_all(request);
+        socket.set_read_timeout(Some(remaining())).unwrap();
+        match socket.read(&mut [0]) {
+            Ok(0) => (),
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    ErrorKind::ConnectionReset
+                        | ErrorKind::NotConnected
+                        | ErrorKind::ConnectionAborted
+                ) => {}
+            result => panic!("unexpected read after shutdown: {result:?}"),
+        }
+    }
 }
 
 #[tokio::test]
@@ -107,23 +143,27 @@ async fn port_and_credentials_belong_to_one_window() {
         }
     }
     let task = tokio::spawn(desktop.serve());
-    let reply=tokio::task::spawn_blocking(move||{
-        use std::io::{Read,Write};
-        let mut socket=TcpStream::connect(address).unwrap();
-        write!(socket,"GET /api/status HTTP/1.1\r\nHost: {host}\r\nUser-Agent: {agent}\r\nConnection: close\r\n\r\n").unwrap();
-        let mut response=String::new();
+    let request = format!(
+        "GET /api/status HTTP/1.1\r\nHost: {host}\r\nUser-Agent: {agent}\r\nConnection: close\r\n\r\n"
+    );
+    let (response, request) = tokio::task::spawn_blocking(move || {
+        let mut socket = TcpStream::connect(address).unwrap();
+        socket.write_all(request.as_bytes()).unwrap();
+        let mut response = String::new();
         socket.read_to_string(&mut response).unwrap();
-        (response,agent)
-    }).await.unwrap();
-    assert!(reply.0.starts_with("HTTP/1.1 200"));
-    assert!(!reply.0.contains(&reply.1));
+        (response, request)
+    })
+    .await
+    .unwrap();
+    assert!(response.starts_with("HTTP/1.1 200"));
+    assert!(!response.contains(&agent));
     assert!(Server::desktop(dir, dir, cancel).await.is_err());
     assert!(Server::development(dir, dir, None, None).await.is_err());
     task.abort();
     assert!(task.await.unwrap_err().is_cancelled());
-    assert!(TcpStream::connect(address).is_err());
+    assert_stopped(address, request.as_bytes());
     let fresh = Server::desktop(dir, dir, cancel).await.unwrap();
-    assert_ne!(fresh.user_agent().unwrap(), reply.1);
+    assert_ne!(fresh.user_agent().unwrap(), agent);
 }
 
 #[tokio::test]
