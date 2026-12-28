@@ -17,6 +17,7 @@ pub fn family(state: &State) -> &str {
         "_slab",
         "_wall",
         "_planks",
+        "_shelf",
         "_log",
         "_wood",
         "_stem",
@@ -44,6 +45,16 @@ pub fn family(state: &State) -> &str {
         | "mossy_stone_brick" => "stone_bricks",
         "cobblestone" | "mossy_cobblestone" => "cobblestone",
         "brick" | "bricks" => "bricks",
+        "resin_brick" | "resin_bricks" | "chiseled_resin_bricks" => "resin_bricks",
+        "cinnabar_brick" | "cinnabar_bricks" => "cinnabar_bricks",
+        "sulfur_brick" | "sulfur_bricks" => "sulfur_bricks",
+        "chiseled_sulfur" => "sulfur",
+        "chiseled_cinnabar" => "cinnabar",
+        "snow_brick" | "snow_bricks" => "snow_bricks",
+        "packed_ice_brick" | "packed_ice_bricks" => "packed_ice_bricks",
+        "chiseled_packed_ice" => "packed_ice",
+        "polished_calcite_brick" | "polished_calcite_bricks" => "polished_calcite_bricks",
+        "calcite_pillar" => "calcite",
         "mud_brick" | "mud_bricks" => "mud_bricks",
         "prismarine_brick" | "prismarine_bricks" => "prismarine_bricks",
         "nether_brick" | "nether_bricks" | "cracked_nether_bricks" | "chiseled_nether_bricks" => {
@@ -96,6 +107,20 @@ pub fn solid(state: &State) -> bool {
                 | "glow_lichen"
                 | "small_dripleaf"
                 | "pink_petals"
+                | "short_dry_grass"
+                | "tall_dry_grass"
+                | "firefly_bush"
+                | "red_shrub"
+                | "bush"
+                | "cactus_flower"
+                | "open_eyeblossom"
+                | "closed_eyeblossom"
+                | "resin_clump"
+                | "pale_hanging_moss"
+                | "wildflowers"
+                | "leaf_litter"
+                | "golden_dandelion"
+                | "shelf_mushroom"
                 | "spore_blossom"
                 | "cave_vines"
                 | "cave_vines_plant"
@@ -188,6 +213,16 @@ mod tests {
             assert_ne!(family(&block(a)), family(&block(b)));
         }
         for (a, b) in [
+            ("resin_brick_slab", "chiseled_resin_bricks"),
+            ("poplar_shelf", "poplar_planks"),
+            ("pale_oak_door", "pale_oak_shelf"),
+            ("snow_brick_wall", "snow_bricks"),
+            ("red_concrete_stairs", "red_concrete"),
+            ("light_gray_wool_slab", "light_gray_wool"),
+            ("packed_ice_bricks", "packed_ice_brick_stairs"),
+            ("polished_calcite_brick_wall", "polished_calcite_bricks"),
+            ("sulfur_brick_wall", "sulfur_bricks"),
+            ("cinnabar_brick_slab", "cinnabar_bricks"),
             ("bamboo_stairs", "bamboo_planks"),
             ("oak_wall_sign", "oak_planks"),
             ("oak_wall_hanging_sign", "oak_hanging_sign"),

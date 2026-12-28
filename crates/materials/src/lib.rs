@@ -144,7 +144,7 @@ pub fn count(
                     Part::Whole => (),
                     Part::Split => entry.split.record(key, 1, after),
                     Part::Companion => {
-                        if state.property("half") == "upper" {
+                        if state.property("half") == "upper" || state.id() == "pale_moss_carpet" {
                             entry.above.record(key, 1, after);
                         }
                         continue;

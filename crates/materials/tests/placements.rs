@@ -27,6 +27,8 @@ fn game() -> GameData {
     }
     for id in "stone oak_door blue_bed piston sticky_piston oak_slab oak_sign blue_banner torch redstone_torch
       skeleton_skull horn_coral_fan redstone string wheat_seeds carrot cocoa_beans glow_berries melon_seeds kelp seagrass twisting_vines
+      wildflowers resin_clump leaf_litter straw_bed pale_moss_carpet copper_torch poplar_hanging_sign
+      pale_oak_sign golden_dandelion red_concrete_slab black_wool_slab shelf_mushroom tall_dry_grass
       snow pink_petals sea_pickle turtle_egg vine glow_lichen sculk_vein white_candle cake flower_pot dandelion
       sunflower large_fern small_dripleaf pitcher_plant cauldron powder_snow_bucket dirt stone_bricks stone_brick_stairs
       item_frame glow_item_frame armor_stand diamond diamond_helmet painting rabbit_foot written_book hay_block".split_whitespace() {
@@ -464,4 +466,71 @@ fn aquatic_cells_hold_water_even_above_the_placement() {
         totals(&report(&v, &g, Some(1))),
         BTreeMap::from([("water", 1)])
     );
+}
+
+#[test]
+fn newer_placements_count_faces_segments_paired_blocks_and_wall_aliases() {
+    let g = game();
+    let v = volume(
+        &[
+            "wildflowers flower_amount=4",
+            "leaf_litter segment_amount=3",
+            "resin_clump east=true down=true west=true",
+            "shelf_mushroom age=1",
+            "copper_wall_torch",
+            "poplar_wall_hanging_sign",
+            "pale_oak_wall_sign",
+            "potted_golden_dandelion",
+            "red_concrete_slab type=double",
+            "black_wool_slab type=double",
+            "tall_dry_grass",
+            "straw_bed part=foot facing=east",
+            "straw_bed part=head facing=east",
+        ],
+        13,
+    );
+    let list = report(&v, &g, None);
+    assert!(list.notices.is_empty());
+    assert_eq!(
+        totals(&list),
+        BTreeMap::from([
+            ("wildflowers", 4),
+            ("leaf_litter", 3),
+            ("resin_clump", 3),
+            ("shelf_mushroom", 1),
+            ("copper_torch", 1),
+            ("poplar_hanging_sign", 1),
+            ("pale_oak_sign", 1),
+            ("flower_pot", 1),
+            ("golden_dandelion", 1),
+            ("red_concrete_slab", 2),
+            ("black_wool_slab", 2),
+            ("tall_dry_grass", 1),
+            ("straw_bed", 1)
+        ])
+    );
+    let moss = volume(
+        &[
+            "pale_moss_carpet bottom=true east=tall",
+            "pale_moss_carpet bottom=false east=low",
+        ],
+        1,
+    );
+    let list = report(&moss, &g, None);
+    assert_eq!(totals(&list), BTreeMap::from([("pale_moss_carpet", 1)]));
+    assert!(list.notices.is_empty());
+    let upper = report(&moss, &g, Some(1));
+    assert!(upper.items.is_empty());
+    assert_eq!(upper.notices[0].kind, NoticeKind::FromBelow);
+    let split = report(
+        &volume(&["pale_moss_carpet bottom=false east=low"], 1),
+        &g,
+        None,
+    );
+    assert_eq!(split.notices[0].kind, NoticeKind::Split);
+    for id in ["test_block", "test_instance_block"] {
+        let survival = report(&volume(&[id], 1), &g, None);
+        assert!(survival.items.is_empty());
+        assert_eq!(survival.notices[0].kind, NoticeKind::Survival);
+    }
 }

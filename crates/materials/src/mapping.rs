@@ -11,6 +11,8 @@ fn unavailable(id: &str) -> bool {
             | "bedrock"
             | "chorus_plant"
             | "light"
+            | "test_block"
+            | "test_instance_block"
             | "structure_block"
             | "structure_void"
             | "jigsaw"
@@ -52,9 +54,10 @@ fn quantity(s: &State) -> Option<u64> {
         "snow" => ("layers", 8),
         "sea_pickle" => ("pickles", 4),
         "turtle_egg" => ("eggs", 4),
-        "pink_petals" => ("flower_amount", 4),
+        "pink_petals" | "wildflowers" => ("flower_amount", 4),
+        "leaf_litter" => ("segment_amount", 4),
         "candle" => ("candles", 4),
-        "vine" | "glow_lichen" | "sculk_vein" => {
+        "vine" | "glow_lichen" | "sculk_vein" | "resin_clump" => {
             let sides = ["up", "down", "north", "south", "west", "east"]
                 .into_iter()
                 .filter(|side| s.property(side) == "true")

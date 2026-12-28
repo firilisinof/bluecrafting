@@ -50,7 +50,8 @@ fn dyed(id: &str) -> Option<u32> {
             "black" => 0x291913,
             _ => return None,
         }),
-        "wool" | "carpet" | "concrete" | "concrete_powder" | "bed" | "banner" | "wall_banner"
+        "wool" | "wool_slab" | "wool_stairs" | "carpet" | "concrete" | "concrete_slab"
+        | "concrete_stairs" | "concrete_powder" | "bed" | "banner" | "wall_banner"
         | "stained_glass" | "stained_glass_pane" | "glazed_terracotta" | "shulker_box"
         | "candle" | "candle_cake" => dye(color),
         _ => None,
@@ -58,8 +59,8 @@ fn dyed(id: &str) -> Option<u32> {
 }
 
 // average surface colors include the stone around the mineral
-fn ore_color(name: &str) -> u32 {
-    match name {
+fn ore_color(name: &str) -> Option<u32> {
+    Some(match name {
         "gold" => 0x91866b,
         "lapis" => 0x6b768d,
         "iron" => 0x88817b,
@@ -78,14 +79,14 @@ fn ore_color(name: &str) -> u32 {
         "deepslate_coal" => 0x4a4a4c,
         "nether_quartz" => 0x76423e,
         "nether_gold" => 0x73372a,
-        _ => 0x838388,
-    }
+        _ => return None,
+    })
 }
 
-fn material(id: &str) -> u32 {
-    if let Some(name) = id.strip_suffix("_ore") {
-        ore_color(name)
-    } else if id.contains("copper") {
+fn material(id: &str) -> Option<u32> {
+    Some(if let Some(name) = id.strip_suffix("_ore") {
+        ore_color(name)?
+    } else if id.contains("copper") || id.ends_with("lightning_rod") {
         if id.starts_with("oxidized_") {
             0x4a9283
         } else if id.starts_with("weathered_") {
@@ -99,6 +100,16 @@ fn material(id: &str) -> u32 {
         0x427eaa
     } else if id.contains("lava") || id.contains("magma") {
         0xeb7929
+    } else if id.contains("pale_oak") {
+        0xd7d5ca
+    } else if id.contains("poplar") {
+        0xc99761
+    } else if id.contains("resin") {
+        0xd45d1c
+    } else if id.contains("cinnabar") {
+        0xac4436
+    } else if id.contains("sulfur") {
+        0xd5b63b
     } else if id.starts_with("cherry_") || id.starts_with("stripped_cherry_") {
         0xe7b4bd
     } else if id.contains("leaves") || id.contains("vine") || id.contains("azalea") {
@@ -175,12 +186,17 @@ fn material(id: &str) -> u32 {
     } else if id.contains("stone") || id.contains("gravel") || id.contains("andesite") {
         0x838388
     } else {
-        0xb3ada2
-    }
+        return None;
+    })
 }
 
 // one approximate surface color per column, available before choosing the client JAR
 pub(crate) fn map_color(id: &str) -> [u8; 3] {
+    known_color(id).unwrap_or([0xb3, 0xad, 0xa2])
+}
+
+// keep the fallback for custom blocks out of vanilla coverage checks
+pub(crate) fn known_color(id: &str) -> Option<[u8; 3]> {
     let id = id.strip_prefix("waxed_").unwrap_or(id);
     let id = id.strip_prefix("potted_").unwrap_or(id);
     let code = match id {
@@ -210,16 +226,124 @@ pub(crate) fn map_color(id: &str) -> [u8; 3] {
         "blue_orchid" | "cornflower" => 0x678ccd,
         "nether_portal" | "chorus_flower" | "chorus_plant" => 0x703392,
         "bedrock" | "netherite_block" | "anvil" | "chipped_anvil" | "damaged_anvil" => 0x4c4a4b,
-        _ => dyed(id).unwrap_or_else(|| material(id)),
+        "pale_moss_block" | "pale_moss_carpet" | "pale_hanging_moss" | "pale_oak_leaves"
+        | "pale_oak_sapling" => 0x93988a,
+        "creaking_heart" => 0x725947,
+        "open_eyeblossom" | "leaf_litter" | "shelf_mushroom" => 0xba6d33,
+        "closed_eyeblossom" | "dried_ghast" => 0x969187,
+        "short_dry_grass" | "tall_dry_grass" | "dead_bush" | "hanging_roots" => 0xab8453,
+        "firefly_bush" | "bush" | "big_dripleaf_stem" | "creeper_head" | "creeper_wall_head" => {
+            0x518744
+        }
+        "cactus_flower" => 0xdf5b97,
+        "wildflowers" | "golden_dandelion" | "yellow_poplar_leaves" | "poplar_sapling" => 0xe7b52d,
+        "orange_poplar_leaves" => 0xd9832d,
+        "red_poplar_leaves" | "red_shrub" => 0xa63826,
+        "straw_bed" | "scaffolding" | "bee_nest" => 0xd8ae5e,
+        "icicle" | "ice_crystal" => 0x90dafa,
+        "brittle_ice" => 0x779ed2,
+        "chiseled_soulshale" | "ancient_debris" => 0x64463f,
+        "allium" | "lilac" | "shulker_box" => 0xb282c0,
+        "azure_bluet" | "cake" | "candle_cake" | "end_rod" | "candle" | "turtle_egg" => 0xe8dfc7,
+        "honeycomb"
+        | "bell"
+        | "light_weighted_pressure_plate"
+        | "light"
+        | "powered_rail"
+        | "campfire" => 0xefbd47,
+        "wither_rose"
+        | "wither_skeleton_skull"
+        | "wither_skeleton_wall_skull"
+        | "dragon_head"
+        | "dragon_wall_head"
+        | "dragon_egg"
+        | "respawn_anchor" => 0x272031,
+        "skeleton_skull"
+        | "skeleton_wall_skull"
+        | "mushroom_stem"
+        | "heavy_weighted_pressure_plate" => 0xc9c6ba,
+        "zombie_head"
+        | "zombie_wall_head"
+        | "sea_pickle"
+        | "melon_stem"
+        | "attached_melon_stem" => 0x607243,
+        "piglin_head" | "piglin_wall_head" | "raw_iron_block" | "player_wall_head"
+        | "player_head" => 0xb78970,
+        "flower_pot" | "decorated_pot" | "command_block" => 0x995039,
+        "beetroots" | "nether_wart" | "target" | "barrier" | "enchanting_table" => 0x993033,
+        "pitcher_crop" | "pitcher_plant" | "calibrated_sculk_sensor" => 0x67679b,
+        "nether_sprouts" | "sculk_sensor" | "sculk_vein" | "spawner" | "trial_spawner"
+        | "vault" => 0x1b4c53,
+        "end_portal_frame" | "sculk_catalyst" | "sculk_shrieker" | "conduit" | "sniffer_egg" => {
+            0x487169
+        }
+        "mycelium"
+        | "structure_block"
+        | "structure_void"
+        | "repeating_command_block"
+        | "test_block"
+        | "test_instance_block"
+        | "jigsaw" => 0x796876,
+        "ochre_froglight" => 0xf3da9f,
+        "pearlescent_froglight" => 0xe6bfdb,
+        "verdant_froglight" | "glow_lichen" | "chain_command_block" => 0x88af95,
+        "clay" | "heavy_core" => 0x9ea5b2,
+        "blast_furnace" | "furnace" | "smoker" | "observer" | "dispenser" | "dropper"
+        | "crafter" | "lever" | "rail" | "activator_rail" | "detector_rail" | "brewing_stand" => {
+            0x777574
+        }
+        "repeater" | "comparator" | "tripwire" | "tripwire_hook" => 0xb6aea7,
+        "hopper" | "cauldron" | "chain" | "smithing_table" | "frogspawn" => 0x494850,
+        "beehive" | "loom" | "ladder" | "fletching_table" | "lectern" | "daylight_detector"
+        | "piston" | "piston_head" | "moving_piston" => 0xb69460,
+        "sticky_piston" => 0x90a472,
+        "jukebox" | "note_block" | "cartography_table" | "item_frame" | "glow_item_frame"
+        | "composter" | "cocoa" => 0x754c35,
+        _ => dyed(id).or_else(|| material(id))?,
     };
     let [_, r, g, b] = code.to_be_bytes();
-    [r, g, b]
+    Some([r, g, b])
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::collections::BTreeSet;
+
+    #[test]
+    fn new_building_sets_keep_dye_oxidation_and_leaf_colors() {
+        for base in [
+            "light_blue_wool",
+            "red_concrete",
+            "pale_oak",
+            "poplar",
+            "resin_brick",
+            "sulfur",
+            "cinnabar",
+        ] {
+            let code = known_color(&format!("{base}_stairs")).unwrap();
+            assert_eq!(map_color(&format!("{base}_slab")), code);
+        }
+        assert_eq!(
+            map_color("light_blue_wool_stairs"),
+            map_color("light_blue_wool")
+        );
+        assert_eq!(
+            map_color("waxed_oxidized_lightning_rod"),
+            map_color("oxidized_copper")
+        );
+        let distinct: BTreeSet<_> = [
+            "yellow_poplar_leaves",
+            "red_poplar_leaves",
+            "orange_poplar_leaves",
+            "pale_oak_leaves",
+            "oak_leaves",
+        ]
+        .map(map_color)
+        .into();
+        assert_eq!(distinct.len(), 5);
+        assert!(known_color("future_block").is_none());
+    }
 
     #[test]
     fn ores_keep_the_stone_background() {

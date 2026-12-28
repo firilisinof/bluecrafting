@@ -8,7 +8,8 @@ pub enum Part {
 
 pub fn paired(s: &State) -> bool {
     let id = s.id();
-    id == "piston_head"
+    (id == "pale_moss_carpet" && s.property("bottom") == "false")
+        || id == "piston_head"
         || (matches!(id, "piston" | "sticky_piston") && s.property("extended") == "true")
         || id.ends_with("_door")
         || id.ends_with("_bed")
@@ -30,6 +31,19 @@ pub fn paired(s: &State) -> bool {
 // always consult the full selection, including the other side of a layer or chunk boundary
 pub fn part(volume: &Volume, selection: &Selection, key: u32, s: &State) -> Part {
     let mut pos = volume.bounds.point(key);
+    if s.id() == "pale_moss_carpet" {
+        // the floor carpet can grow up a wall without using another item
+        pos[1] -= 1;
+        return if volume.at(pos).is_some_and(|lower| {
+            lower.name == s.name
+                && lower.property("bottom") == "true"
+                && selection.included(volume.bounds.offset(pos))
+        }) {
+            Part::Companion
+        } else {
+            Part::Split
+        };
+    }
     if matches!(s.id(), "piston" | "sticky_piston" | "piston_head") {
         let head = s.id() == "piston_head";
         let sign = if head { -1 } else { 1 };
