@@ -2,6 +2,7 @@ mod support;
 
 use blueprint::{BOTTOM, Bounds, Decoration, State, TOP, Volume};
 use extraction::suggest_heights;
+use support::volume;
 
 fn sample(bounds: Bounds, block: fn(i32, i32, i32) -> &'static str) -> Volume {
     support::volume(bounds, |[x, y, z]| block(x, y, z))
@@ -163,4 +164,88 @@ fn only_stone_under_the_connected_basement_extends_the_crop() {
         });
         assert_eq!(range, Ok([bottom, 7]), "stone under x = {stone_x}");
     }
+}
+
+#[test]
+fn the_lower_fifth_counts_supported_columns_once() {
+    // the first of five columns sets grade, but the second of six does
+    for (width, expected) in [(1, 0), (5, 0), (6, 1), (10, 1), (11, 2)] {
+        let footprint = Bounds::from_corners([0, 0], [width - 1, 0], 0, 0);
+        let range = suggest_heights(footprint, &[], |b| {
+            Ok(volume(b, |[x, y, _]| match y - x {
+                -10..=-7 => "stone",
+                -3..=-1 => "dirt",
+                0 => "farmland",
+                3..=5 => "stone",
+                _ => "air",
+            }))
+        });
+        assert_eq!(range, Ok([expected, width + 4]), "{width} columns");
+    }
+}
+
+#[test]
+fn follow_a_one_block_step_and_then_a_floor_in_each_direction() {
+    let area = Bounds::from_corners([-5, -5], [5, 5], 0, 0);
+    for [dx, dz] in [[1, 0], [-1, 0], [0, 1], [0, -1]] {
+        for entry in [6, 7] {
+            let range = suggest_heights(area, &[], |b| {
+                Ok(volume(b, |[x, y, z]| {
+                    let along = x * dx + z * dz;
+                    let on_line = x * dz == z * dx;
+                    match (along, y) {
+                        (0, level) if on_line && level == entry => "bricks",
+                        (1..=4, 5) | (4, -2..=4) if on_line => "oak_planks",
+                        (4, -3) if on_line => "stone",
+                        (_, -8..=6) => "dirt",
+                        _ => "air",
+                    }
+                }))
+            });
+            assert_eq!(range, Ok([-3, entry]), "{dx}, {dz} at {entry}");
+        }
+    }
+}
+
+#[test]
+fn the_last_column_does_not_step_into_the_first_on_the_next_row() {
+    let area = Bounds::from_corners([0, 0], [8, 2], 0, 0);
+    for (entry, room) in [([0, 1], [8, 0]), ([8, 1], [0, 2])] {
+        let range = suggest_heights(area, &[], |b| {
+            Ok(volume(b, |[x, y, z]| match [x, z] {
+                p if p == entry && y == 6 => "bricks",
+                p if p == room && (-4..=5).contains(&y) => "cobblestone",
+                _ if y <= 6 => "dirt",
+                _ => "air",
+            }))
+        });
+        assert_eq!(range, Ok([6, 6]), "entry at {entry:?}");
+    }
+}
+
+#[test]
+fn negative_tile_seams_are_clipped_to_the_footprint() {
+    let bounds = Bounds::from_corners([-129, -1], [0, 0], 0, 0);
+    let mut reads = Vec::new();
+    let range = suggest_heights(bounds, &[], |b| {
+        reads.push(b);
+        Ok(volume(b, |position| match position {
+            [-129, -2, -1] | [0, 3, 0] => "oak_planks",
+            _ => "air",
+        }))
+    });
+    let mut tiles = Vec::new();
+    for z in [-1, 0] {
+        for [west, east] in [[-129, -129], [-128, -1], [0, 0]] {
+            tiles.push(Bounds::from_corners([west, z], [east, z], BOTTOM, TOP));
+        }
+    }
+    assert_eq!(reads, tiles);
+    assert_eq!(range, Ok([-2, 3]));
+    let wrong = Bounds::from_corners([1, 1], [1, 1], BOTTOM, TOP);
+    assert!(
+        suggest_heights(bounds, &[], |_| Ok(volume(wrong, |_| "stone")))
+            .unwrap_err()
+            .contains("outline changed")
+    );
 }

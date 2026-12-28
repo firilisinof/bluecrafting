@@ -213,6 +213,30 @@ mod tests {
             assert_ne!(family(&block(a)), family(&block(b)));
         }
         for (a, b) in [
+            ("mossy_cobblestone_wall", "cobblestone"),
+            ("brick_stairs", "bricks"),
+            ("sulfur", "chiseled_sulfur"),
+            ("cinnabar", "chiseled_cinnabar"),
+            ("packed_ice", "chiseled_packed_ice"),
+            ("calcite", "calcite_pillar"),
+            ("mud_brick_slab", "mud_bricks"),
+            ("prismarine_brick_stairs", "prismarine_bricks"),
+            ("cracked_nether_bricks", "nether_brick_fence"),
+            ("red_nether_brick_stairs", "red_nether_bricks"),
+            ("cracked_deepslate_bricks", "deepslate_brick_wall"),
+            ("cracked_deepslate_tiles", "deepslate_tile_stairs"),
+            (
+                "polished_blackstone_brick_slab",
+                "cracked_polished_blackstone_bricks",
+            ),
+            ("end_stone_bricks", "end_stone_brick_slab"),
+            ("quartz_pillar", "chiseled_quartz_block"),
+            ("purpur_pillar", "purpur_block"),
+            ("cut_sandstone", "sandstone_stairs"),
+            ("chiseled_red_sandstone", "red_sandstone"),
+            ("smooth_quartz_block", "smooth_quartz_stairs"),
+            ("glass", "glass_pane"),
+            ("purple_stained_glass", "purple_stained_glass_pane"),
             ("resin_brick_slab", "chiseled_resin_bricks"),
             ("poplar_shelf", "poplar_planks"),
             ("pale_oak_door", "pale_oak_shelf"),
@@ -230,6 +254,55 @@ mod tests {
             ("stripped_warped_stem", "warped_fence"),
         ] {
             assert_eq!(family(&block(a)), family(&block(b)));
+        }
+    }
+
+    #[test]
+    fn glass_colors_and_namespaces_stay_separate() {
+        let block = |name: &str| State {
+            name: name.into(),
+            properties: Default::default(),
+        };
+        for (a, b) in [
+            (
+                "minecraft:blue_stained_glass_pane",
+                "minecraft:purple_stained_glass_pane",
+            ),
+            ("minecraft:glass", "minecraft:white_stained_glass"),
+            ("minecraft:oak_planks", "example:oak_planks"),
+            ("example:oak_planks", "example:oak_stairs"),
+        ] {
+            assert_ne!(family(&block(a)), family(&block(b)), "{a}, {b}");
+        }
+    }
+
+    #[test]
+    fn potted_flowers_and_glass_are_solid_but_attachments_and_water_are_not() {
+        let block = |id: &str| State {
+            name: format!("minecraft:{id}"),
+            properties: Default::default(),
+        };
+        for id in [
+            "potted_orange_tulip",
+            "potted_oak_sapling",
+            "glass_pane",
+            "oak_slab",
+            "oak_trapdoor",
+        ] {
+            assert!(solid(&block(id)), "{id}");
+        }
+        for id in [
+            "orange_tulip",
+            "oak_sapling",
+            "wall_torch",
+            "red_banner",
+            "oak_pressure_plate",
+            "water",
+            "lava",
+            "sugar_cane",
+            "air",
+        ] {
+            assert!(!solid(&block(id)), "{id}");
         }
     }
 }

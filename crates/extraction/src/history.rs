@@ -207,4 +207,29 @@ mod tests {
         assert_eq!(h.step(true).unwrap().apply(&mut s, true), -n);
         assert_eq!(h.bytes(), BUDGET);
     }
+
+    #[test]
+    fn the_257th_stroke_evicts_only_the_oldest_of_256_small_edits() {
+        let v = sheet(257, 1, 1);
+        let mut s = Selection::new(&v);
+        let mut history = History::default();
+        for key in 0..=256 {
+            let mut target = Targets::new(&v);
+            target.insert(key);
+            let edit = Edit::new(&s, &target, Some(false)).unwrap();
+            assert_eq!(edit.apply(&mut s, true), -1);
+            history.record(edit);
+        }
+        for key in (1..=256).rev() {
+            assert_eq!(history.step(false).unwrap().apply(&mut s, false), 1);
+            assert_eq!(s.decision(key), None);
+        }
+        assert!(history.step(false).is_none());
+        assert_eq!(s.decision(0), Some(false));
+        for key in 1..=256 {
+            assert_eq!(history.step(true).unwrap().apply(&mut s, true), -1);
+            assert_eq!(s.decision(key), Some(false));
+        }
+        assert!(history.step(true).is_none());
+    }
 }

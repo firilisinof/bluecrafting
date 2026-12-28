@@ -199,3 +199,123 @@ fn box_and_brush_filter_the_same_blocks_and_free_decorations() {
     assert!(work.rectangle([0, 0, 0], [0, 0, 0]).is_err());
     assert_eq!(s, Selection::new(&v));
 }
+
+#[test]
+fn preview_words_pack_blocks_and_the_free_frame_across_word_boundaries() {
+    let v = sample();
+    let mut targets = Targets::new(&v);
+    assert_eq!(targets.words(), [0; 4]);
+    let keys = [0, 31, 32, 63, 64, 95, 96, 119, v.decoration_key(1)];
+    for key in keys.into_iter().rev() {
+        assert!(targets.insert(key));
+        assert!(targets.contains(key));
+        assert!(!targets.insert(key));
+    }
+    assert_eq!(targets.count(), 9);
+    assert_eq!(targets.keys().collect::<Vec<_>>(), keys);
+    assert_eq!(
+        targets.words(),
+        [0x8000_0001, 0x8000_0001, 0x8000_0001, 0x0280_0001]
+    );
+}
+
+#[test]
+fn a_box_or_brush_must_reach_the_anchor_and_the_decoration_independently() {
+    let v = sample();
+    let anchor = v.decorations[1].anchor;
+    let block = v.bounds.offset(anchor);
+    let frame = v.decoration_key(1);
+    let next = [0, 0, 0];
+    for hidden in [block, frame] {
+        let mut s = Selection::new(&v);
+        s.set_suggestion(hidden, Class::Terrain, false);
+        let mut work = Work {
+            volume: &v,
+            cells: &v.expand(),
+            selection: &s,
+            bounds: v.bounds,
+            revealed: false,
+            filter: "",
+        };
+        let mut brush = Targets::new(&v);
+        assert!(!work.paint(&mut brush, v.bounds.volume()));
+        assert!(!work.paint(&mut brush, u32::MAX));
+        for key in [block, frame] {
+            assert_eq!(work.paint(&mut brush, key), key != hidden);
+        }
+        let visible = if hidden == frame { block } else { frame };
+        assert_eq!(brush.keys().collect::<Vec<_>>(), [visible]);
+        let picked = |w: &Work<'_>, p| w.rectangle(p, p).unwrap().keys().collect::<Vec<_>>();
+        assert_eq!(picked(&work, anchor), [visible]);
+        work.revealed = true;
+        assert_eq!(picked(&work, anchor), [block, frame]);
+        assert_eq!(picked(&work, next), [v.bounds.offset(next)]);
+        work.bounds.min[0] = 0;
+        assert!(!work.paint(&mut brush, hidden));
+        assert!(work.rectangle(anchor, next).is_err());
+        assert!(work.rectangle(next, anchor).is_err());
+        assert_eq!(brush.keys().collect::<Vec<_>>(), [visible]);
+    }
+}
+
+#[test]
+fn wand_limit_only_warns_for_an_extra_reachable_match() {
+    let v = sample();
+    let s = Selection::new(&v);
+    let mut work = Work {
+        volume: &v,
+        cells: &v.expand(),
+        selection: &s,
+        bounds: v.bounds,
+        revealed: false,
+        filter: "",
+    };
+    let start = v.bounds.offset([-3, 0, 0]);
+    let defaults = Wand::default();
+    assert_eq!(defaults.mode, Match::Part);
+    assert_eq!(defaults.directions, [true; 6]);
+    assert_eq!(defaults.limit, 4096);
+    assert_eq!(MAX_LIMIT, 1_000_000);
+    let mut w = Wand {
+        mode: Match::Material,
+        limit: 1,
+        ..defaults
+    };
+    assert!(work.wand(start, w).unwrap().truncated());
+    w.directions[1] = false;
+    assert!(!work.wand(start, w).unwrap().truncated());
+    w.directions[1] = true;
+    work.bounds.max[0] = -3;
+    assert!(!work.wand(start, w).unwrap().truncated());
+    assert!(work.wand(start + 1, w).is_err());
+    work.bounds = v.bounds;
+    w.limit = MAX_LIMIT;
+    assert_eq!(work.wand(start, w).unwrap().count(), 7);
+    assert!(work.wand(v.bounds.offset(v.bounds.min), w).is_err());
+    assert!(work.wand(v.decoration_key(1), w).is_err());
+}
+
+#[test]
+fn neither_corner_can_leave_the_crop_even_with_a_wider_section() {
+    let v = sample();
+    let w = Work {
+        volume: &v,
+        cells: &v.expand(),
+        selection: &Selection::new(&v),
+        bounds: Bounds::from_corners([-4, -2], [7, 2], -2, 3),
+        revealed: true,
+        filter: "",
+    };
+    let inside = [0, 0, 0];
+    for outside in [
+        [-4, 0, 0],
+        [7, 0, 0],
+        [0, -2, 0],
+        [0, 3, 0],
+        [0, 0, -2],
+        [0, 0, 2],
+    ] {
+        assert!(w.rectangle(inside, outside).is_err(), "{outside:?}");
+        assert!(w.rectangle(outside, inside).is_err(), "{outside:?}");
+    }
+}

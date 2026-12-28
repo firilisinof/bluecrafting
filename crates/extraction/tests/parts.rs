@@ -290,3 +290,170 @@ fn exposed_pillar_stops_at_the_first_full_band() {
         .unwrap();
     check(&w, &t, |[x, y, z]| x == 0 && z == 0 && y >= 3);
 }
+
+#[test]
+fn an_edge_connected_spire_keeps_its_posts_and_ignores_corner_contacts() {
+    let b = Bounds::from_corners([-3, -3], [3, 3], 0, 7);
+    let stone = |[x, y, z]: Position| match y {
+        2..=5 => x == 0 && z == 0,
+        0..=1 => (x == 0 || z == 0) && x.abs() + z.abs() == 2 - y,
+        _ => false,
+    };
+    let v = volume(b, |p| match p {
+        [0, 6, 0] => "oak_fence",
+        [0, 7, 0] => "iron_bars",
+        [1, 6, 1] => "stone_bricks",
+        [_, 1, _] if stone(p) => "mossy_stone_bricks",
+        _ if stone(p) => "stone_bricks",
+        _ => "air",
+    });
+    let cells = v.expand();
+    let mut s = Selection::new(&v);
+    let seed = b.offset([0, 5, 0]);
+    let w = work(&v, &cells, &s);
+    let shape = |p: Position| stone(p) || matches!(p, [0, 6..=7, 0]);
+    let mut options = Wand {
+        limit: 14,
+        ..Default::default()
+    };
+    let full = w.wand(seed, options).unwrap();
+    check(&w, &full, shape);
+    assert_eq!(full.count(), 14);
+    options.limit = 13;
+    let clipped = w.wand(seed, options).unwrap();
+    assert!(clipped.truncated());
+    assert_eq!(clipped.count(), 13);
+    assert!(clipped.keys().all(|k| full.contains(k)));
+    options.directions[3] = false;
+    check(&w, &w.wand(seed, options).unwrap(), stone);
+    options.directions[3] = true;
+    options.directions[1] = false;
+    check(&w, &w.wand(seed, options).unwrap(), |p| {
+        shape(p) && p[0] <= 0
+    });
+    s.set_suggestion(b.offset([1, 1, 0]), Class::Terrain, false);
+    let mut w = work(&v, &cells, &s);
+    check(&w, &w.wand(seed, Wand::default()).unwrap(), |p| {
+        shape(p) && p[0] <= 0
+    });
+    w.revealed = true;
+    w.filter = "minecraft:stone_bricks";
+    check(&w, &w.wand(seed, Wand::default()).unwrap(), |p| {
+        stone(p) && p[1] >= 2
+    });
+}
+
+#[test]
+fn nearby_construction_flattens_a_rock_pick_but_soil_still_follows_its_terraces() {
+    let b = Bounds::from_corners([-4, -4], [4, 4], -2, 4);
+    for bed in ["stone", "dirt"] {
+        for height in [2, 3] {
+            let beam = [0, height, 2];
+            let top = |x: i32| if x.abs() > 1 { 1 } else { 0 };
+            let v = volume(b, |p| {
+                if p == beam {
+                    "bricks"
+                } else if p[1] <= top(p[0]) {
+                    bed
+                } else {
+                    "air"
+                }
+            });
+            let cells = v.expand();
+            let s = Selection::new(&v);
+            let w = work(&v, &cells, &s);
+            let seed = b.offset([0, 0, 0]);
+            let found = w.wand_face(seed, Wand::default(), Some([0, 1, 0])).unwrap();
+            let flat = bed == "stone" && height == 2;
+            check(&w, &found, |[x, y, _]| y == top(x) && (!flat || y == 0));
+        }
+    }
+}
+
+#[test]
+fn adding_a_truncated_pick_keeps_the_warning_and_counts_the_overlap_once() {
+    let b = Bounds::from_corners([0, 0], [39, 0], 0, 0);
+    let v = volume(b, |_| "bricks");
+    let cells = v.expand();
+    let s = Selection::new(&v);
+    let w = work(&v, &cells, &s);
+    let group = w.rectangle([0, 0, 0], [32, 0, 0]).unwrap();
+    // select the last nine blocks. the tenth match is outside the limit
+    let tail = w
+        .wand(
+            39,
+            Wand {
+                mode: Match::Material,
+                limit: 9,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    assert!(tail.truncated());
+    for (a, b) in [(&tail, &group), (&group, &tail)] {
+        for limit in [0, 39, 1_000_001] {
+            assert!(a.combine(b, Combine::Add, limit).is_err());
+        }
+        let all = a.combine(b, Combine::Add, 40).unwrap();
+        assert_eq!(all.count(), 40);
+        assert!(all.truncated());
+        assert_eq!(all.keys().collect::<Vec<_>>(), (0..40).collect::<Vec<_>>());
+        assert!(all.combine(a, Combine::Add, 40).is_err());
+    }
+    let rest = group.combine(&tail, Combine::Subtract, 40).unwrap();
+    assert_eq!(rest.count(), 31);
+    assert!(rest.truncated());
+    assert_eq!(rest.keys().collect::<Vec<_>>(), (0..31).collect::<Vec<_>>());
+    assert_eq!(group.count(), 33);
+    assert!(!group.truncated());
+    assert_eq!(tail.count(), 9);
+    let other = volume(Bounds::from_corners([0, 0], [0, 0], 0, 0), |_| "bricks");
+    assert!(
+        group
+            .combine(&Targets::new(&other), Combine::Add, 40)
+            .unwrap_err()
+            .contains("same crop")
+    );
+}
+
+#[test]
+fn grow_and_shrink_one_block_beams_in_each_direction() {
+    let b = Bounds::from_corners([-2, -2], [2, 2], -2, 2);
+    let v = volume(b, |_| "bricks");
+    let cells = v.expand();
+    let s = Selection::new(&v);
+    let w = work(&v, &cells, &s);
+    let origin = [0, 0, 0];
+    let seed = w.rectangle(origin, origin).unwrap();
+    for (dir, step) in [
+        [-1, 0, 0],
+        [1, 0, 0],
+        [0, -1, 0],
+        [0, 1, 0],
+        [0, 0, -1],
+        [0, 0, 1],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let options = Wand {
+            directions: std::array::from_fn(|i| i == dir),
+            limit: 3,
+            ..Default::default()
+        };
+        let pair = w.grow(&seed, options).unwrap();
+        assert_eq!(pair.count(), 2);
+        assert!(pair.contains(b.offset(step)));
+        assert!(w.shrink(&pair).is_err());
+        let beam = w.grow(&pair, options).unwrap();
+        assert_eq!(beam.count(), 3);
+        assert!(beam.contains(b.offset(step.map(|n| 2 * n))));
+        assert!(
+            w.grow(&beam, options)
+                .unwrap_err()
+                .contains("No matching neighbors")
+        );
+        let center = w.shrink(&beam).unwrap();
+        assert_eq!(center.keys().collect::<Vec<_>>(), [b.offset(step)]);
+    }
+}

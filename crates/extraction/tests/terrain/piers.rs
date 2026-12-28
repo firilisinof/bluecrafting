@@ -1,0 +1,88 @@
+use super::{Bounds, Class, Selection, detect, support};
+
+#[test]
+fn keep_a_stone_pier_between_openings_down_to_the_bed() {
+    // seven blocks across puts each opening four blocks from the middle
+    let b = Bounds::from_corners([-7, -7], [7, 7], -3, 9);
+    for gap in ["air", "water"] {
+        for (radius, thick, expected) in [
+            (3, 1, Class::Uncertain),
+            (3, 4, Class::Uncertain),
+            (3, 5, Class::Terrain),
+            (4, 4, Class::Terrain),
+        ] {
+            let v = support::volume(b, |[x, y, z]| match y {
+                ..=0 => "stone",
+                1..=3 if x.abs() <= radius && z.abs() <= radius => "stone",
+                1..=3 => gap,
+                _ if y <= 3 + thick => "stone",
+                _ => "air",
+            });
+            let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+            assert_eq!(s.class(b.offset([0, 0, 0])), Class::Terrain);
+            for y in 1..=3 {
+                assert_eq!(
+                    s.class(b.offset([0, y, 0])),
+                    expected,
+                    "{gap} radius {radius} thickness {thick} y {y}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_deck_over_two_opposite_openings_needs_a_short_pier_across_the_span() {
+    let b = Bounds::from_corners([-7, -7], [7, 7], -3, 6);
+    for swap in [false, true] {
+        for (width, expected) in [(7, Class::Uncertain), (8, Class::Terrain)] {
+            let v = support::volume(b, |[x, y, z]| {
+                let (along, across) = if swap { (z, x) } else { (x, z) };
+                match y {
+                    ..=0 => "stone",
+                    1..=3 if along.abs() <= 3 && (-3..-3 + width).contains(&across) => "stone",
+                    4..=5 if (-3..-3 + width).contains(&across) => "stone",
+                    _ => "air",
+                }
+            });
+            let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+            assert_eq!(
+                s.class(b.offset([0, 1, 0])),
+                expected,
+                "swap {swap} width {width}"
+            );
+        }
+    }
+}
+
+#[test]
+fn two_adjoining_openings_protect_the_pier_only_where_both_are_open() {
+    // one-block recesses resemble doorways and do not continue a span
+    let b = Bounds::from_corners([-6, -6], [6, 6], -3, 6);
+    for a in [-1, 1] {
+        for c in [-1, 1] {
+            for length in [1, 2] {
+                let v = support::volume(b, |[x, y, z]| match (a * x, y, c * z) {
+                    (4..=5, 1..=3, 0) => "air",
+                    (0, 2..=3, d) if (4..4 + length).contains(&d) => "water",
+                    (_, ..=5, _) => "stone",
+                    _ => "air",
+                });
+                let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+                assert_eq!(s.class(b.offset([0, 1, 0])), Class::Terrain);
+                let expected = if length == 1 {
+                    Class::Terrain
+                } else {
+                    Class::Uncertain
+                };
+                for y in 2..=3 {
+                    assert_eq!(
+                        s.class(b.offset([0, y, 0])),
+                        expected,
+                        "{a}, {c}, opening {length}, y {y}"
+                    );
+                }
+            }
+        }
+    }
+}

@@ -1,4 +1,16 @@
+#[path = "terrain/continuity.rs"]
+mod continuity;
+#[path = "terrain/fragments.rs"]
+mod fragments;
+#[path = "terrain/gardens.rs"]
+mod gardens;
+#[path = "terrain/piers.rs"]
+mod piers;
+#[path = "terrain/progress.rs"]
+mod progress;
 mod support;
+#[path = "terrain/water.rs"]
+mod water;
 
 use blueprint::{Bounds, Class, Decoration, Selection, Volume};
 use extraction::detect;

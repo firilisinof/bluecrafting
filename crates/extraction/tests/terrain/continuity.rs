@@ -1,0 +1,98 @@
+use super::{Bounds, Class, Selection, detect, support};
+
+#[test]
+fn an_overhang_needs_four_layers_and_two_horizontal_neighbors() {
+    let b = Bounds::from_corners([0, 0], [6, 6], 0, 6);
+    // a three-block shelf over a cave. its tip has just one neighbor without the elbow
+    for (layers, elbow, beam, expected) in [
+        (3, true, None, Class::Uncertain),
+        (4, false, None, Class::Uncertain),
+        (4, true, None, Class::Terrain),
+        (4, true, Some(5), Class::Uncertain),
+        (4, true, Some(6), Class::Terrain),
+    ] {
+        let v = support::volume(b, |[x, y, z]| match (x, z) {
+            (0, _) if y <= 5 => "dirt",
+            (1..=3, 3) if (2..2 + layers).contains(&y) => "dirt",
+            (3, 2) if elbow && (2..2 + layers).contains(&y) => "dirt",
+            (6, 3) if Some(y) == beam => "bricks",
+            _ => "air",
+        });
+        let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+        assert_eq!(
+            s.class(b.offset([3, 2, 3])),
+            expected,
+            "layers {layers}, elbow {elbow}, beam {beam:?}"
+        );
+        if beam.is_none() && elbow {
+            for y in 2..2 + layers {
+                assert_eq!(
+                    s.class(b.offset([2, y, 3])),
+                    expected,
+                    "layers {layers}, y {y}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn soil_above_a_buried_ceiling_stops_at_a_path_or_retaining_wall() {
+    let b = Bounds::from_corners([0, 0], [5, 5], 0, 6);
+    // the left bank meets dirt above two rows of bricks. removing one row leaves a beam
+    for (rows, border, expected) in [
+        (2, "air", Class::Terrain),
+        (1, "air", Class::Uncertain),
+        (2, "dirt_path", Class::Uncertain),
+        (2, "bricks", Class::Uncertain),
+    ] {
+        let v = support::volume(b, |[x, y, z]| match (x, y, z) {
+            (0..=1, 0..=5, _) => "dirt",
+            (2..=3, 2, 2..=3) if z < 2 + rows => "bricks",
+            (2, 3..=5, 2..=3) if border == "bricks" => "bricks",
+            (2..=3, 3..=5, 2..=3) => "dirt",
+            (4, 3..=5, 2..=3) if border == "dirt_path" => "dirt_path",
+            _ => "air",
+        });
+        let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+        assert_eq!(s.class(b.offset([3, 2, 2])), Class::Construction);
+        for y in [3, 4] {
+            assert_eq!(
+                s.class(b.offset([3, y, 2])),
+                expected,
+                "rows {rows}, border {border}, y {y}"
+            );
+        }
+        assert_eq!(s.class(b.offset([3, 5, 2])), Class::Uncertain);
+    }
+}
+
+#[test]
+fn protect_trees_within_three_blocks_of_construction_on_both_axes() {
+    let b = Bounds::from_corners([-5, -5], [5, 5], 0, 5);
+    for [dx, dz] in [[1, 0], [-1, 0], [0, 1], [0, -1]] {
+        for (along, across, height, expected) in [
+            (3, 0, 3, Class::Uncertain),
+            (2, 1, 3, Class::Uncertain),
+            (3, 1, 3, Class::Terrain),
+            (3, 0, 4, Class::Terrain),
+        ] {
+            let beam = [along * dx - across * dz, height, along * dz + across * dx];
+            let v = support::volume(b, |p| match p {
+                [_, 0, _] => "dirt",
+                [0, 1..=3, 0] => "oak_log",
+                [0, 4, 0] => "oak_leaves",
+                _ if p == beam => "bricks",
+                _ => "air",
+            });
+            let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+            for y in 1..=4 {
+                assert_eq!(
+                    s.class(b.offset([0, y, 0])),
+                    expected,
+                    "beam {beam:?}, tree y {y}"
+                );
+            }
+        }
+    }
+}
