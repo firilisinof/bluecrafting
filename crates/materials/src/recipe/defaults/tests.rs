@@ -39,12 +39,68 @@ fn the_default_does_not_depend_on_file_order_or_a_cheaper_yield() {
         ("cobblestone", "blackstone"),
         ("coal", "charcoal"),
         ("birch_log", "birch_wood"),
+        ("warped_stem", "stripped_warped_stem"),
+        ("warped_stem", "warped_hyphae"),
     ] {
         for slots in [
             [good.into(), alternative.into()],
             [alternative.into(), good.into()],
         ] {
             assert_eq!(ingredient(&slots), Some(good));
+        }
+    }
+}
+
+#[test]
+fn raw_metal_and_plant_choices_win_over_alphabetically_earlier_recipes() {
+    let mut book = Book::default();
+    for metal in ["iron", "copper", "gold"] {
+        let ingot = format!("{metal}_ingot");
+        let raw = format!("raw_{metal}");
+        let ore = format!("deepslate_{metal}_ore");
+        book.choices.insert(
+            ingot.clone(),
+            vec![
+                recipe(&format!("{ingot}_from_smelting_{ore}"), Method::Smelt, &ore),
+                recipe(&format!("{ingot}_from_smelting_{raw}"), Method::Smelt, &raw),
+            ],
+        );
+    }
+    for (product, preferred, alternative) in [
+        ("sugar", "sugar_cane", "honey_bottle"),
+        ("red_dye", "poppy", "beetroot"),
+        ("light_gray_dye", "oxeye_daisy", "azure_bluet"),
+    ] {
+        let from = |input| recipe(&format!("{product}_from_{input}"), Method::Craft, input);
+        book.choices
+            .insert(product.into(), vec![from(alternative), from(preferred)]);
+    }
+    // nine smelts share two coal, the three crafting operations use none
+    let demand = [
+        ("iron_ingot", 3),
+        ("copper_ingot", 3),
+        ("gold_ingot", 3),
+        ("sugar", 1),
+        ("red_dye", 1),
+        ("light_gray_dye", 1),
+    ];
+    for _ in 0..2 {
+        let graph = book.defaults();
+        let raw = graph.requirements(demand, || Ok(())).unwrap();
+        assert_eq!(
+            raw,
+            BTreeMap::from([
+                ("raw_iron", Some(3)),
+                ("raw_copper", Some(3)),
+                ("raw_gold", Some(3)),
+                ("coal", Some(2)),
+                ("sugar_cane", Some(1)),
+                ("poppy", Some(1)),
+                ("oxeye_daisy", Some(1)),
+            ])
+        );
+        for options in book.choices.values_mut() {
+            options.reverse();
         }
     }
 }

@@ -208,3 +208,8 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 
 - The [placement tests](../../crates/materials/tests/placements.rs) check six directions for both piston types and four for beds. Removing either part must leave one item and a split notice at the remaining position. Other cases cover mismatched neighbors, mature pitcher crops, wall moss without its base, stacked candles, fluids and planting supplies.
 - Checked source labels and the order of both lists with tied quantities, repeated names and a missing conversion. All 32 regular tests in `cargo test --locked -p materials` passed, as did Clippy. The new mutation score still needs a full run.
+
+### M13.5 / 2026-12-28 / Default conversions
+
+- Used the [conversion rules](../specifications/materials.md#choosing-a-conversion) to check three ingots each of iron, copper and gold, one sugar and two dye colors. Reversing the recipes still gave three of each raw metal, two coal, one sugar cane, one poppy and one oxeye daisy.
+- Checked the choice of unstripped stems, all four cooking methods and a transmutation with a variable yield. The 35 regular `materials` tests and Clippy passed.

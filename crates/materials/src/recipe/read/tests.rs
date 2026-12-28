@@ -235,6 +235,48 @@ fn string_ingredients_short_results_and_fixed_transmutation() {
 }
 
 #[test]
+fn alternative_heat_sources_are_recognized_but_never_replace_a_furnace() {
+    let heat = |kind, source, output| json!({"type":kind,"ingredient":source,"result":output});
+    let book = load(&[
+        ("blast", heat("blasting", "raw_iron", "iron_ingot")),
+        ("smoke", heat("smoking", "beef", "cooked_beef")),
+        ("fire", heat("campfire_cooking", "cod", "cooked_cod")),
+        ("furnace", heat("smelting", "kelp", "dried_kelp")),
+    ]);
+    assert_eq!((book.invalid, book.dynamic), (0, 0));
+    let graph = book.defaults();
+    for (id, method) in [
+        ("iron_ingot", Method::Blast),
+        ("cooked_beef", Method::Smoke),
+        ("cooked_cod", Method::Campfire),
+    ] {
+        assert_eq!(book.choices[id][0].method, method);
+        assert_eq!(graph.source(id), crate::recipe::Source::Missing);
+    }
+    assert_eq!(book.choices["dried_kelp"][0].method, Method::Smelt);
+    assert_eq!(
+        graph.requirements([("dried_kelp", 8)], || Ok(())).unwrap(),
+        BTreeMap::from([("kelp", Some(8)), ("coal", Some(1))])
+    );
+}
+
+#[test]
+fn variable_transmutation_yields_are_not_fixed_recipes() {
+    let dye = |add| {
+        json!({
+            "type":"crafting_transmute","input":"shulker_box","material":"red_dye",
+            "result":"red_shulker_box","add_material_count_to_result":add
+        })
+    };
+    let book = load(&[("fixed", dye(false)), ("variable", dye(true))]);
+    assert_eq!((book.invalid, book.dynamic), (0, 1));
+    let options = &book.choices["red_shulker_box"];
+    assert_eq!(options.len(), 1);
+    assert_eq!(options[0].id, "fixed");
+    assert_eq!(options[0].slots, [["shulker_box"], ["red_dye"]]);
+}
+
+#[test]
 fn reject_invalid_string_ingredients_and_empty_smithing() {
     let recipe = |v: Value| json!({"type":"smelting","ingredient":v,"result":"thing"});
     let book = load(&[
