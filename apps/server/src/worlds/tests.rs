@@ -296,10 +296,11 @@ async fn test_router(dir: &Path, world: Option<&Path>, jar: Option<&Path>) -> Ro
     }
     let pool = open_database(dir).await.unwrap();
     let inputs = super::Inputs {
+        picker: None,
         world: world.map(Path::to_path_buf),
         jar: jar.map(Path::to_path_buf),
     };
-    app(pool, &assets, dir, inputs).unwrap()
+    app(pool, &assets, dir, inputs, crate::Access::development()).unwrap()
 }
 
 fn local_request(method: Method, uri: &str, body: Body, content_type: Option<&str>) -> Request {

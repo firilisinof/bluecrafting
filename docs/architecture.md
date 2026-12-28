@@ -1,6 +1,6 @@
 # Architecture
 
-Bluecrafting 1.0 serves a desktop browser from one local process. See [D01 through D05](decisions/README.md) for the stack and the [roadmap](roadmap.md) for verification.
+Bluecrafting serves the same local client in a desktop browser or a Mac window. See [D01 through D05](decisions/README.md) for the stack and the [roadmap](roadmap.md) for verification.
 
 ## Runtime boundaries
 
@@ -37,6 +37,12 @@ Shared data and math are independent of the browser, filesystem, graphics device
 After [setup](../README.md#set-up-once), `./run.sh` builds the optimized Wasm client and native server offline, generates the bindings and starts Axum on `127.0.0.1:4317`. The app serves its own fonts, icons, scripts, Wasm and API. It rejects unexpected hosts, cross-site requests and writes without a matching origin. The browser handles opaque IDs. The native macOS picker or an explicit launch-time setting supplies input paths.
 
 [WebGPU requires a secure context](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API). Browsers treat [localhost and loopback addresses](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts) as potentially trustworthy. The map and 3D views check the adapter and device as they open. The library remains available without WebGPU.
+
+### Mac server
+
+The [server library](../apps/server/src/lib.rs) binds an IPv4 loopback socket before the Mac window opens. The operating system chooses the port. The listener lives inside the app, so exiting the process closes it. An exclusive file lock prevents a second server from opening the same library. Both launch modes keep the lock for the lifetime of the server.
+
+The [desktop request checks](../apps/server/src/access.rs) require the numeric host and actual port. Changes require the same origin. A fresh random value in the window’s custom User-Agent covers even the first document and its subresources. This keeps unrelated local programs from using the API just by finding the port. It cannot protect against code that can already read the app’s memory. The page can load scripts and connect only to its own origin. Responses are uncached and no request supplies a filesystem path.
 
 ## Data flow
 

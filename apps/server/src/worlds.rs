@@ -58,9 +58,12 @@ impl Job {
 // paths are fixed at launch, never supplied by a browser request
 #[derive(Default)]
 pub struct Inputs {
+    pub picker: Option<Picker>,
     pub world: Option<PathBuf>,
     pub jar: Option<PathBuf>,
 }
+
+pub type Picker = fn(Input, &AtomicBool) -> Result<Option<PathBuf>>;
 
 pub enum Input {
     World,
@@ -69,6 +72,9 @@ pub enum Input {
 
 impl Inputs {
     pub fn pick(&self, input: Input, cancel: &AtomicBool) -> Result<Option<PathBuf>> {
+        if let Some(pick) = self.picker {
+            return pick(input, cancel);
+        }
         let path = match input {
             Input::World => &self.world,
             Input::Client(_) => &self.jar,
