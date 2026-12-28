@@ -359,11 +359,7 @@ pub(super) fn BuildName(scene: Scene, ui: crate::Ui) -> impl IntoView {
     let pencil = NodeRef::<leptos::html::Button>::new();
     let close = move || {
         e.renaming.set(false);
-        request_animation_frame(move || {
-            if let Some(el) = pencil.get_untracked() {
-                let _ = el.focus();
-            }
-        });
+        crate::focus::after_layout(pencil.get_untracked());
     };
     let done = Callback::new(move |(name, saved): (String, Option<Saved>)| {
         if saved.is_none() {

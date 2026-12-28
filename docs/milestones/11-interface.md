@@ -69,3 +69,9 @@ The other failed requests were expected failures exercised by the recovery tests
 U12. Added space between fields, kept each coordinate with its value and gave the action and filter separate lines. Measurements read “7 blocks with 5 between”. The world chooser separates version and folder with space. Copied text and accessible names keep word boundaries.
 
 The source search found no centered dots in the apps, crates or tests. Checked 64 captures of 16 changed states in Chrome 159 across the four sizes. No centered dot appeared in visible text or titles, no controls overlapped and no page overflowed. All 178 Rust tests, both Clippy checks, 12 synthetic browser scenarios and four academy workflows passed. The delayed status request in U05 still failed on Cancel. Next, fix cancellation, focus and keyboard access in M11.3.
+
+### M11.3 Import, focus and dialogs, 2026-12-28
+
+U04 to U07. Closing an editor within a frame of Rename now leaves a detached button that the focus callback can safely ignore. Cancel stops the pending read before releasing its job. A late opening response still returns its handle for cleanup. Escape closes the front dialog first, and Tab stays inside it in both directions.
+
+The first fix sometimes left focus on the document when the discard dialog opened. The device loss test caught this. The revised callback checks whether focus has moved since the click. In Chrome 159 all 32 rapid exits and all four forced same-frame exits passed. The delayed imports produced four canceled reads and zero late 404s. Reviewed 76 captures across the four sizes. Cancel had focus in the discard dialog every time. Escape restored Back and each of the three options buttons. [The regression test](../../tests/browser/focus.cjs) also held up a saved crop load from Edit and from a card. Both jobs closed and both triggers regained focus. All 178 Rust tests, formatting and both Clippy checks passed. Next, let a cleared height return to Auto.

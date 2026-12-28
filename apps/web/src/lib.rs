@@ -1,6 +1,7 @@
 #![cfg(target_arch = "wasm32")]
 
 mod crop;
+mod focus;
 mod footprint;
 mod game;
 mod images;
@@ -44,7 +45,11 @@ async fn check_response(response: Result<Response, gloo_net::Error>) -> Result<R
 }
 
 async fn get<T: serde::de::DeserializeOwned>(url: &str) -> Result<T, String> {
-    send(Request::get(url))
+    read_json(Request::get(url)).await
+}
+
+async fn read_json<T: serde::de::DeserializeOwned>(request: RequestBuilder) -> Result<T, String> {
+    send(request)
         .await?
         .json()
         .await
@@ -116,6 +121,8 @@ struct Ui {
     page: RwSignal<Page>,
     job: RwSignal<Option<String>>,
     pending: RwSignal<Option<String>>,
+    reader: StoredValue<Option<web_sys::AbortController>, LocalStorage>,
+    opener: StoredValue<Option<web_sys::HtmlElement>, LocalStorage>,
     dialog: RwSignal<Option<Import>>,
     prior_error: RwSignal<Option<String>>,
     epoch: RwSignal<u32>,
@@ -130,8 +137,21 @@ fn release(id: String) {
 }
 
 impl Ui {
+    // let the opening POST finish so a late handle can still be released
+    fn pending_reads(self, id: String) -> Result<web_sys::AbortSignal, String> {
+        self.pending.set(Some(id));
+        let controller = web_sys::AbortController::new()
+            .map_err(|_| "Cannot start reading the world. Try again.")?;
+        let signal = controller.signal();
+        self.reader.set_value(Some(controller));
+        Ok(signal)
+    }
+
     fn discard_pending(self) {
         self.epoch.update(|n| *n += 1);
+        if let Some(reader) = self.reader.try_update_value(Option::take).flatten() {
+            reader.abort();
+        }
         self.pending.update(|slot| {
             if let Some(id) = slot.take() {
                 release(id);
@@ -141,13 +161,17 @@ impl Ui {
 
     fn cancel_import(self) {
         self.discard_pending();
-        self.dialog
-            .set(self.prior_error.get_untracked().map(Import::Error));
+        let previous = self.prior_error.get_untracked();
+        if previous.is_none() {
+            focus::after_layout(self.opener.try_update_value(Option::take).flatten());
+        }
+        self.dialog.set(previous.map(Import::Error));
         self.prior_error.set(None);
     }
 
     fn close(self) {
         self.discard_pending();
+        self.opener.set_value(None);
         self.prior_error.set(None);
         self.dialog.set(None);
         self.job.update(|slot| {
@@ -162,10 +186,12 @@ impl Ui {
         self.page.set(Page::Library);
     }
 
-    fn open(self) {
+    fn open(self, event: leptos::ev::MouseEvent) {
         self.discard_pending();
         if let Some(Import::Error(reason)) = self.dialog.get_untracked() {
             self.prior_error.set(Some(reason));
+        } else {
+            self.opener.set_value(focus::button(&event));
         }
         let epoch = self.epoch.get_untracked();
         self.progress.set(0);
@@ -213,9 +239,10 @@ impl Ui {
             release(id);
             return Ok(());
         }
-        self.pending.set(Some(id.clone()));
+        let signal = self.pending_reads(id.clone())?;
         loop {
-            let status = get::<Opening>(&format!("/api/worlds/{id}")).await?;
+            let request = Request::get(&format!("/api/worlds/{id}")).abort_signal(Some(&signal));
+            let status = read_json::<Opening>(request).await?;
             if self.epoch.get_untracked() != epoch {
                 return Ok(());
             }
@@ -273,7 +300,7 @@ fn OpenWorld(ui: Ui, #[prop(optional)] focus: bool) -> impl IntoView {
             let _ = el.focus();
         });
     }
-    view! {<button node_ref=open class="primary" on:click=move |_|ui.open()>
+    view! {<button node_ref=open class="primary" on:click=move |e|ui.open(e)>
         <Icon name="folder"/>"Open a world"
     </button>}
 }
@@ -285,6 +312,8 @@ fn App() -> impl IntoView {
         page: RwSignal::new(Page::Library),
         job: RwSignal::new(None),
         pending: RwSignal::new(None),
+        reader: StoredValue::new_local(None),
+        opener: StoredValue::new_local(None),
         dialog: RwSignal::new(None),
         prior_error: RwSignal::new(None),
         epoch: RwSignal::new(0),
@@ -294,7 +323,7 @@ fn App() -> impl IntoView {
     spawn_local(ui.keep_alive());
     view! {
         <style>{include_str!("app.css")}</style>
-        <main data-world=move ||ui.job.get() data-pending=move ||ui.pending.get()>
+        <main data-world=move ||ui.job.get() data-pending=move ||ui.pending.get() on:keydown=focus::trap_tab>
         <div class="workspace" inert=move ||ui.dialog.with(Option::is_some)>{move ||match ui.page.get() {
             Page::Library => view!{<library::Library ui/>}.into_any(),
             Page::Map(world) => view!{<map::MapScreen ui world/>}.into_any(),
@@ -306,31 +335,45 @@ fn App() -> impl IntoView {
                 </section>
             }.into_any(),
         }}</div>
-        {move ||ui.dialog.get().map(|dialog|view! {
-            <div class="overlay" role="dialog" aria-modal="true">{match dialog {
+        {move ||ui.dialog.get().map(|dialog| {
+            let overlay = NodeRef::<html::Div>::new();
+            overlay.on_load(|el| {
+                use wasm_bindgen::JsCast;
+                if let Ok(Some(button)) = el.query_selector("button")
+                    && let Some(control) = button.dyn_ref::<web_sys::HtmlElement>()
+                {
+                    let _ = control.focus();
+                }
+            });
+            let unavailable = matches!(dialog, Import::Unavailable(_));
+            view! {
+            <div node_ref=overlay class="overlay" role="dialog" aria-modal="true" aria-labelledby="import-title"
+                on:keydown=move |e|if e.key()=="Escape" && !e.is_composing(){
+                    if unavailable { ui.home() } else { ui.cancel_import() }
+                }>{match dialog {
             Import::Opening => view!{
                 <section class="center">
-                    <h1>"Opening world"</h1>
+                    <h1 id="import-title">"Opening world"</h1>
                     <progress max="100" value=move ||ui.progress.get().max(2) aria-label="Opening world"></progress>
                     <button on:click=move |_|ui.cancel_import()>"Cancel"</button>
                 </section>
             }.into_any(),
             Import::Restoring => view!{
                 <section class="center">
-                    <h1>"Opening build"</h1>
+                    <h1 id="import-title">"Opening build"</h1>
                     <button on:click=move |_|ui.cancel_import()>"Cancel"</button>
                 </section>
             }.into_any(),
             Import::Unavailable(reason) => view!{
                 <section class="center" role="alert">
-                    <h1>"Cannot open this build"</h1>
+                    <h1 id="import-title">"Cannot open this build"</h1>
                     <p>{reason}</p>
                     <button on:click=move |_|ui.home()>"Back to library"</button>
                 </section>
             }.into_any(),
             Import::Choose(worlds,warnings) => view!{
                 <section class="center">
-                    <h1>"Choose a world"</h1>
+                    <h1 id="import-title">"Choose a world"</h1>
                     <div class="choices">{worlds.into_iter().enumerate().map(|(index,info)|{
                         let version = info.version;
                         let source = details([format!("Java {version}"), info.root.clone()]);
@@ -343,15 +386,15 @@ fn App() -> impl IntoView {
             }.into_any(),
             Import::Error(reason) => view!{
                 <section class="center" role="alert">
-                    <h1>"Cannot open this world"</h1>
+                    <h1 id="import-title">"Cannot open this world"</h1>
                     <p>{reason}</p>
                     <div class="row">
                         <button on:click=move |_|ui.cancel_import()>{move ||if ui.job.get().is_some() {"Back to map"}else{"Back to library"}}</button>
-                        <button class="primary" on:click=move |_|ui.open()>"Choose another"</button>
+                        <button class="primary" on:click=move |e|ui.open(e)>"Choose another"</button>
                     </div>
                 </section>
             }.into_any(),
             }}</div>
-        })}</main>
+        }})}</main>
     }
 }

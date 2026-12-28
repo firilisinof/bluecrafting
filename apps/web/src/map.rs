@@ -490,7 +490,7 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
                 <span>{move ||crop.error.get()}</span>
                 <button on:click=move |_|crop.retry()>"Retry crop"</button>
                 <button on:click=move |_|crop.cancel()>"Adjust"</button>
-                <button on:click=move |_|{crop.cancel();ui.open()}>"Choose another"</button>
+                <button on:click=move |e|{crop.cancel();ui.open(e)}>"Choose another"</button>
             </div>
             <form class="jump" on:submit=jump>
                 <input aria-label="X, Z" placeholder="X, Z" autocomplete="off" prop:value=move ||field.get()
@@ -501,7 +501,7 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
             <div class="map-warning row" role="alert" hidden=move ||warning.get().is_none() || crop.progress.get().is_some() || crop.error.get().is_some()>
                 <span>{hovered_warning}</span>
                 <button on:click=move |_|map.retry()>"Retry"</button>
-                <button class="primary" on:click=move |_|{crop.cancel();ui.open()}>"Choose another"</button>
+                <button class="primary" on:click=move |e|{crop.cancel();ui.open(e)}>"Choose another"</button>
             </div>
             <div class="map-nav row">
                 <button title=if local {"Return to spawn"} else {"Spawn is in another dimension. Return to the Overworld origin."} on:click=move |_|{

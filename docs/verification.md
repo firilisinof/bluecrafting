@@ -261,14 +261,14 @@ The `cargo mutants` command runs with low CPU priority and a single worker so lo
 - **Browser job (`macos-latest`)**: builds the release bundle with `./run.sh --build-only`, probes WebGPU availability in Playwright Chromium and runs the three self-contained synthetic browser checks (`import.cjs`, `versions.cjs`, `game-versions.cjs`).
 - **Nightly property job (`schedule`, `workflow_dispatch`)**: runs all property test targets five times with fresh random `BLUECRAFTING_PROP_SEED` values.
 
-All 62 runnable scripts in `tests/browser/` (excluding the four helpers `fixture.cjs`, `harbor.cjs`, `memory.cjs` and `runtime.cjs`) are grouped by what they require:
+All 63 runnable scripts in `tests/browser/` (excluding the four helpers `fixture.cjs`, `harbor.cjs`, `memory.cjs` and `runtime.cjs`) are grouped by what they require:
 
 | Group | Count | Scripts | Why it runs there |
 | --- | ---: | --- | --- |
 | GitHub CI (synthetic + WebGPU) | 3 | `game-versions.cjs`, `import.cjs`, `versions.cjs` | Generates synthetic worlds and synthetic archives locally. Needs WebGPU on the runner. |
 | Local only (private world + WebGPU) | 2 | `footprint.cjs`, `map.cjs` | Reads `BLUECRAFTING_WORLD` for map and footprint coverage. |
 | Local only (private world + client JAR + WebGPU) | 11 | `academy.cjs`, `buildings.cjs`, `java-world.cjs`, `loading.cjs`, `parts.cjs`, `performance.cjs`, `repeated.cjs`, `resources.cjs`, `roundtrip.cjs`, `session.cjs`, `walkthrough.cjs` | Requires the private academy world or a real Java save plus an official client JAR. `performance.cjs` also needs a quiet local machine. |
-| Local only (client JAR + WebGPU) | 46 | `box.cjs`, `bridge.cjs`, `brush.cjs`, `catalog.cjs`, `colors.cjs`, `conflict.cjs`, `containers.cjs`, `counts.cjs`, `crop.cjs`, `detection-device.cjs`, `detection-retry.cjs`, `disconnect.cjs`, `distance.cjs`, `draft.cjs`, `edges.cjs`, `furniture.cjs`, `game.cjs`, `harvest.cjs`, `heights.cjs`, `inspect.cjs`, `interrupted.cjs`, `java-pictures.cjs`, `layers.cjs`, `library.cjs`, `manage.cjs`, `materials.cjs`, `missing-recipe.cjs`, `models.cjs`, `notices.cjs`, `pictures.cjs`, `polygon.cjs`, `pots.cjs`, `preview.cjs`, `raw.cjs`, `refine.cjs`, `region.cjs`, `reload.cjs`, `restore.cjs`, `revisions.cjs`, `saves.cjs`, `seams.cjs`, `sections.cjs`, `smithy.cjs`, `terrain.cjs`, `transparency.cjs`, `wand.cjs` | Uses synthetic saves but loads vanilla models, textures or recipes from an unmodified local Java client JAR. |
+| Local only (client JAR + WebGPU) | 47 | `box.cjs`, `bridge.cjs`, `brush.cjs`, `catalog.cjs`, `colors.cjs`, `conflict.cjs`, `containers.cjs`, `counts.cjs`, `crop.cjs`, `detection-device.cjs`, `detection-retry.cjs`, `disconnect.cjs`, `distance.cjs`, `draft.cjs`, `edges.cjs`, `focus.cjs`, `furniture.cjs`, `game.cjs`, `harvest.cjs`, `heights.cjs`, `inspect.cjs`, `interrupted.cjs`, `java-pictures.cjs`, `layers.cjs`, `library.cjs`, `manage.cjs`, `materials.cjs`, `missing-recipe.cjs`, `models.cjs`, `notices.cjs`, `pictures.cjs`, `polygon.cjs`, `pots.cjs`, `preview.cjs`, `raw.cjs`, `refine.cjs`, `region.cjs`, `reload.cjs`, `restore.cjs`, `revisions.cjs`, `saves.cjs`, `seams.cjs`, `sections.cjs`, `smithy.cjs`, `terrain.cjs`, `transparency.cjs`, `wand.cjs` | Uses synthetic saves but loads vanilla models, textures or recipes from an unmodified local Java client JAR. |
 
 ## Check a running server
 

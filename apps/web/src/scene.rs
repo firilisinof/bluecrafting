@@ -12,7 +12,7 @@ use gloo_timers::future::TimeoutFuture;
 use leptos::{ev, html, prelude::*, task::spawn_local};
 use renderer::{Camera, Cut, Grid, Hit, Lower, Models, SceneGpu, Theme};
 
-use crate::{Icon, Project, Ui};
+use crate::{Icon, Project, Ui, focus};
 
 fn quantity(total: u64) -> String {
     let mut digits = total.to_string();
@@ -447,7 +447,12 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         }
     });
     let exit_to_library = StoredValue::new(false);
+    let exit_button = StoredValue::new_local(None::<web_sys::HtmlElement>);
     let cancel_discard = NodeRef::<html::Button>::new();
+    let stay = move || {
+        edits.confirm.set(false);
+        focus::after_layout(exit_button.try_update_value(Option::take).flatten());
+    };
     let leave = move || {
         let p = scene.project.get_value();
         if exit_to_library.get_value() || edits.saved.with_untracked(Option::is_some) {
@@ -456,27 +461,24 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             p.back(ui)
         }
     };
-    let request_exit = move |library: bool| {
+    let request_exit = move |library: bool, event| {
         exit_to_library.set_value(library);
         if edits.dirty.get_untracked() {
+            exit_button.set_value(focus::button(&event));
             edits.confirm.set(true);
-            request_animation_frame(move || {
-                if let Some(el) = cancel_discard.get_untracked() {
-                    let _ = el.focus();
-                }
-            });
+            focus::after_layout(cancel_discard.get_untracked());
         } else {
             leave()
         }
     };
-    let back = move |_| {
+    let back = move |event| {
         if scene.viewer.get_untracked()
             && edits.preview.get_untracked()
             && scene.failure.with_untracked(Option::is_none)
         {
             scene.show(false);
         } else {
-            request_exit(false)
+            request_exit(false, event)
         }
     };
     canvas.on_load(move |el| {
@@ -509,17 +511,20 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             e.prevent_default();
             scene.history(e.shift_key());
         }
-        if e.key() == "Escape" && !edits.renaming.get_untracked() {
-            if edits.detection.progress.get_untracked().is_some() {
+        if e.key() == "Escape" && !e.is_composing() && !edits.renaming.get_untracked() {
+            if edits.confirm.get_untracked() {
+                stay();
+            } else if edits.detection.progress.get_untracked().is_some() {
                 scene.cancel_detection();
             } else if edits.detection.menu.get_untracked() {
                 edits.detection.menu.set(false);
-            } else if edits.confirm.get_untracked() {
-                edits.confirm.set(false);
+                focus::launcher("terrain-options");
             } else if tools.menu.get_untracked() {
                 tools.menu.set(false);
+                focus::launcher("tool-options");
             } else if scene.options.get_untracked() {
-                scene.options.set(false)
+                scene.options.set(false);
+                focus::launcher("view-options");
             } else if scene.viewer.get_untracked() && scene.materials.get_untracked() {
                 scene.materials.set(false)
             } else {
@@ -581,7 +586,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
                     <button class="primary" hidden=move||!scene.can_retry.get() disabled=move||edits.busy.get()
                         on:click=move |_|scene.retry(canvas)>"Retry preview"</button>
                     <button hidden=move||edits.saved.with(Option::is_some) disabled=move||edits.busy.get() on:click=back>"Adjust selection"</button>
-                    <button hidden=library disabled=move||edits.busy.get() on:click=move |_|request_exit(true)>"Back to library"</button>
+                    <button hidden=library disabled=move||edits.busy.get() on:click=move |e|request_exit(true,e)>"Back to library"</button>
                 </div>
             </div>
             <edit::Controls scene/>
@@ -627,7 +632,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         <div class="confirm-overlay" hidden=move||!edits.confirm.get() role="dialog" aria-modal="true" aria-labelledby="discard-title">
             <section class="confirm">
                 <h1 id="discard-title">"Discard unsaved changes?"</h1>
-                <div class="row"><button node_ref=cancel_discard on:click=move |_|edits.confirm.set(false)>"Cancel"</button>
+                <div class="row"><button node_ref=cancel_discard on:click=move |_|stay()>"Cancel"</button>
                 <button class="primary" on:click=move |_|leave()>"Discard"</button></div>
             </section>
         </div>

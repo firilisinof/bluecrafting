@@ -69,11 +69,7 @@ pub fn NameField(
                 Ok(updated) => done.run((updated.name.clone(), Some(updated))),
                 Err(why) => {
                     error.set(Some(why));
-                    request_animation_frame(move || {
-                        if let Some(el) = field.get_untracked() {
-                            let _ = el.focus();
-                        }
-                    });
+                    crate::focus::after_layout(field.get_untracked());
                 }
             }
         });

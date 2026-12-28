@@ -4,11 +4,12 @@ use blueprint::{Card, OpenBuild, Saved, Volume};
 use gloo_net::http::Request;
 use leptos::{html, prelude::*, task::spawn_local};
 
-use crate::{Import, OpenWorld, Page, Project, Source, Ui, get, release, send};
+use crate::{Import, OpenWorld, Page, Project, Source, Ui, focus, get, release, send};
 
 impl Ui {
-    fn resume(self, id: String, viewer: bool) {
+    fn resume(self, id: String, viewer: bool, opener: Option<web_sys::HtmlElement>) {
         self.discard_pending();
+        self.opener.set_value(opener);
         let epoch = self.epoch.get_untracked();
         self.dialog.set(Some(Import::Restoring));
         spawn_local(async move {
@@ -44,8 +45,8 @@ impl Ui {
             return Ok(());
         }
         let path = format!("/api/worlds/{}/crops/1", opened.job);
-        self.pending.set(Some(opened.job));
-        let data = send(Request::get(&format!("{path}/data")))
+        let signal = self.pending_reads(opened.job)?;
+        let data = send(Request::get(&format!("{path}/data")).abort_signal(Some(&signal)))
             .await?
             .binary()
             .await
@@ -120,16 +121,11 @@ impl Actions {
     fn close(self) {
         self.menu.set(None);
         self.dialog.set(None);
-        request_animation_frame(move || {
-            if let Some(el) = self
-                .trigger
-                .try_get_value()
-                .flatten()
-                .and_then(|b| b.get_untracked())
-            {
-                let _ = el.focus();
-            }
-        });
+        focus::after_layout(
+            self.trigger
+                .get_value()
+                .and_then(|b| b.try_get_untracked().flatten()),
+        );
     }
 }
 
@@ -235,7 +231,7 @@ fn Entry(ui: Ui, card: Card, filter: Memo<String>, actions: Actions, focus: bool
     let id = saved.id;
     let url = format!("/api/builds/{id}/{}/thumbnail", saved.token);
     let missing = RwSignal::new(!card.thumbnail);
-    let open = move |_| ui.resume(id.clone(), true);
+    let open = move |e| ui.resume(id.clone(), true, focus::button(&e));
     view! {
         <li hidden=move||filter.with(|q|!lower.contains(q))>
             <button class="thumbnail" aria-label=label disabled=damaged on:click=open.clone()>
@@ -267,7 +263,7 @@ fn Entry(ui: Ui, card: Card, filter: Memo<String>, actions: Actions, focus: bool
                             }
                         }>"•••"</button>
                     <div class="options" role="group" aria-label="Build options" hidden=move ||!expanded()>
-                        <button hidden=damaged on:click=move |_|ui.resume(build.get_value().id,false)>"Edit"</button>
+                        <button hidden=damaged on:click=move |_|ui.resume(build.get_value().id,false,trigger.get_untracked().map(Into::into))>"Edit"</button>
                         <button hidden=damaged on:click=move |_|actions.dialog.set(Some(Action::Rename(build.get_value())))>"Rename"</button>
                         <button on:click=move |_|actions.dialog.set(Some(Action::Delete(build.get_value())))>"Delete"</button>
                     </div>
@@ -304,11 +300,7 @@ fn DeleteBuild(saved: Saved, cancel: Callback<()>, refresh: Callback<Focus>) -> 
                 Err(why) => {
                     busy.set(false);
                     error.set(Some(why));
-                    request_animation_frame(move || {
-                        if let Some(el) = focus.get_untracked() {
-                            let _ = el.focus();
-                        }
-                    });
+                    focus::after_layout(focus.get_untracked());
                 }
             }
         });
