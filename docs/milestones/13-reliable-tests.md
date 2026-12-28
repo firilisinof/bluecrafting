@@ -183,3 +183,8 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 - Dropping the request before the next tile stops a scan of readable terrain. A missing chunk on a live request still reports a read error. In separate runs, the new test failed when the chunk progress check always succeeded and when the error handler treated all requests as disconnected.
 - All 22 tests in `cargo test --locked -p bluecrafting-server` and the server Clippy check passed.
 - The production report measured 8,519 of 9,164 lines overall and 1,333 of 1,462 server lines on macOS. Raised the minimums to 92.7% and 91.1%, allowing for the previously measured Linux difference in extraction. Confirm the new floors on the next push.
+
+### M13.5 / 2026-12-28 / Lid depth and mattress sides
+
+- In [the special model tests](../../crates/minecraft/tests/special.rs), check the 12-pixel shulker lid in all six orientations. It overlaps the eight-pixel base by four pixels. Distinct markers identify the four 6 × 16 side strips of the head and foot of a south-facing bed.
+- Both tests passed with `cargo test --locked -p minecraft --test special`. Shortening the lid by two pixels and swapping the width and height of a mattress strip each failed the geometry and texture test in isolation.

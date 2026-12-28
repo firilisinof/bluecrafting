@@ -62,6 +62,12 @@ fn state(id: &str, props: &[(&str, &str)]) -> State {
 // distinct marker colors placed inside expected Java UV rectangles
 const MARK_BED_HEAD_TOP: [u8; 4] = [221, 31, 41, 255];
 const MARK_BED_FOOT_TOP: [u8; 4] = [31, 211, 41, 255];
+const BED_SIDES: [(u32, u32, [u8; 4]); 4] = [
+    (0, 6, [29, 68, 210, 255]),
+    (22, 6, [225, 175, 30, 255]),
+    (0, 28, [85, 180, 195, 255]),
+    (22, 28, [195, 55, 144, 255]),
+];
 const MARK_SIGN_FRONT: [u8; 4] = [201, 111, 51, 255];
 const MARK_HANG_CHAIN: [u8; 4] = [181, 151, 31, 255];
 const MARK_BANNER_CLOTH: [u8; 4] = [211, 61, 191, 255];
@@ -180,6 +186,9 @@ fn build_synthetic_jar(path: &Path, release: &str, version: i32) -> Result<()> {
     let mut bed = Canvas::solid(64, 64, [80, 80, 80, 255]);
     bed.fill(6, 6, 16, 16, MARK_BED_HEAD_TOP);
     bed.fill(6, 28, 16, 16, MARK_BED_FOOT_TOP);
+    for (x, y, color) in BED_SIDES {
+        bed.fill(x, y, 6, 16, color);
+    }
     put(
         "assets/minecraft/textures/entity/bed/red.png",
         &bed.encode(),
@@ -589,6 +598,25 @@ fn special_models_match_java_bounds_rotations_and_texture_rects() -> Result<()> 
     assert_bbox(&foot_legs, [0., 0., 0.], [16., 3., 3.], "bed foot legs");
     assert_has_marker_pixel(&models, bh, MARK_BED_HEAD_TOP, [16., 16.], "bed head UV");
     assert_has_marker_pixel(&models, bf, MARK_BED_FOOT_TOP, [16., 16.], "bed foot UV");
+    // on a south-facing bed, the left strip of the skin covers the east edge
+    for (x, row, color) in BED_SIDES {
+        let half = if row == 6 { bh } else { bf };
+        let edge = if x == 0 { 16. } else { 0. };
+        let side = half
+            .iter()
+            .find(|f| {
+                let (lo, hi) = bbox_px(std::slice::from_ref(f));
+                lo == [edge, 3., 0.] && hi == [edge, 9., 16.]
+            })
+            .expect("missing mattress side");
+        assert_has_marker_pixel(
+            &models,
+            std::slice::from_ref(side),
+            color,
+            [6., 16.],
+            &format!("bed side UV at {x},{row}"),
+        );
+    }
     check_4_facings(bed_head, "bed_head");
     check_4_facings(bed_foot, "bed_foot");
 
@@ -713,19 +741,11 @@ fn special_models_match_java_bounds_rotations_and_texture_rects() -> Result<()> 
             [16.01, 16.01, 16.01],
             &format!("shulker {name}"),
         );
-        let (lid_lo, lid_hi) = bbox_px(&faces[6..12]);
-        let lid_mid = 0.5 * (lid_lo[axis] + lid_hi[axis]);
-        if sign > 0.0 {
-            assert!(
-                lid_mid > 9.5,
-                "shulker {name} lid mid on axis {axis} = {lid_mid}"
-            );
-        } else {
-            assert!(
-                lid_mid < 6.5,
-                "shulker {name} lid mid on axis {axis} = {lid_mid}"
-            );
-        }
+        // the 12-pixel lid overlaps the eight-pixel base by four pixels
+        let mut lo = [-0.01; 3];
+        let mut hi = [16.01; 3];
+        (lo[axis], hi[axis]) = if sign > 0. { (4., 16.) } else { (0., 12.) };
+        assert_bbox(&faces[6..12], lo, hi, &format!("shulker {name} lid"));
         assert_has_marker_pixel(
             &models,
             faces,
