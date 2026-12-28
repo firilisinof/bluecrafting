@@ -343,10 +343,14 @@ progress::-webkit-progress-value { background:var(--chalk); }
     max-height:calc(100% - 150px);
     gap:12px;
 }
-.materials > .row:first-child button { flex:1; }
-.materials h3 { margin:0; font-size:15px; font-weight:600; }
+.materials > .row button { flex:1; }
+.materials [aria-pressed=true] { color:var(--chalk); background:var(--button); }
+.materials [aria-pressed=true]:hover:enabled { background:#3069bf; }
+.materials-list:focus-visible { outline-offset:2px; }
 .materials button { padding:6px 10px; }
-.materials-list { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.materials-list { overflow:auto; overscroll-behavior:contain; }
+.materials-list::-webkit-scrollbar { width:13px; }
+.materials-list::-webkit-scrollbar-thumb { background:var(--line) padding-box; border-left:5px solid transparent; border-radius:9px 4px 4px 9px; }
 .item-rows { list-style:none; padding:0; margin:0; display:grid; gap:8px; }
 .item-rows li { display:grid; grid-template-columns:30px minmax(0,1fr) max-content; gap:8px; align-items:center; }
 .item-rows img { image-rendering:pixelated; }

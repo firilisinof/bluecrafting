@@ -35,6 +35,8 @@ The [viewer prototype](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minec
 - The inspected block is outlined and labeled beside it with its name. The label disappears when the block is above the current layer.
 - The Materials panel starts closed and opens from the left. The scope buttons are This layer and Whole build. Each row of the Blocks tab has a 3D block icon, a name and one total. Omit stacks and summary counts.
 - A Raw resources tab in the same panel lists what to gather, in the same row style. It has no crafting steps, recipe choices or extra labels, as recorded in [D15](../decisions/README.md#d15-show-raw-totals-from-default-recipes).
+- Switching tabs keeps the same scope and shows the other totals from the same count. Use Left and Right to switch, Home for Blocks or End for Raw resources. Tab moves to the scrolling list. Escape closes the panel and returns focus to Materials.
+- A `?` in Raw resources has the accessible name “No known recipe”. Keep Incomplete totals available on both tabs. Show Placement notes on Blocks only.
 - The build name in the top bar has a pencil icon. Hovering highlights the name. Clicking it opens a text field with Save and Cancel.
 
 The sample structure, Harbor Gate, has two towers of 80 blocks sharing a 12-block wall, for 148 blocks in total. Use the [six layers and expected totals](materials.md#harbor-gate) as one build. The inspected block is an upside-down stair on layer 4.

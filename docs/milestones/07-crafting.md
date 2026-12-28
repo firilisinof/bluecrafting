@@ -15,7 +15,7 @@ Turn the building materials into one reproducible list of what to gather.
 - [x] **M07.1** Read vanilla Java 1.21 recipes from local game data. Detect cycles and missing conversions.
 - [x] **M07.2** Use [D15](../decisions/README.md#d15-show-raw-totals-from-default-recipes) defaults even if another recipe costs less. Prefer the crafting table over the stonecutter and the furnace for smelting. Record remaining tie-breaks, including interchangeable ingredients.
 - [x] **M07.3** Combine demand across the selected scope, round up to whole batches, reuse surplus and include coal for smelting.
-- [ ] **M07.4** Add Raw resources beside Blocks in the existing Materials panel. Keep the same scope when switching tabs. Show only a 3D icon, name and total per row. Use `?` in place of an unknown recipe's total. Recalculate when membership or the requested layer changes.
+- [x] **M07.4** Add Raw resources beside Blocks in the existing Materials panel. Keep the same scope when switching tabs. Show only a 3D icon, name and total per row. Use `?` in place of an unknown recipe's total. Recalculate when membership or the requested layer changes.
 
 ## Acceptance criteria
 
@@ -52,3 +52,11 @@ Starting with no stock, nine stone brick stairs require 20 stone. Adding two bri
 - After detection, saved the unedited proposal and restarted without either input. All 252 item types, 93 resources and notices matched. The combined plan used 173,374 vs 174,799 cobblestone, 26,166 vs 27,184 andesite, 13,355 vs 18,923 clay balls and 23,193 vs 23,828 coal. Of that combined coal, 20,804 covers 166,425 smelts. Pooling batches and furnace capacity lowered 33 resource totals in each comparison. The others stayed equal. The combined results matched a separate calculation for seven sampled resources.
 - Both runs replayed all 502 reports with no unused or missing raw supplies. Counts, Materials and the existing offline round trip also passed. All 87 source hashes matched. These are supply estimates for the selected positions, including any selection mistakes.
 - Next, add Raw resources to Materials and check the approved rows, scopes and recovery cases.
+
+### M07.4 · 2026-12-28 · Show both lists for the same scope
+
+- Checked the [Raw resources frames](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=36-3675) and all 12 layer and scope states in Chrome 159 on the M1 Max. Each tab switch kept the requested scope without another count. Harbor Gate took 138 cobblestone and 16 coal together, 146 and 18 separately. The camera, lower layers and complete view did not change whole-build totals.
+- Removed all 22 positions on layer 4. That layer became empty and the whole build fell to 110 cobblestone and 13 coal. Undo restored the original figures. Tested out-of-order counts and picture errors, Retry, returning focus on Escape, tab navigation and scrolling with the keyboard. Fixed a double progress message after switching tabs during a slow count.
+- Removed the Chiseled Stone Bricks model and all recipes for it in a temporary data copy. Saw a crossed placeholder and one accessible `?` for the whole build and layer 6. The mark disappeared on layer 5. All known totals stayed unchanged. Of 245 distinct raw or unresolved rows in the registry check, only the two worn anvils had unknown quantities. All pictures passed the size checks at 64 and 30 px.
+- Checked grouped quantities on a saved smithy, including 2,196 raw copper, 1,106 cobblestone and 92 spruce logs. The test originally read grouped strings as numbers. Corrected it to check the actual displayed strings. The reopened offline academy matched all 93 names, pictures and formatted totals at 820 px. Exposed scrollbars in the test browser and gave long lists a visible thumb with room beside the numbers. Checked the panel at 820 × 610 and 1,440 × 900. Formatting, all 74 workspace tests, native and WebAssembly Clippy and the diff check passed.
+- Next, finish the visual and regression checks and request the M07 review.

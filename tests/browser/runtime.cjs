@@ -29,7 +29,7 @@ async function serve(inputs, run) {
 
 async function test(run) {
     const dir = mkdtempSync(join(tmpdir(), 'blueprints-'))
-    const browser = await chromium.launch({executablePath:process.env.CHROME,headless:true})
+    const browser = await chromium.launch({executablePath:process.env.CHROME,headless:true,ignoreDefaultArgs:['--hide-scrollbars']})
     const errors = []
     const remote = []
     async function pageFor(configure) {

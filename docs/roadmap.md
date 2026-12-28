@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Next task** [M07.4, Show raw resources](milestones/07-crafting.md#tasks). Add Raw resources to Materials and check the approved rows, scopes and recovery cases.
+**Next task** [M07, Verify raw resources](milestones/07-crafting.md#tasks). Finish the visual and regression checks and request the M07 review.
 
 Start with the [agent guide](README.md). M00 established the runtime and tested graphics and terrain assumptions. The product owner approved the [interface](specifications/user-interface.md) on 2026-12-27. Use those layouts and [decisions D10 onward](decisions/README.md#d10-inspect-layers-in-3d-only) for implementation. The watchtower grid was a graphics experiment. Each milestone below needs evidence from the running app.
 

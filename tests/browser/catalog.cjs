@@ -3,9 +3,11 @@ const {execFileSync}=require('node:child_process')
 const {join}=require('node:path')
 const {test,button,ready,game,serve}=require('./runtime.cjs')
 const {save,outline}=require('./fixture.cjs')
+const {shot,frames}=require('./saves.cjs')
+const {tab}=require('./raw.cjs')
 
 // inspection aid for local reviews only, sorted left to right by English display name
-async function contactSheet(page,dir) {
+async function contactSheet(page,dir,name='catalogue') {
     await page.setViewportSize({width:1280,height:1280})
     const names=await page.locator('.item-rows img').evaluateAll(async pics=>{
         const sheet=document.createElement('div')
@@ -19,11 +21,42 @@ async function contactSheet(page,dir) {
         await Promise.all([...sheet.children].map(pic=>pic.decode()))
         return pics.map(name)
     })
-    await page.locator('#catalogue').screenshot({path:join(dir,'catalogue.png')})
+    await page.locator('#catalogue').screenshot({path:join(dir,name+'.png')})
     const index=names.map((n,i)=>[Math.floor(i/30)+1,1+i%30,n].join(' ')).join('\n')
-    require('node:fs').writeFileSync(join(dir,'catalogue-index.txt'),index+'\n')
+    require('node:fs').writeFileSync(join(dir,name+'-index.txt'),index+'\n')
     await page.locator('#catalogue').evaluate(el=>el.remove())
     await page.setViewportSize({width:1280,height:840})
+}
+
+async function pictures(page){
+    const metrics=await page.locator('.item-rows img').evaluateAll(pics=>{
+        function measure(pic,size) {
+            const g=new OffscreenCanvas(size,size).getContext('2d',{willReadFrequently:true})
+            g.imageSmoothingEnabled=false
+            g.drawImage(pic,0,0,size,size)
+            const raw=new Uint32Array(g.getImageData(0,0,size,size).data.buffer)
+            let pixels=0,x0=size,y0=size,x1=-1,y1=-1
+            raw.forEach((v,i)=>{
+                if(v>>>24<=28)return
+                const x=i%size,y=Math.floor(i/size)
+                pixels++
+                x0=Math.min(x,x0)
+                x1=Math.max(x,x1)
+                y0=Math.min(y,y0)
+                y1=Math.max(y,y1)
+            })
+            return {pixels,width:x1-x0+1,height:y1-y0+1}
+        }
+        return pics.map(pic=>({
+            name:pic.parentElement.children[1].innerText,
+            full:measure(pic,64).pixels,
+            ...measure(pic,pic.clientWidth),
+        }))
+    })
+    metrics.sort((a,b)=>a.pixels-b.pixels)
+    console.log('Smallest 1.21 icons, 64 px source and 30 px display',metrics.slice(0,8))
+    assert.deepEqual(metrics.filter(m=>m.full<150||m.pixels<24||Math.max(m.width,m.height)<12),[])
+    return metrics
 }
 
 test(async({dir,pageFor})=>{
@@ -58,33 +91,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
             const images=Array.from(document.querySelectorAll('.item-rows img'))
             return images.length===899&&images.every(img=>img.naturalWidth===64)
         })
-        const metrics=await page.locator('.item-rows img').evaluateAll(pics=>{
-            function measure(pic,size) {
-                const g=new OffscreenCanvas(size,size).getContext('2d',{willReadFrequently:true})
-                g.imageSmoothingEnabled=false
-                g.drawImage(pic,0,0,size,size)
-                const raw=new Uint32Array(g.getImageData(0,0,size,size).data.buffer)
-                let pixels=0,x0=size,y0=size,x1=-1,y1=-1
-                raw.forEach((v,i)=>{
-                    if(v>>>24<=28)return
-                    const x=i%size,y=Math.floor(i/size)
-                    pixels++
-                    x0=Math.min(x,x0)
-                    x1=Math.max(x,x1)
-                    y0=Math.min(y,y0)
-                    y1=Math.max(y,y1)
-                })
-                return {pixels,width:x1-x0+1,height:y1-y0+1}
-            }
-            return pics.map(pic=>({
-                name:pic.parentElement.children[1].innerText,
-                full:measure(pic,64).pixels,
-                ...measure(pic,pic.clientWidth),
-            }))
-        })
-        metrics.sort((a,b)=>a.pixels-b.pixels)
-        console.log('Smallest 1.21 icons, 64 px source and 30 px display',metrics.slice(0,8))
-        assert.deepEqual(metrics.filter(m=>m.full<150||m.pixels<24||Math.max(m.width,m.height)<12),[])
+        const metrics=await pictures(page)
         for(const name of ['Glass Pane','Orange Stained Glass Pane','Iron Bars']){
             const m=metrics.find(m=>m.name===name)
             console.log(name,m)
@@ -96,6 +103,28 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
         }
         console.log('All 899 carried item icons passed area and extent checks')
         if(process.env.QA)await contactSheet(page,process.env.QA)
+        await tab(page).click()
+        await page.waitForFunction(()=>{
+            const images=Array.from(document.querySelectorAll('.item-rows[aria-label="Raw resources"] img'))
+            return images.length>100&&images.every(img=>img.naturalWidth===64)
+        })
+        const resources=await pictures(page)
+        console.log('Verified icons for',resources.length,'distinct raw or unresolved items')
+        assert.deepEqual(await page.locator('.item-rows li').filter({hasText:'?'}).locator('span:first-of-type').allInnerTexts(),
+            ['Chipped Anvil','Damaged Anvil'])
+        assert.equal(await page.locator('.materials .placement-notes').count(),1)
+        if(process.env.QA)await contactSheet(page,process.env.QA,'raw-icons')
+        const panel=page.getByRole('tabpanel')
+        await page.setViewportSize({width:820,height:610})
+        await frames(page)
+        assert.ok(await panel.evaluate(el=>el.clientWidth===el.scrollWidth&&el.scrollHeight>el.clientHeight))
+        await shot(page,'raw-long')
+        await panel.focus()
+        await panel.evaluate(el=>el.scrollTop=el.scrollHeight)
+        await frames(page)
+        await shot(page,'raw-end')
+        await tab(page,'Blocks').click()
+        assert.equal(await panel.evaluate(el=>el.scrollTop),0)
         await button(page,'← Back').click()
         await button(page,'← Back').click()
         await ready(page)

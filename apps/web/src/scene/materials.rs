@@ -5,7 +5,7 @@ use std::{collections::BTreeMap, sync::Arc};
 
 use blueprint::{MaterialRequest, Materials, Models};
 use gloo_net::http::Request;
-use leptos::{prelude::*, task::spawn_local};
+use leptos::{html, prelude::*, task::spawn_local};
 
 use super::Scene;
 use crate::{check_response, images};
@@ -41,7 +41,9 @@ impl Picture {
 struct List {
     scene: Scene,
     layer_only: RwSignal<Option<bool>>,
+    raw: RwSignal<bool>,
     epoch: StoredValue<u32>,
+    picture_epoch: StoredValue<u32>,
     result: RwSignal<Option<Result<Arc<Materials>, String>>>,
     icons: RwSignal<BTreeMap<String, Picture>>,
     picture_error: RwSignal<Option<String>>,
@@ -88,17 +90,47 @@ impl List {
             .map_err(|_| "The materials list is unreadable. Try again.".into())
     }
 
-    async fn pictures(self, id: u32, report: &Materials) -> Result<(), String> {
+    fn load_pictures(self) {
+        let Some(id) = self.picture_epoch.try_update_value(|n| {
+            *n += 1;
+            *n
+        }) else {
+            return;
+        };
+        self.picture_error.set(None);
+        let Some(Ok(report)) = self.result.get() else {
+            return;
+        };
+        if self.busy.get() {
+            return;
+        }
+        let raw = self.raw.get();
+        spawn_local(async move {
+            if let Err(why) = self.pictures(id, &report, raw).await
+                && self.picture_epoch.try_get_value() == Some(id)
+            {
+                self.picture_error.set(Some(why));
+            }
+        });
+    }
+
+    async fn pictures(self, id: u32, report: &Materials, raw: bool) -> Result<(), String> {
+        let active = || self.picture_epoch.try_get_value() == Some(id);
+        if !active() {
+            return Ok(());
+        }
         let missing: Vec<_> = self.icons.with_untracked(|icons| {
-            report
-                .items
-                .iter()
-                .filter(|item| !icons.contains_key(&item.id))
-                .map(|item| item.id.as_str())
+            let ids: Vec<_> = if raw {
+                report.resources.iter().map(|r| r.id.as_str()).collect()
+            } else {
+                report.items.iter().map(|r| r.id.as_str()).collect()
+            };
+            ids.into_iter()
+                .filter(|&key| !icons.contains_key(key))
                 .collect()
         });
         for group in missing.chunks(32) {
-            if !self.active(id) {
+            if !active() {
                 return Ok(());
             }
             let query = Request::post("/api/game/icons")
@@ -109,7 +141,7 @@ impl List {
                 .binary()
                 .await
                 .map_err(|_| "Cannot read the item pictures.")?;
-            if !self.active(id) {
+            if !active() {
                 return Ok(());
             }
             let models = Models::icons(&bytes, group.len())?;
@@ -119,7 +151,7 @@ impl List {
                 .with_value(|gpu| gpu.as_ref().map(|g| g.icons(&models)))
                 .ok_or("The preview has closed.")?;
             let pixels = draw.await?;
-            if !self.active(id) {
+            if !active() {
                 return Ok(());
             }
             let mut images = Vec::new();
@@ -177,13 +209,7 @@ impl List {
             }
             self.busy.set(false);
             self.slow.set(false);
-            self.result.set(Some(result.clone()));
-            if let Ok(report) = result
-                && let Err(why) = self.pictures(id, &report).await
-                && self.active(id)
-            {
-                self.picture_error.set(Some(why));
-            }
+            self.result.set(Some(result));
         });
     }
 
@@ -197,7 +223,9 @@ pub(super) fn Panel(scene: Scene) -> impl IntoView {
     let list = List {
         scene,
         layer_only: RwSignal::new(None),
+        raw: RwSignal::new(false),
         epoch: StoredValue::new(0),
+        picture_epoch: StoredValue::new(0),
         result: RwSignal::new(None),
         icons: RwSignal::new(BTreeMap::new()),
         picture_error: RwSignal::new(None),
@@ -210,7 +238,36 @@ pub(super) fn Panel(scene: Scene) -> impl IntoView {
         location_error: RwSignal::new(None),
     };
     Effect::new(move |_| list.refresh());
+    Effect::new(move |_| list.load_pictures());
     let layer = move || list.layer_only.get().unwrap_or(false);
+    let launcher = NodeRef::<html::Button>::new();
+    let blocks = NodeRef::<html::Button>::new();
+    let resources = NodeRef::<html::Button>::new();
+    let panel = NodeRef::<html::Div>::new();
+    let select = move |raw: bool| {
+        if raw != list.raw.get_untracked() {
+            if list.busy.get_untracked() {
+                list.result.set(None);
+            }
+            list.raw.set(raw);
+            if let Some(el) = panel.get_untracked() {
+                el.set_scroll_top(0);
+            }
+        }
+    };
+    let keys = move |e: web_sys::KeyboardEvent| {
+        let raw = match e.key().as_str() {
+            "ArrowLeft" | "ArrowRight" => !list.raw.get_untracked(),
+            "Home" => false,
+            "End" => true,
+            _ => return,
+        };
+        e.prevent_default();
+        select(raw);
+        if let Some(el) = (if raw { resources } else { blocks }).get_untracked() {
+            let _ = el.focus();
+        }
+    };
     let error = move |message: String| {
         view! {
             <div role="alert" class="materials-error">
@@ -220,64 +277,89 @@ pub(super) fn Panel(scene: Scene) -> impl IntoView {
         }
     };
     view! {
-        <button class="materials-launch" hidden=move ||!list.visible()
+        <button node_ref=launcher class="materials-launch" hidden=move ||!list.visible()
             aria-expanded=move ||scene.materials.get().to_string() aria-controls="materials"
             on:click=move |_|list.toggle()>"Materials"</button>
-        <aside id="materials" aria-label="Materials" class="materials panel" hidden=move ||!list.visible()||!scene.materials.get()>
+        <aside id="materials" aria-label="Materials" class="materials panel" hidden=move ||!list.visible()||!scene.materials.get()
+                on:keydown=move |e|if e.key()=="Escape" && let Some(el)=launcher.get_untracked(){let _=el.focus();}>
             <div class="row">
                 <button aria-pressed=move ||layer().to_string() on:click=move |_|list.layer_only.set(Some(true))>"This layer"</button>
                 <button aria-pressed=move ||(!layer()).to_string() on:click=move |_|list.layer_only.set(Some(false))>"Whole build"</button>
             </div>
-            <div class="row"><h3>"Blocks"</h3>
-                <small role="status" hidden=move ||!list.slow.get()>"Updating…"</small>
+            <div role="tablist" aria-label="Material lists" class="row" on:keydown=keys>
+                <button node_ref=blocks id="blocks-tab" role="tab" aria-controls="material-items"
+                    aria-selected=move ||(!list.raw.get()).to_string() tabindex=move ||if list.raw.get(){-1}else{0}
+                    on:click=move |_|select(false)>"Blocks"</button>
+                <button node_ref=resources id="raw-tab" role="tab" aria-controls="material-items"
+                    aria-selected=move ||list.raw.get().to_string() tabindex=move ||if list.raw.get(){0}else{-1}
+                    on:click=move |_|select(true)>"Raw resources"</button>
             </div>
-            <div class="materials-list" aria-busy=move ||list.busy.get().to_string()>
+            <small role="status" hidden=move ||!list.slow.get()||list.result.with(Option::is_none)>"Updating…"</small>
+            <div node_ref=panel id="material-items" role="tabpanel" class="materials-list" tabindex="0"
+                aria-labelledby=move ||if list.raw.get(){"raw-tab"}else{"blocks-tab"} aria-busy=move ||list.busy.get().to_string()>
                 {move ||list.picture_error.get().map(error)}
                 {move || match list.result.get() {
                     None=>view!{<span role="status">"Counting…"</span>}.into_any(),
                     Some(Err(message))=>error(message).into_any(),
-                    Some(Ok(report))=>view!{<Rows list report/>}.into_any()
+                    Some(Ok(report))=>view!{<Rows list report raw=list.raw.get()/>}.into_any()
                 }}
             </div>
         </aside>
     }
 }
 
+fn row(list: List, id: &str, name: &str, total: Option<u64>) -> impl IntoView + use<> {
+    let id = id.to_string();
+    let key = id.clone();
+    let dark = move || {
+        list.icons
+            .with(|icons| icons.get(&key).is_some_and(|p| p.dark))
+    };
+    let src = move || {
+        list.icons
+            .with(|icons| icons.get(&id).map(|p| p.url.clone()))
+    };
+    view! {
+        <li>
+            <img alt="" width="30" height="30" src=src class:dark=dark/>
+            <span>{name.to_string()}</span>
+            {match total{
+                Some(n)=>view!{<span>{super::quantity(n)}</span>}.into_any(),
+                None=>view!{<span role="img" aria-label="No known recipe" title="No known recipe">"?"</span>}.into_any(),
+            }}
+        </li>
+    }
+}
+
 #[component]
-fn Rows(list: List, report: Arc<Materials>) -> impl IntoView {
-    let empty = report.items.is_empty() && report.notices.is_empty();
+fn Rows(list: List, report: Arc<Materials>, raw: bool) -> impl IntoView {
     let (warnings, tips): (Vec<_>, Vec<_>) = report
         .notices
         .iter()
         .cloned()
         .partition(|n| n.kind.incomplete());
-    let rows = report
-        .items
-        .iter()
-        .map(|item| {
-            let id = item.id.clone();
-            let key = id.clone();
-            let dark = move || {
-                list.icons
-                    .with(|icons| icons.get(&key).is_some_and(|p| p.dark))
-            };
-            let src = move || {
-                list.icons
-                    .with(|icons| icons.get(&id).map(|p| p.url.clone()))
-            };
-            view! {
-                <li>
-                    <img alt="" width="30" height="30" src=src class:dark=dark/>
-                    <span>{item.name.clone()}</span>
-                    <span>{super::quantity(item.total)}</span>
-                </li>
-            }
-        })
-        .collect_view();
+    let empty = if raw {
+        report.resources.is_empty() && warnings.is_empty()
+    } else {
+        report.items.is_empty() && report.notices.is_empty()
+    };
+    let rows = if raw {
+        report
+            .resources
+            .iter()
+            .map(|r| row(list, &r.id, &r.name, r.total))
+            .collect_view()
+    } else {
+        report
+            .items
+            .iter()
+            .map(|r| row(list, &r.id, &r.name, Some(r.total)))
+            .collect_view()
+    };
     view! {
         {(!warnings.is_empty()).then(||view!{<Notices list notices=warnings/>})}
         {empty.then(||view!{<p>"No items in this scope."</p>})}
-        <ul class="item-rows" aria-label="Blocks">{rows}</ul>
-        {(!tips.is_empty()).then(||view!{<Notices list notices=tips/>})}
+        <ul class="item-rows" aria-label=if raw {"Raw resources"} else {"Blocks"}>{rows}</ul>
+        {(!raw && !tips.is_empty()).then(||view!{<Notices list notices=tips/>})}
     }
 }
