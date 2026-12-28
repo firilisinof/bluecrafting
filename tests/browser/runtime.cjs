@@ -3,7 +3,7 @@ const {execFileSync, spawn} = require('node:child_process')
 const {once} = require('node:events')
 const {mkdtempSync, rmSync} = require('node:fs')
 const {tmpdir} = require('node:os')
-const {join} = require('node:path')
+const {basename, join} = require('node:path')
 
 const origin = 'http://127.0.0.1:4317'
 
@@ -29,7 +29,13 @@ async function serve(inputs, run) {
 async function test(run) {
     const {chromium} = require('playwright-core')
     const args = process.env.BLUECRAFTING_SOFTWARE_GPU === '1' ? ['--enable-unsafe-webgpu'] : []
-    const browser = await chromium.launch({executablePath:process.env.CHROME,headless:true,args,ignoreDefaultArgs:['--hide-scrollbars']})
+    const browser = await chromium.launch({
+        executablePath:process.env.CHROME, headless:true, args,
+        ignoreDefaultArgs:['--hide-scrollbars'], timeout:30_000,
+    }).catch(error => {
+        if (error.name !== 'TimeoutError') throw error
+        throw new Error(`${basename(process.argv[1])} timed out waiting 30 seconds for Chrome to start.`, {cause:error})
+    })
     const dir = mkdtempSync(join(tmpdir(), 'bluecrafting-'))
     const localJar = process.env.BLUECRAFTING_JAR
     const errors = []

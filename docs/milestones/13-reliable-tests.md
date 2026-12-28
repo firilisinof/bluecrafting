@@ -295,7 +295,9 @@ The clean macOS report after the preview and recipe tests covered 8,553 of 9,172
 
 - Ran `cargo test --locked --offline --workspace` 20 times on macOS at `2c66f69`, with two build jobs and the default property-test seeds. The checkout stayed clean at the same revision before and after each run.
 - Checked all 20 logs by test name and status. Each run passed the same 215 tests across 33 groups and skipped the same five [local client audits](../verification.md#local-java-client-audits). All 4,300 results passed on the first attempt. The series took 155 s.
-- The browser series on the same revision is still running.
+- On the same revision, the first 17 full browser runs passed all 65 scripts each, or 1,105 passes. On run 18, Harvest failed and the other 64 passed. The series stopped there. Both suites need a fresh run of 20 on the same revision.
+- The [browser runtime](../../tests/browser/runtime.cjs) reported `browserType.launch: Timeout 180000ms exceeded`. Chrome started and registered with macOS but never opened its debugging pipe. The server and page had yet to start. There was no crash report. In a separate diagnostic check, all 150 starts in groups of six finished within 1.3 s. The cause remains unknown.
+- A launch now times out after 30 s. The error names the script and preserves the original error. A local stub simulated a launch timeout, a missing executable, success and a subsequent page timeout. Each made exactly one launch attempt. Only the launch timeout gained a new message. All 69 scripts passed syntax checks. The 74 response waits and page time limits stayed unchanged.
 
 ### M13.5 / 2026-12-28 / Platforms and domes
 
