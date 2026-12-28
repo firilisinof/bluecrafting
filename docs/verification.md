@@ -256,7 +256,9 @@ python3 tests/coverage.py --min-total 93.0 --min-server 91.1
 nice -n 15 env CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true python3 tests/mutations.py
 ```
 
-`tests/coverage.py` runs `cargo llvm-cov --locked --workspace --exclude bluecrafting-web --lcov` and counts only production Rust lines. It strips test files (`tests/`, `tests.rs`, `properties.rs`), examples, client audits, `terrain_probe` and inline `#[cfg(test)]` blocks. Pass `--min-total` and `--min-server` to fail when coverage drops below the recorded floor.
+The total covers production Rust in `apps/server` and the five libraries `blueprint`, `extraction`, `materials`, `minecraft` and `renderer`. All six must report lines. This keeps the same scope on Linux and macOS. Shared logic in the server or libraries counts even when the Mac app calls it. The browser suite checks `apps/web`. The [packaged app checks](milestones/12-mac-app.md#verification) cover the Mac window, web view and native integration. Both clients are outside this line count.
+
+`tests/coverage.py` runs `cargo llvm-cov --locked --workspace --exclude bluecrafting-web --lcov`. It strips test files (`tests/`, `tests.rs`, `properties.rs`), examples, client audits, `terrain_probe` and inline `#[cfg(test)]` blocks. The limits apply before rounding. Run `python3 tests/test_coverage.py` to check the scope, missing reports and both limits without rebuilding.
 
 The [mutation command](../tests/mutations.py) runs each group in turn with one worker. Pass `blueprint`, `materials`, `extraction` or `bake` as its last argument for just that group. Inspect `missed.txt` and `timeout.txt` in `target/mutations/<group>/mutants.out/`. Keep the raw logs local. They include absolute paths.
 

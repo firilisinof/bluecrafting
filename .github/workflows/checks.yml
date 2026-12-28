@@ -60,6 +60,9 @@ jobs:
       - name: Check mutation scoring and the test process memory limit
         run: python3 tests/test_mutations.py
 
+      - name: Check which sources count and reject incomplete coverage reports
+        run: python3 tests/test_coverage.py
+
       - name: Check production line coverage
         run: python3 tests/coverage.py --min-total 93.0 --min-server 91.1
 

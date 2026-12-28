@@ -1,4 +1,4 @@
-"""Measure production Rust line coverage, excluding all test code."""
+"""Measure production Rust line coverage for the server and five shared crates."""
 
 import argparse
 import os
@@ -225,33 +225,39 @@ def main() -> None:
             raise SystemExit(proc.returncode)
         lcov = proc.stdout
 
-    totals = parse_lcov(lcov)
-    all_cov = sum(v[0] for v in totals.values())
-    all_tot = sum(v[1] for v in totals.values())
-    if all_tot == 0:
-        raise SystemExit("No workspace lines measured")
+    report(parse_lcov(lcov), args.min_total, args.min_server)
+
+
+def report(
+    totals: dict[str, list[int]], min_total: float | None, min_server: float | None
+) -> None:
+    missing = [part for part in PARTS if part not in totals or not totals[part][1]]
+    if missing:
+        raise SystemExit(f"Missing production coverage for {', '.join(missing)}")
+    all_cov = sum(totals[part][0] for part in PARTS)
+    all_tot = sum(totals[part][1] for part in PARTS)
 
     print("| Part | Lines | Covered |")
     print("| --- | ---: | ---: |")
     for part in PARTS:
         cov, tot = totals[part]
-        pct = 100.0 * cov / tot if tot else 0.0
+        pct = 100.0 * cov / tot
         print(f"| `{part}` | {tot:,} | {pct:.1f}% |")
     total_pct = 100.0 * all_cov / all_tot
     server_cov, server_tot = totals["apps/server"]
-    server_pct = 100.0 * server_cov / server_tot if server_tot else 0.0
+    server_pct = 100.0 * server_cov / server_tot
     print(f"| Total | {all_tot:,} | {total_pct:.1f}% |")
 
     failed = False
-    if args.min_total is not None and total_pct + 1e-9 < args.min_total:
+    if min_total is not None and total_pct + 1e-9 < min_total:
         print(
-            f"FAIL: total coverage {total_pct:.2f}% is below {args.min_total:.2f}%",
+            f"FAIL: total coverage {total_pct:.2f}% is below {min_total:.2f}%",
             file=sys.stderr,
         )
         failed = True
-    if args.min_server is not None and server_pct + 1e-9 < args.min_server:
+    if min_server is not None and server_pct + 1e-9 < min_server:
         print(
-            f"FAIL: server coverage {server_pct:.2f}% is below {args.min_server:.2f}%",
+            f"FAIL: server coverage {server_pct:.2f}% is below {min_server:.2f}%",
             file=sys.stderr,
         )
         failed = True

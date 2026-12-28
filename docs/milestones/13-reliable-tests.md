@@ -283,6 +283,12 @@ Review of all 15 job logs found no personal paths, names, email addresses, token
 - Rust took 201 s and the browser job took 194 s. All eight scripts finished in 65 s. The five with the generated client took 39 s. Chromium 151 on hosted macOS found no default adapter and used SwiftShader with `--enable-unsafe-webgpu`.
 - A review of both logs found no private paths, names, email addresses or private world details. The [failure trials](#m136--2026-12-28--deliberate-failures) received the same review.
 
+### M13.4 / 2026-12-28 / Comparable coverage on Linux and macOS
+
+- Kept the [production baseline](#production-only-baseline-m131) of five shared libraries and the server. These run on both systems. The browser suite checks the web client. The Mac window, web view and native integration belong to the [packaged app checks](12-mac-app.md#verification). Shared code in the six measured components still counts.
+- A report containing just one covered server line passed the old check with 100% total coverage. The [coverage command](../../tests/coverage.py) now fails if any of the six components has no measured production lines. The [push tests](../../tests/test_coverage.py) omit each component in turn, exclude client and test code and compare both thresholds before rounding.
+- Reprocessed the macOS report for `97c414f` against its own source. The full report still gave 8,672 of 9,242 lines overall and 1,333 of 1,462 server lines. Removing each component in turn produced six failures, each naming the missing component.
+
 ### M13.5 / 2026-12-28 / Scheduled measurements
 
 - Added a [weekly and manual workflow](../../.github/workflows/mutations.yml) and a [single local command](../verification.md#coverage-and-deliberate-bugs). On a push only the small scoring tests run alongside the existing checks. The eight scheduled jobs each write one file containing the four counts. They keep no raw mutation files as artifacts.
