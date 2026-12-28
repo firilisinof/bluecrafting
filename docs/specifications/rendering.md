@@ -63,6 +63,8 @@ Resolve each model against the client's own files. Support variant rotations abo
 
 For item definitions from 1.21.4 onward, show the idle model. Follow the fallback or first available case for selections and ranges, the inactive branch for conditions, the base for special renderers and the first usable layer for a composite. An icon can therefore omit a dynamic overlay.
 
+For items in a frame or on a stand, use a flat picture. When no texture shares the item ID, use the idle model’s first layer or a face from the block model. Clocks and compasses show a fixed image. Painting dimensions come from their variant in the client.
+
 Use the corresponding stage of oxidation for copper chests and statues. Approximate the four static copper golem poses with the atlas layout adapted from the [Deepslate special renderer](https://github.com/misode/deepslate/blob/main/src/render/SpecialRenderer.ts) under its [MIT license](../../crates/minecraft/DEEPSLATE-LICENSE). Waxing preserves the skin. Use the regular bed and sign models from 26.2 onward. Sign text remains attached to the same selection key.
 
 The full property report includes combinations with no model faces. In Java 1.21 these are moving pistons, wall blocks with neither a post nor a connected side, and the upper half of a pitcher crop at ages 0 through 2. Keep the crossed placeholder if a save contains one. For scaffolding, treat the legacy `bottom` face direction as `down`.

@@ -288,7 +288,23 @@ impl Baker<'_> {
         let mut image = self
             .paint(&format!("item/{name}"))
             .or_else(|_| self.paint(&format!("block/{name}")))
-            .or_else(|_| self.paint(&format!("block/{name}_side")))?;
+            .or_else(|_| self.paint(&format!("block/{name}_side")))
+            .or_else(|_| {
+                // clocks and compasses use numbered sprites, even when held still
+                let data = self.atlas.data;
+                let (elements, layer) = data.model(&data.inventory_model(name))?;
+                let texture = layer
+                    .as_deref()
+                    .or_else(|| {
+                        elements
+                            .iter()
+                            .flat_map(|el| el.faces.values())
+                            .next()
+                            .map(|face| face.texture.as_str())
+                    })
+                    .context("No still picture for the displayed item")?;
+                self.paint(texture.trim_start_matches("minecraft:"))
+            })?;
         image.glow = glow;
         let image = image.dyed(display_color(item));
         f.panel(&mut self.faces, [-4., -4., 0.], [8., 8.], image);

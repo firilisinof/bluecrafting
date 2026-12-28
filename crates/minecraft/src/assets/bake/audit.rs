@@ -228,6 +228,38 @@ fn audit_client_models() -> Result<()> {
         );
     }
     println!("All 17 shulker box pictures have upright overlapping bases and lids");
+    for id in ["clock", "compass", "recovery_compass"] {
+        framed_picture(&game, id)?;
+    }
+    println!("Framed clocks and both compass pictures resolved");
+    Ok(())
+}
+
+fn framed_picture(game: &GameData, id: &str) -> Result<()> {
+    let frame = blueprint::Decoration {
+        id: "frame".into(),
+        kind: "minecraft:item_frame".into(),
+        position: [0.5, 0.5, 0.03125],
+        anchor: [0; 3],
+        rotation: [0.; 2],
+        details: [(
+            "Item".into(),
+            serde_json::json!({"id":format!("minecraft:{id}")}).to_string(),
+        )]
+        .into(),
+    };
+    let scene = Volume {
+        bounds: blueprint::Bounds::from_corners([0, 0], [0, 0], 0, 0),
+        palette: vec![state("air")],
+        decorations: vec![frame],
+        sections: vec![vec![0]],
+    };
+    let baked = game.bake(&scene, || Ok(()))?;
+    assert_eq!(baked.extras.len(), 1);
+    let picture = &baked.extras[0].shape;
+    assert!(!picture.missing, "missing framed {id}");
+    // five frame cuboids plus a two-sided picture
+    assert_eq!(picture.end - picture.start, 32, "{id}");
     Ok(())
 }
 
@@ -323,6 +355,23 @@ fn copper_chests_and_poses_follow_the_release_and_oxidation_stage() -> Result<()
         }
     }
     Ok(())
+}
+
+#[test]
+fn framed_clock_uses_the_idle_item_model() -> Result<()> {
+    let mut game = render_fixture(
+        "1.21.4",
+        &["block/item_frame", "block/birch_planks", "item/dial"],
+    )?;
+    game.files.insert(
+        "assets/minecraft/items/clock.json".into(),
+        br#"{"model":{"type":"minecraft:range_dispatch","entries":[{"threshold":0,"model":{"type":"minecraft:model","model":"minecraft:item/clock_00"}}]}}"#.to_vec(),
+    );
+    game.files.insert(
+        "assets/minecraft/models/item/clock_00.json".into(),
+        br#"{"textures":{"layer0":"minecraft:item/dial"}}"#.to_vec(),
+    );
+    framed_picture(&game, "clock")
 }
 
 #[test]
