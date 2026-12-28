@@ -85,7 +85,7 @@ Terrain uses the cliff house to verify the default suggestion, a manual start, c
 
 Sections samples adjacent uncertain and removed faces on light calcite and dark deepslate. It checks all three axes, picks, signed coordinates and the selection and totals with Terrain and Show below. Save with a section active and check the full thumbnail and guide for stray marks. Distance compares the marks at fit and close up on an original two-tower gatehouse.
 
-Academy compares detection with hand labels from the private ZIP at Z 1,199. The path includes grass along its edges. The hill sample omits a torch and the pillars omit leaves. Cross-check a second upright slice through the tower at X 704. Keep world data outside the repository.
+Academy compares detection with hand labels from the private ZIP at Z 1,199. The path includes grass along its edges. The hill sample omits a torch and the pillars omit leaves. Cross-check an upright slice through the tower at X 704. Use a separate comparison at Z 1,250 for the mixed foundation, high walk, natural rock and the edge of a sloped path. Count the material inside the mixed foundation as part of the build, including ore. Exclude soil under the path. Keep world data outside the repository.
 
 Polygon draws and fixes a crossing, pans and resizes, checks the entire mask and two frames, retries manually, restores a block beyond the outline and reopens it without the original world. The server rejects edits that change the underlying footprint.
 

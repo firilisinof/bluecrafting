@@ -81,7 +81,34 @@ function audit(at,bytes){
     return errors
 }
 
-module.exports={min,max,index,key,audit}
+// second slice, labeled only after freezing the detector
+function holdout(at,bytes){
+    const errors=[]
+    const totals=[0,0]
+    const score=(x,y,keep)=>{
+        const id=at(x,y,1250)
+        if(['air','cave_air','void_air'].includes(id))return
+        totals[Number(keep)]++
+        const k=key(x,y,1250)
+        const included=!!(bytes[k]&16)||(!(bytes[k]&12)&&(bytes[k]&3)!==2)
+        if(included!==keep)errors.push({x,y,z:1250,k,id,keep})
+    }
+    for(let x=585;x<=610;x++)for(let y=96;y<=118;y++)score(x,y,true)
+    for(let x=617;x<=652;x++)for(let y=169;y<=193;y++)score(x,y,true)
+    for(let x=618;x<=662;x++)for(let y=90;y<=122;y++)score(x,y,false)
+    // first X of each step along the paved edge, separate the soil below it
+    const edge=[660,650,649,638,623]
+    for(let x=623;x<=679;x++)for(let y=123;y<=134;y++){
+        score(x,y,y>=130&&x>=edge[y-130]&&at(x,y,1250)!=='dirt')
+    }
+    const missed=errors.filter(e=>e.keep).length
+    assert.deepEqual(totals,[1967,847])
+    console.log('Holdout missed',missed,'of',totals[1],'retained',errors.length-missed,'of',totals[0])
+    assert.ok(missed<=3&&errors.length-missed<=36)
+    return errors
+}
+
+module.exports={min,max,index,key,audit,holdout}
 
 if(require.main===module)test(async({dir,pageFor})=>{
     await serve({BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
@@ -98,12 +125,12 @@ if(require.main===module)test(async({dir,pageFor})=>{
         console.log('Detection to response / displayed ms',Math.round(elapsed),Math.round(performance.now()-start))
         const at=index(await (await data).body())
         const initial=await preview(page,crop)
-        const errors=audit(at,initial.bytes)
+        const errors=[...audit(at,initial.bytes),...holdout(at,initial.bytes)]
         await section(page,'X',704)
         await button(page,'Terrain').click()
         await frames(page)
         assert.deepEqual(await preview(page,crop),initial)
         await page.close()
-        console.log('3,017 hand labels and 280 tower cells,',errors.length,'corrections needed')
+        console.log('5,831 hand labels and 280 tower cells,',errors.length,'corrections needed')
     })
 }).catch(error=>{console.error(error);process.exitCode=1})

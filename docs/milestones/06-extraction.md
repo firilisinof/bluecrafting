@@ -66,3 +66,10 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 - Checked integer edges, local extrema, concave outlines in either winding at the world borders and malformed polygons. Chrome 159 passed footprint, crop, revisions and polygon. An L shape kept 22 of 28 planks and one of two frames in the build. All 84 crop cells and both frames stayed available. Added a gold block outside the outline, reran detection and reopened with the original inputs disconnected. The mask, override and material totals matched. An attempt to overwrite the mask failed with HTTP 422.
 - Compared 820 × 610 and 1,440 × 900. On close inspection the line through block centers shaded half an included cell. Now the shading follows whole cells when zoomed in. Pan, resize and Back kept the vertices. The same 256-vertex limit and validation apply on both ends. Formatting, workspace tests, native and WebAssembly Clippy and the diff check passed.
 - Next, finish M06.3 with the three tools, material filters, directional wand limits and preview.
+
+### M06.1 · 2026-12-28 · Independent section after freezing the rules
+
+- Kept the detector at 6e37e3c. Labeled three areas at Z 1,250 before reading their suggestions. Included the entire mixed masonry foundation, including ore, and the high walk with its grass. Excluded the natural rock. All 772 intended positions stayed and all 1,485 terrain positions were excluded.
+- Added a fourth area on the same section at the sloped path. Labeled the steps and paving as construction and the soil underneath as ground. Three of the 75 construction positions were missing, all stone. Of 482 terrain positions, 34 dirt and two grass blocks stayed.
+- Across this second section Chrome 159 confirmed 3/847 missed construction and 36/1,967 retained terrain. The first section still had 0/616 missed and 22/2,401 retained. These small hand selections do not predict accuracy for the whole academy.
+- Next, use the M06.3 and M06.4 tools to fix the 61 disagreements, then reopen and repeat both comparisons offline.
