@@ -103,12 +103,32 @@ impl GameData {
 }
 
 impl Baker<'_> {
-    fn inventory_item(&mut self, state: &State) -> Result<()> {
+    pub(super) fn inventory_item(&mut self, state: &State) -> Result<()> {
         let id = state.id();
         let model = self.atlas.data.inventory_model(id);
         let start = self.faces.len();
         let (elements, sprite) = self.atlas.data.model(&model).unwrap_or_default();
-        if !elements.is_empty() && !id.ends_with("_bed") {
+        if id == "shield" {
+            // the front plate and handle share the plain shield skin
+            let wood = self.paint("entity/shield_base_nopattern")?;
+            let frame = super::special::Frame::new(Vec3::splat(0.5), Mat3::IDENTITY);
+            frame.skin(
+                &mut self.faces,
+                [-6., -11., 0.],
+                [6., 11., 1.],
+                wood,
+                [0., 0.],
+                [12., 22., 1.],
+            );
+            frame.skin(
+                &mut self.faces,
+                [-1., -3., -6.],
+                [1., 3., 0.],
+                wood,
+                [26., 0.],
+                [2., 6., 6.],
+            );
+        } else if !elements.is_empty() && !id.ends_with("_bed") {
             let item = Part {
                 model,
                 x: 0,
@@ -193,6 +213,8 @@ impl Baker<'_> {
             // the hanging flower faces down, with transparent margins on each petal
             let transform = if id == "spore_blossom" {
                 Mat3::from_rotation_x(std::f32::consts::PI) * (scale * 1.5)
+            } else if id == "shield" {
+                Mat3::from_rotation_y(-0.56) * Mat3::from_rotation_x(-0.42) * (scale * 1.36)
             } else if id == "dragon_head" {
                 Mat3::from_rotation_y(-0.31) * Mat3::from_rotation_x(-0.30) * (scale * 1.48)
             } else if id.ends_with("_banner") {

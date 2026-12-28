@@ -41,6 +41,14 @@ python3 tests/audit-java.py "$CLIENT_FOLDER" --states "$PROPERTY_FOLDER"
 
 Check the version and resource counts against the table first. For each block, bake a representative state, check its English name and map color, and follow every referenced alternate model to its textures. Air has no surface. The [moving piston](specifications/rendering.md#java-121-block-entities) is the single expected transient placeholder. Check tint decisions, item pictures, recipe counts, missing or cyclic dependencies and the consumption of supplies in simulated crafting plans. The directory audit fails if any client is missing or fails a check.
 
+Check each item in the inventory and in the hand of an invisible stand. Air is the only empty item. Before 1.21.4, match item models to item or block names to skip alternate frames. Check the registry total independently. Also test worn armor including both leather layers, sherds, paintings and banners against each definition.
+
+To check the actual pictures at 30 px, point `BLUECRAFTING_JAR` at each client in turn. Use a private output folder under `target`. Look at every item whose model depends on display context, including spyglasses, tridents and spears.
+
+```sh
+QA="$OUTPUT_FOLDER" node tests/browser/java-pictures.cjs
+```
+
 For an exhaustive check, add `--states` to either command. Use a folder of local `RELEASE.blocks.json` reports from [mcmeta](https://github.com/misode/mcmeta), for example [1.21.blocks.json](https://raw.githubusercontent.com/misode/mcmeta/1.21-summary/blocks/data.json). The optional check compares the IDs, tries every combination of each block's properties and checks the result of placing that block alone. It includes combinations with [no vanilla geometry](specifications/rendering.md#changes-after-java-121). Treat the reports as test inputs and keep them outside the repository.
 
 ## Real Java saves
@@ -88,7 +96,7 @@ node tests/browser/colors.cjs
 node tests/browser/containers.cjs
 node tests/browser/furniture.cjs
 node tests/browser/pots.cjs
-cargo test --locked -p minecraft audit_client_models -- --ignored --nocapture
+cargo test --locked -p minecraft audit_client_ -- --ignored --nocapture
 cargo test --locked -p materials audit_client_recipes -- --ignored --nocapture
 node tests/browser/notices.cjs
 node tests/browser/saves.cjs

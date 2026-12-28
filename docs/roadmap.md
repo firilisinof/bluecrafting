@@ -1,17 +1,17 @@
 # Implementation roadmap
 
-**Status** Version 1.0 is released. Next is [M09.4](milestones/09-minecraft-versions.md#tasks), expanding the item and decoration audits after review. All five newer release lines have real save import coverage. The newer real client archives remain unverified.
+**Status** Version 1.0 is released. Next is [M10.1](milestones/10-selection.md#tasks), proposing heights and trimming empty exterior layers in the viewer. All five newer release lines have real save import coverage. The newer real client archives remain unverified.
 
 Start with the [agent guide](README.md). Take the milestones in this order. The approved [interface](specifications/user-interface.md) and the [decisions](decisions/README.md) still apply unless a newer decision replaces them.
 
 | Milestone | Status | Depends on | What the player gets |
 | --- | --- | --- | --- |
 | [M09 Newer Minecraft versions](milestones/09-minecraft-versions.md) | In progress | M08 | Open worlds saved after Java 1.21 |
-| [M10 Precise selection](milestones/10-selection.md) | Planned | M09 | A crop that starts at the building, better terrain detection and a wand that selects the part you meant |
+| [M10 Precise selection](milestones/10-selection.md) | In progress | M09 | A crop that starts at the building, better terrain detection and a wand that selects the part you meant |
 | [M11 Interface polish](milestones/11-interface.md) | Planned | M10 | Every screen reviewed in a real browser and its defects fixed |
 | [M12 Mac app](milestones/12-mac-app.md) | Planned | M11 | A Mac app with locally tested Homebrew and Nix packages |
 
-The [first M09 review](milestones/09-minecraft-versions.md#first-review) permits independent M10 work with 1.21 and synthetic inputs after the three code and audit findings are fixed. M09.4 remains open for the original client checks. Complete the M09 review before closing M10 or starting M11.
+The [first M09 review](milestones/09-minecraft-versions.md#first-review) permits independent M10 work with 1.21 and synthetic inputs following the three code and audit fixes. M09.4 remains open for the original client checks. Complete the M09 review before closing M10 or starting M11.
 
 M09 comes first because detection, wand families, map colors and recipes all depend on the list of blocks. M11 follows the tool changes in M10. M12 packages the result.
 

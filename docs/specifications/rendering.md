@@ -63,7 +63,7 @@ Resolve each model against the client's own files. Support variant rotations abo
 
 For item definitions from 1.21.4 onward, show the idle model. For a display context selection, use the case containing `gui`, including a list of contexts. For other selections and ranges use the fallback or first available case. Follow the inactive branch for conditions, the base for special renderers and the first usable layer for a composite. An icon can therefore omit a dynamic overlay.
 
-For items in a frame or on a stand, use a flat picture. When no texture shares the item ID, use the idle model’s first layer or a face from the block model. Clocks and compasses show a fixed image. Painting dimensions come from their variant in the client.
+For items in a frame or on a stand, prefer a flat item or block picture or the first layer of the idle model. When those are absent, scale the inventory model to fit. A plain shield uses its plate and handle. On a stand, tint the leather base and preserve the color of the overlay. Clocks and compasses show a fixed image. Painting dimensions come from their variant in the client.
 
 Use the corresponding stage of oxidation for copper chests and statues. Approximate the four static copper golem poses with the atlas layout adapted from the [Deepslate special renderer](https://github.com/misode/deepslate/blob/main/src/render/SpecialRenderer.ts) under its [MIT license](../../crates/minecraft/DEEPSLATE-LICENSE). Waxing preserves the skin. Use the regular bed and sign models from 26.2 onward. Sign text remains attached to the same selection key.
 

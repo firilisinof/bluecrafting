@@ -43,6 +43,13 @@ def inventory(path, expected, rows):
         }
         if data >= 4189:
             counts["assets/minecraft/items/"] = items
+        else:
+            labels = json.loads(client.read("assets/minecraft/lang/en_us.json"))
+            prefix = "assets/minecraft/models/item/"
+            names = (p[len(prefix):-5] for p in paths if p.startswith(prefix) and p.endswith(".json"))
+            found = sum(any(f"{kind}.minecraft.{name}" in labels for kind in ("item", "block")) for name in names)
+            if found != items:
+                raise ValueError(f"Java {release} expected {items} item models with names, found {found}")
         for prefix, total in counts.items():
             found = sum(p.startswith(prefix) and p.endswith(".json") for p in paths)
             if found != total:

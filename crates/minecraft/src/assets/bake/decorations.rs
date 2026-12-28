@@ -45,12 +45,42 @@ fn text(v: &Value, out: &mut String) {
     }
 }
 
-fn display_color(item: &Value) -> Vec3 {
+fn dye_color(item: &Value) -> Option<Vec3> {
     let value = &item["components"]["minecraft:dyed_color"];
     value
         .as_u64()
         .or_else(|| value["rgb"].as_u64())
-        .map_or(Vec3::ONE, |n| rgb(n as u32))
+        .map(|n| rgb(n as u32))
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct Armor {
+    base: Paint,
+    overlay: Option<Paint>,
+}
+
+impl Armor {
+    fn draw(
+        self,
+        at: Frame,
+        faces: &mut Vec<blueprint::Template>,
+        lo: [f32; 3],
+        hi: [f32; 3],
+        uv: [f32; 2],
+        size: [f32; 3],
+    ) {
+        at.skin(faces, lo, hi, self.base, uv, size);
+        if let Some(trim) = self.overlay {
+            at.skin(
+                faces,
+                lo.map(|v| v - 0.01),
+                hi.map(|v| v + 0.01),
+                trim,
+                uv,
+                size,
+            );
+        }
+    }
 }
 
 fn pose(poses: &Value, name: &str) -> Mat3 {
@@ -282,31 +312,26 @@ impl Baker<'_> {
 
     fn item(&mut self, f: Frame, item: &Value, glow: bool) -> Result<()> {
         let name = id(&item["id"]);
-        if name.is_empty() {
+        if name.is_empty() || name == "air" {
             return Ok(());
         }
-        let mut image = self
+        let image = self
             .paint(&format!("item/{name}"))
             .or_else(|_| self.paint(&format!("block/{name}")))
             .or_else(|_| self.paint(&format!("block/{name}_side")))
             .or_else(|_| {
                 // clocks and compasses use numbered sprites, even when held still
                 let data = self.atlas.data;
-                let (elements, layer) = data.model(&data.inventory_model(name))?;
-                let texture = layer
-                    .as_deref()
-                    .or_else(|| {
-                        elements
-                            .iter()
-                            .flat_map(|el| el.faces.values())
-                            .next()
-                            .map(|face| face.texture.as_str())
-                    })
-                    .context("No still picture for the displayed item")?;
+                let (_, layer) = data.model(&data.inventory_model(name))?;
+                let texture = layer.context("No still picture for the displayed item")?;
                 self.paint(texture.trim_start_matches("minecraft:"))
-            })?;
+            });
+        let Ok(mut image) = image else {
+            // special items such as beds and chests have geometry but no flat picture
+            return self.display_model(f, name, glow);
+        };
         image.glow = glow;
-        let image = image.dyed(display_color(item));
+        let image = image.dyed(dye_color(item).unwrap_or(Vec3::ONE));
         f.panel(&mut self.faces, [-4., -4., 0.], [8., 8.], image);
         f.at([0., 0., -0.02], Mat3::from_rotation_y(PI)).panel(
             &mut self.faces,
@@ -314,6 +339,35 @@ impl Baker<'_> {
             [8., 8.],
             image,
         );
+        Ok(())
+    }
+
+    fn display_model(&mut self, frame: Frame, name: &str, glow: bool) -> Result<()> {
+        let state = State {
+            name: format!("minecraft:{name}"),
+            properties: Default::default(),
+        };
+        let start = self.faces.len();
+        if let Err(why) = self.inventory_item(&state) {
+            self.faces.truncate(start);
+            return Err(why);
+        }
+        ensure!(start < self.faces.len(), "Empty item picture");
+        let frame = frame.at([0., 0., 3.], Mat3::from_rotation_y(-0.25));
+        for face in &mut self.faces[start..] {
+            for (i, xyz) in face[..3].iter_mut().enumerate() {
+                let corner = Vec3::from_slice(xyz);
+                let point = if i == 0 {
+                    frame.origin + frame.axes * ((corner - 0.5) * 7.)
+                } else {
+                    frame.axes * (corner * 7.)
+                };
+                xyz[..3].copy_from_slice(&point.to_array());
+            }
+            if glow {
+                face[4][2] = 1.;
+            }
+        }
         Ok(())
     }
 
@@ -350,6 +404,7 @@ impl Baker<'_> {
         }
         let hands = get(d, "HandItems");
         let armor = get(d, "ArmorItems");
+        let mut missing = false;
         for (i, (limb, side)) in [("Right", -1.), ("Left", 1.)].into_iter().enumerate() {
             let arm = body.at([side * 5., 10., 0.], pose(&poses, &format!("{limb}Arm")));
             let leg = base.at([side * 2., 12., 0.], pose(&poses, &format!("{limb}Leg")));
@@ -360,70 +415,78 @@ impl Baker<'_> {
                 leg.cube(&mut self.faces, [-1., -11., -1.], [1., 1., 1.], plank);
             }
             if let Some(hand) = hands.get(i) {
-                let _ = self.item(
-                    arm.at([0., -9., 2.], Mat3::from_rotation_z(-side * FRAC_PI_4)),
-                    hand,
-                    false,
-                );
+                missing |= self
+                    .item(
+                        arm.at([0., -9., 2.], Mat3::from_rotation_z(-side * FRAC_PI_4)),
+                        hand,
+                        false,
+                    )
+                    .is_err();
             }
             if let Some(p) = self.armor(&armor[0], 1) {
-                leg.skin(
+                p.draw(
+                    leg,
                     &mut self.faces,
                     [-2.2, -12., -2.2],
                     [2.2, 0., 2.2],
-                    p,
                     [0., 16.],
                     [4., 12., 4.],
                 )
             }
             if let Some(p) = self.armor(&armor[1], 2) {
-                leg.skin(
+                p.draw(
+                    leg,
                     &mut self.faces,
                     [-2.1, -12., -2.1],
                     [2.1, 0., 2.1],
-                    p,
                     [0., 16.],
                     [4., 12., 4.],
                 )
             }
             if let Some(p) = self.armor(&armor[2], 1) {
-                arm.skin(
+                p.draw(
+                    arm,
                     &mut self.faces,
                     [-2.3, -10., -2.3],
                     [2.3, 2., 2.3],
-                    p,
                     [40., 16.],
                     [4., 12., 4.],
                 )
             }
         }
         if let Some(p) = self.armor(&armor[2], 1) {
-            body.skin(
+            p.draw(
+                body,
                 &mut self.faces,
                 [-4.5, -1., -2.5],
                 [4.5, 11., 2.5],
-                p,
                 [16., 16.],
                 [8., 12., 4.],
             )
         }
         if let Some(p) = self.armor(&armor[3], 1) {
-            head.skin(
+            p.draw(
+                head,
                 &mut self.faces,
                 [-4.5, 0., -4.5],
                 [4.5, 9., 4.5],
-                p,
                 [0., 0.],
                 [8., 8., 8.],
             );
         } else {
-            let _ = self.item(head.at([0., 4., 1.2], Mat3::IDENTITY), &armor[3], false);
+            missing |= self
+                .item(head.at([0., 4., 1.2], Mat3::IDENTITY), &armor[3], false)
+                .is_err();
         }
+        ensure!(!missing, "A displayed armor stand item has no model");
         Ok(())
     }
 
-    pub(super) fn armor(&mut self, item: &Value, layer: u8) -> Option<Paint> {
-        let (material, _) = id(&item["id"]).split_once('_')?;
+    pub(super) fn armor(&mut self, item: &Value, layer: u8) -> Option<Armor> {
+        let (material, piece) = id(&item["id"]).split_once('_')?;
+        if !matches!(piece, "boots" | "helmet" | "leggings" | "chestplate") {
+            return None;
+        }
         let equipment = self.atlas.data.version().data() >= 4080;
         let kind = match material {
             "golden" => "gold",
@@ -441,6 +504,14 @@ impl Baker<'_> {
             format!("models/armor/{kind}_layer_{layer}")
         };
         let tex = self.paint(&name).ok()?;
-        Some(tex.dyed(display_color(item)))
+        let (base, overlay) = if material == "leather" {
+            (
+                tex.dyed(dye_color(item).unwrap_or_else(|| rgb(0xa06540))),
+                self.paint(&format!("{name}_overlay")).ok(),
+            )
+        } else {
+            (tex, None)
+        };
+        Some(Armor { base, overlay })
     }
 }

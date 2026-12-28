@@ -1,12 +1,12 @@
 # M10 Precise selection
 
-**Status** Planned
+**Status** In progress on 1.21 and synthetic inputs
 
 **Depends on** [M09](09-minecraft-versions.md)
 
 [Roadmap](../roadmap.md) · [D19](../decisions/README.md#d19-start-the-crop-at-the-building) · [D20](../decisions/README.md#d20-make-terrain-detection-and-the-wand-precise) · [Extraction](../specifications/extraction.md) · [Version 1.0 evidence](archive/06-extraction.md#evidence)
 
-The [first M09 review](09-minecraft-versions.md#first-review) permits M10.1 through M10.4 with 1.21 and synthetic inputs once its three code and audit findings are fixed. Keep this milestone open until M09 passes. Repeat the affected checks if the original client audits change any IDs, properties or families.
+The [first M09 review](09-minecraft-versions.md#first-review) permits M10.1 through M10.4 with 1.21 and synthetic inputs following its three code and audit fixes. Keep this milestone open until M09 passes. Repeat the affected checks if the original client audits change any IDs, properties or families.
 
 ## Objective
 

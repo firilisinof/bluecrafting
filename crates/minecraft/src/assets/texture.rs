@@ -26,6 +26,7 @@ impl GameData {
         let name = if self.version().data() >= 4786 {
             match name {
                 "entity/banner_base" => "entity/banner/banner_base",
+                "entity/shield_base_nopattern" => "entity/shield/shield_base_nopattern",
                 "entity/armorstand/wood" => "entity/armorstand/armorstand",
                 "entity/enchanting_table_book" => "entity/enchantment/enchanting_table_book",
                 "entity/end_portal" => "entity/end_portal/end_portal",

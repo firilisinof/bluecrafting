@@ -1,3 +1,5 @@
+mod pictures;
+
 use std::{collections::BTreeSet, env, path::Path};
 
 use serde_json::Value;
