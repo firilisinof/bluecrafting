@@ -173,3 +173,7 @@ Updated the [approved layouts](../specifications/user-interface.md#desktop-contr
 Captured the running app at `2c66f69` with six original builds in a test world. The [README](../../README.md) shows a keep from map to layers, a lighthouse with its six materials on layer 13 and the library at 820 × 610. All six images came directly from the browser. Checked their dimensions and contents, including the color profile. The source world and game files stay outside Git.
 
 Rendered the README, guide and interface specification locally at all four desktop sizes with network requests blocked. Each image decoded, each had a description and none of the pages scrolled sideways. Checked the keyboard table at 820 × 610. The next step is the independent review.
+
+### M11.4 Library image, 2026-12-28
+
+The first library export in `cdb2964` passed the 820 × 610 size check, but the last 87 rows were a flat fill. The running page had paper there. Reopened the six saved guides in a new 820 × 610 window and captured the page again. Three exports were identical. Compared the decoded images with all six full-page captures and inspected the bottom row in the rendered README. The paper now reaches the edge. Repeated the four-size documentation check. The next step is to include this correction in the review.
