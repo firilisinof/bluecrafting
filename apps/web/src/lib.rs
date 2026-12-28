@@ -109,6 +109,8 @@ enum Page {
 
 #[derive(Clone)]
 enum Import {
+    Copying(u32),
+    Copied(Result<String, String>, Callback<()>),
     Opening,
     Restoring,
     Unavailable(String, Callback<()>),
@@ -347,11 +349,23 @@ fn App() -> impl IntoView {
                 }
             });
             let reload = match &dialog {
-                Import::Unavailable(_, reload) => Some(*reload),
+                Import::Unavailable(_, reload) | Import::Copied(Ok(_),reload) => Some(*reload),
                 _ => None,
             };
+            let copying=if let Import::Copying(id)=&dialog {Some(*id)} else {None};
+            let cancelling=RwSignal::new(false);
+            let failure=RwSignal::new(None::<String>);
             let dismiss = move || {
-                if let Some(reload) = reload {
+                if let Some(id)=copying {
+                    if cancelling.get_untracked(){return;}
+                    cancelling.set(true);
+                    spawn_local(async move{
+                        if let Err(message)=send(Request::delete(&format!("/api/library/import/{id}"))).await{
+                            failure.try_set(Some(message));
+                            cancelling.try_set(false);
+                        }
+                    });
+                } else if let Some(reload) = reload {
                     ui.close();
                     reload.run(());
                 } else {
@@ -363,6 +377,29 @@ fn App() -> impl IntoView {
                 on:keydown=move |e|if e.key()=="Escape" && !e.is_composing(){
                     dismiss()
                 }>{match dialog {
+            Import::Copying(_) => view!{
+                <section class="center">
+                    <h1 id="import-title">"Importing library"</h1>
+                    <p role="status">"Copying only new builds and game files."</p>
+                    {move||failure.get().map(|message|view!{<p role="alert">{message}</p>})}
+                    <button disabled=move||cancelling.get() on:click=move |_|dismiss()>
+                        {move||if cancelling.get(){"Cancelling…"}else{"Cancel"}}
+                    </button>
+                </section>
+            }.into_any(),
+            Import::Copied(report,_) => {
+                let (role,title,message)=match report{
+                    Ok(report)=>("status","Library imported",report),
+                    Err(message)=>("alert","Cannot import this library",message),
+                };
+                view!{
+                    <section class="center" role=role>
+                        <h1 id="import-title">{title}</h1>
+                        <p>{message}</p>
+                        <button class="primary" on:click=move |_|dismiss()>"Back to library"</button>
+                    </section>
+                }.into_any()
+            },
             Import::Opening => view!{
                 <section class="center">
                     <h1 id="import-title">"Opening world"</h1>

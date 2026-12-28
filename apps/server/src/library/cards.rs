@@ -24,13 +24,35 @@ pub(super) fn picture(pixels: &str) -> Reply<Vec<u8>> {
     if data.len() != (width * height * 4) as usize {
         return Err(BAD);
     }
+    encode(&data)
+}
+
+pub(super) fn imported_picture(bytes: Vec<u8>) -> Option<Vec<u8>> {
+    let mut reader = png::Decoder::new(std::io::Cursor::new(bytes))
+        .read_info()
+        .ok()?;
+    let info = reader.info();
+    if [info.width, info.height] != THUMBNAIL
+        || info.color_type != png::ColorType::Rgba
+        || info.bit_depth != png::BitDepth::Eight
+        || info.animation_control.is_some()
+    {
+        return None;
+    }
+    let mut pixels = vec![0; reader.output_buffer_size()?];
+    reader.next_frame(&mut pixels).ok()?;
+    encode(&pixels).ok()
+}
+
+fn encode(data: &[u8]) -> Reply<Vec<u8>> {
+    let [width, height] = THUMBNAIL;
     let mut png = Vec::new();
     let mut encoder = png::Encoder::new(&mut png, width, height);
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
     encoder.set_compression(png::Compression::Fast);
     let mut writer = encoder.write_header().map_err(|_| WRITE)?;
-    writer.write_image_data(&data).map_err(|_| WRITE)?;
+    writer.write_image_data(data).map_err(|_| WRITE)?;
     writer.finish().map_err(|_| WRITE)?;
     Ok(png)
 }

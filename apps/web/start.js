@@ -9,6 +9,8 @@ try {
     }
   });
 } catch (error) {
-  document.body.textContent = "Could not start Bluecrafting. Check the server and reload.";
+  document.body.textContent = document.documentElement.hasAttribute("data-desktop")
+    ? "Could not start Bluecrafting. Reopen the app. If this keeps happening, reinstall Bluecrafting."
+    : "Could not start Bluecrafting. Check the server and reload.";
   console.error(error);
 }

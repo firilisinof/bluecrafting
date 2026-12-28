@@ -246,6 +246,7 @@ dependencies = [
  "crc32fast",
  "extraction",
  "flate2",
+ "libc",
  "materials",
  "minecraft",
  "png",

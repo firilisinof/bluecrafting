@@ -2,7 +2,7 @@ use super::*;
 use blueprint::{Bounds, Class, Decoration, State};
 use tempfile::tempdir;
 
-fn sample() -> Draft {
+pub(super) fn sample() -> Draft {
     let bounds = Bounds::from_corners([-2, -1], [3, 2], -2, 1);
     let palette = ["air", "stone_brick_stairs", "dirt"].map(|id| State {
         name: format!("minecraft:{id}"),

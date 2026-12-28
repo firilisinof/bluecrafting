@@ -114,6 +114,14 @@ impl Game {
         Ok(client)
     }
 
+    // keep any live job, but let a missing client see an imported cache on the next open
+    pub async fn refresh(&self) {
+        self.clients.lock().await.retain(|client| {
+            let cache = client.cache.lock().unwrap();
+            cache.data.is_some() || cache.active.is_some()
+        });
+    }
+
     pub async fn data(&self, version: JavaVersion) -> Result<Arc<Assets>, StatusCode> {
         let client = self.client(version).await?;
         let cache = client.cache.lock().unwrap();

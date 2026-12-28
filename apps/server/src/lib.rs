@@ -78,10 +78,19 @@ impl Server {
             .truncate(false)
             .read(true)
             .write(true)
-            .open(dir.join(LOCK))?;
-        lock.try_lock().context(
-            "Cannot lock the library. Close the other copy of Bluecrafting and try again.",
-        )?;
+            .open(dir.join(LOCK))
+            .context("Cannot open the library lock. Check folder permissions.")?;
+        match lock.try_lock() {
+            Ok(()) => {}
+            Err(fs::TryLockError::WouldBlock) => anyhow::bail!(
+                "This library is already open. Switch to the other copy of Bluecrafting or close it first."
+            ),
+            Err(fs::TryLockError::Error(error)) => {
+                return Err(error).context(
+                    "Cannot lock this library. Check folder permissions and file locking support.",
+                );
+            }
+        }
         let desktop = inputs.picker.is_some();
         let address = if desktop {
             SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0)
@@ -155,10 +164,18 @@ fn app(
 ) -> Result<Router> {
     let game = game::Game::new(dir);
     let library = library::Library::new(pool.clone(), dir);
+    let index = include_str!("../../web/index.html");
+    let desktop = inputs.picker.is_some();
     let mut router = Router::new()
         .route(
             "/",
-            get(async || Html(include_str!("../../web/index.html"))),
+            get(move || async move {
+                Html(if desktop {
+                    index.replacen("<html ", "<html data-desktop ", 1)
+                } else {
+                    index.to_owned()
+                })
+            }),
         )
         .route("/api/status", get(status));
 
@@ -166,13 +183,21 @@ fn app(
         let path = assets.join(name);
         ensure!(
             path.is_file(),
-            "Missing {}. Start the app with ./run.sh",
-            path.display()
+            "Missing {}. {}",
+            path.display(),
+            if desktop {
+                "Reinstall Bluecrafting."
+            } else {
+                "Start the app with ./run.sh"
+            }
         );
         router = router.route_service(&format!("/pkg/{name}"), ServeFile::new(path));
     }
+    let mut router = router.with_state(pool);
+    if let Some(picker) = inputs.picker {
+        router = router.merge(library::imports(picker));
+    }
     Ok(router
-        .with_state(pool)
         .merge(worlds::router())
         .merge(game.routes())
         .merge(library::routes())

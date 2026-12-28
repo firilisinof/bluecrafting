@@ -44,6 +44,14 @@ The [server library](../apps/server/src/lib.rs) binds an IPv4 loopback socket be
 
 The [desktop request checks](../apps/server/src/access.rs) require the numeric host and actual port. Changes require the same origin. A fresh random value in the window’s custom User-Agent covers even the first document and its subresources. This keeps unrelated local programs from using the API just by finding the port. It cannot protect against code that can already read the app’s memory. The page can load scripts and connect only to its own origin. Responses are uncached and no request supplies a filesystem path.
 
+### Library import
+
+Only the desktop router can request a [library import](../apps/server/src/library/import.rs). The player chooses the source in a native folder dialog. The server checks the application lock and, on Unix, asks the system about SQLite locks held by older versions. It refuses an active library. Keep the old app closed until import finishes.
+
+The [snapshot](../apps/server/src/library/import/snapshot.rs) copies the database and [SQLite write-ahead log](https://sqlite.org/howtocorrupt.html#backup_or_restore_while_a_transaction_is_active) into a private temporary directory. SQLite runs recovery and a consistency check there. The importer checks file sizes and modification times again before publishing. It only reads regular files and leaves shared memory, lock files and unrelated data behind.
+
+Existing IDs win, including local renames and edits. The importer validates new crops, regenerates their thumbnails from bounded pixels and stages game caches for supported releases. Each new immutable file reaches disk before one SQLite transaction publishes the cards. An interrupted commit can leave an unused file. A retry skips IDs that already committed. A failed thumbnail leaves a usable card without a picture.
+
 ## Data flow
 
 1. **Discovery.** [Open a world](specifications/user-interface.md#library-and-extractor-layout) reads a folder or ZIP. The server returns world metadata and an ID. The browser requests [tiles](specifications/world-import.md) around the chosen location. The map works without a JAR.

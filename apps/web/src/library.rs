@@ -79,6 +79,37 @@ enum Focus {
 }
 
 #[component]
+fn ImportLibrary(ui: Ui, query: RwSignal<String>, refresh: Callback<Focus>) -> impl IntoView {
+    let desktop = document()
+        .document_element()
+        .is_some_and(|el| el.has_attribute("data-desktop"));
+    let open = move |e: leptos::ev::MouseEvent| {
+        ui.discard_pending();
+        ui.opener.set_value(focus::button(&e));
+        let id = ui.epoch.get_untracked();
+        ui.dialog.set(Some(Import::Copying(id)));
+        let reload = Callback::new(move |()| {
+            query.set(String::new());
+            refresh.run(Focus::Search);
+        });
+        spawn_local(async move {
+            let result = match send(Request::post(&format!("/api/library/import/{id}"))).await {
+                Ok(response) if response.status() == 204 => {
+                    ui.cancel_import();
+                    return;
+                }
+                Ok(response) => response.text().await.map_err(|_| {
+                    "Could not read the import summary. Check your library.".to_owned()
+                }),
+                Err(error) => Err(error),
+            };
+            ui.dialog.set(Some(Import::Copied(result, reload)));
+        });
+    };
+    desktop.then(||view!{<button on:click=open title="Copy builds from an existing data folder">"Import library…"</button>})
+}
+
+#[component]
 pub fn Library(ui: Ui) -> impl IntoView {
     let cards = RwSignal::new(None::<Result<Vec<Card>, String>>);
     let query = RwSignal::new(String::new());
@@ -105,7 +136,12 @@ pub fn Library(ui: Ui) -> impl IntoView {
                     <div class="row"><button node_ref=focus::initial_button() on:click=retry>"Retry"</button><OpenWorld ui/></div>
                 </section>
             }.into_any(),
-            Some(Ok(list)) if list.is_empty()=>view!{<section class="center"><OpenWorld ui focus=focus.get_value().is_some()/></section>}.into_any(),
+            Some(Ok(list)) if list.is_empty()=>view!{
+                <section class="center">
+                    <OpenWorld ui focus=focus.get_value().is_some()/>
+                    <ImportLibrary ui query refresh/>
+                </section>
+            }.into_any(),
             Some(Ok(list))=>view!{<Shelves ui list query refresh focus=focus.get_value()/>}.into_any()
         }}
     }
@@ -182,7 +218,7 @@ fn Shelves(
     });
     view! {
         <header class="topbar" inert=modal on:click=move |_|actions.menu.set(None)>
-            <OpenWorld ui/>
+            <div class="row"><OpenWorld ui/><ImportLibrary ui query refresh/></div>
             <input node_ref=search type="search" aria-label="Search builds" placeholder="Search builds" autocomplete="off"
                 prop:value=move ||query.get()
                 on:input=move |e|{actions.menu.set(None);query.set(event_target_value(&e))}/>

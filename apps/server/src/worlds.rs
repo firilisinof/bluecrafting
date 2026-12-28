@@ -66,6 +66,7 @@ pub struct Inputs {
 pub type Picker = fn(Input, &AtomicBool) -> Result<Option<PathBuf>>;
 
 pub enum Input {
+    Library,
     World,
     Client(JavaVersion),
 }
@@ -76,6 +77,7 @@ impl Inputs {
             return pick(input, cancel);
         }
         let path = match input {
+            Input::Library => anyhow::bail!("Import a library in the Mac app."),
             Input::World => &self.world,
             Input::Client(_) => &self.jar,
         };
@@ -86,6 +88,7 @@ impl Inputs {
             .context("Choose a local file on macOS, or set a launch-time input")?;
         let mut command = Command::new(picker);
         match input {
+            Input::Library => unreachable!(),
             Input::World => command.arg("world"),
             Input::Client(version) => command.args(["jar", version.id()]),
         };
@@ -271,4 +274,4 @@ async fn refresh(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

@@ -199,7 +199,7 @@ fn solid_png(rgba: [u8; 4]) -> Vec<u8> {
     out
 }
 
-fn write_synthetic_jar_clean(path: &Path, release: &str, data_version: i32) {
+pub(crate) fn write_synthetic_jar_clean(path: &Path, release: &str, data_version: i32) {
     let cube = serde_json::to_vec(&json!({
         "textures": {"all": "block/stone"},
         "elements": [{

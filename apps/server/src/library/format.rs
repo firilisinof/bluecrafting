@@ -16,7 +16,7 @@ use super::Draft;
 const MAGIC: &[u8; 4] = b"MCBP";
 const FORMAT: u32 = 1;
 const PREFIX: usize = 16;
-const LIMIT: usize = 220 << 20;
+pub(super) const LIMIT: usize = 220 << 20;
 pub(super) const UNSUPPORTED: &str =
     "This build uses a different blueprint version. Open it in a compatible version of the app.";
 
