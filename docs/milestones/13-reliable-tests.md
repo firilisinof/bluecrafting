@@ -67,7 +67,7 @@ Measured on 2026-12-28 with `cargo-mutants` 27.1.0 (`-- --locked`). `blueprint` 
 
 The caught share counts a timeout as caught (without timeouts: 80.2% for `blueprint` and 74.5% for `materials`).
 
-The [first green push](#m133--2026-12-28--push-and-nightly-workflow) established the GitHub check times. M13.6 still needs 20 consecutive full runs.
+The [first green push](#m133--2026-12-28--push-and-nightly-workflow) established the GitHub check times. The [consecutive runs](#m136--2026-12-28--consecutive-runs) cover the Rust workspace and the browser suite.
 
 ## Tasks
 
@@ -174,7 +174,7 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 ### M13.6 / 2026-12-28 / Remaining synthetic `waitForResponse` pairing
 
 - Audited every `waitForResponse` call across `tests/browser/` and paired all remaining unpaired calls in 16 synthetic browser scripts (`counts`, `crop`, `draft`, `furniture`, `game-versions`, `game`, `heights`, `import`, `library`, `manage`, `missing-recipe`, `models`, `notices`, `polygon`, `raw`, `terrain`) with `Promise.all`, plus replaced a hardcoded port 4317 URL in `import.cjs` with `origin`.
-- Verified all 16 scripts pass in a clean scratch run on port 4617 in 99 s. Task M13.6 stays open until the remaining private-world scripts (`java-world`, `roundtrip`, `walkthrough`) are checked and 20 full consecutive runs pass.
+- Verified all 16 scripts pass in a clean scratch run on port 4617 in 99 s. The [private browser checks](#m136--2026-12-28--private-browser-waits) followed separately.
 - Ran the same 16 scripts on the merged build in Chrome 159. All passed, including cancellation during imports and terrain edits.
 
 ### M13.4 / 2026-12-28 / Height scans
@@ -247,12 +247,12 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 ### M13.6 / 2026-12-28 / Private browser waits
 
 - Paired seven remaining response waits with the actions that trigger them in Java World, Roundtrip, Walkthrough and Performance. The cancellation check still releases the delayed import only once the home control is visible. The two measured clicks still start the clock after registering the listener.
-- All 68 JavaScript files passed `node --check`. Of the 74 response waits, 72 are inside `Promise.all` and two join it immediately after reading the clock. No retries, longer waits or changed expectations. Java World passed on all 19 releases. Roundtrip and Walkthrough passed too. Performance still needs a quiet machine.
-- In a rehearsal, 20 consecutive runs of `cargo test --locked --offline --workspace` passed on the same revision. Each ran 211 tests and skipped the same five ignored checks. All 4,220 results passed without retries. The counted Rust and browser series will share the approved M11 revision.
+- All 68 JavaScript files passed `node --check`. Of the 74 response waits, 72 are inside `Promise.all` and two join it immediately after reading the clock. No retries, longer waits or changed expectations. Java World passed on all 19 releases. Roundtrip and Walkthrough passed too. Performance also ran alone after the response changes.
+- In a rehearsal, 20 consecutive runs of `cargo test --locked --offline --workspace` passed on the same revision. Each ran 211 tests and skipped the same five ignored checks. All 4,220 results passed without retries.
 
 ### M13.6 / 2026-12-28 / Deliberate failures
 
-Each mistake applied separately to a clean copy. All five failed locally at the intended step. The GitHub trials and inspection of their logs remain open pending authorization for temporary branches.
+Each mistake applied separately to a clean copy. All five failed locally at the intended step. The GitHub trials and inspection of their logs are still open.
 
 | Check | Deliberate change | Local result |
 | --- | --- | --- |
@@ -281,4 +281,18 @@ The clean macOS report after the preview and recipe tests covered 8,553 of 9,172
 
 - A [height test](../../crates/extraction/tests/heights.rs) failed on a synthetic basement with a disconnected room. A single stone under that room made Bottom one block too low. The height scan counted stone supports across the entire level.
 - The [scan](../../crates/extraction/src/terrain/heights.rs) now records support by column and checks the lowest connected part of the basement. Stone under either end of the wall extends the suggested crop by one layer. Stone under the other room leaves it unchanged.
-- The regression failed before the fix and passed afterward. All 214 regular workspace tests and Clippy for extraction passed. The extraction baseline started on `7fa9230`, before this fix. The changed file needs a separate measurement.
+- The regression failed before the fix and passed afterward. On `b7efaa2` all 214 regular workspace tests and Clippy for extraction passed. The clean macOS report covered 8,572 of 9,191 production lines (93.27%). Heights and Buildings passed. The three private building checks kept their original height suggestions. The extraction baseline started on `7fa9230`, before this fix. The changed file needs a separate measurement.
+
+### M13.6 / 2026-12-28 / Push times and browser inventory
+
+- On `ad42d65`, Rust took 162 s and the browser job took 203 s. The release build took 77 s and the ten browser scripts took 83 s. On `c2d8077` the jobs took 171 s and 185 s, with 65 s for the build and 75 s for the scripts. Both pushes finished within ten minutes.
+- Compared the [commands and inventory](../verification.md#browser-regression-checks) with the browser files and the workflow. Of 69 JavaScript files, 65 run a test. Four provide helpers. The review runner had counted two helpers that exit successfully without running a test. It now excludes all four and treats an empty log as a failure.
+- The review of `b7efaa2` ran 64 scripts. Java World needs a release and a client file and runs separately. Running Performance alongside other scripts checks only that the flow completes.
+- On `2c66f69`, all 64 scripts passed again. Java World also passed on each of the 19 supported releases with its own client. All 69 files passed `node --check`. The 74 response waits still paired with their actions.
+- In a separate quiet run on `9e1f9f0` with the paired waits, Performance checked one controlled model and three combinations of window size and pixel density on a larger model. Each run recorded 140 layer changes. The three runs for each setup gave 420 changes with a median of 33.3 ms. The maximum across all 1,680 changes was 35.4 ms. Mean frame rates ranged from 60.00 to 60.03 FPS. Only the height scan, its regression test and this document changed between that run and `2c66f69`.
+
+### M13.6 / 2026-12-28 / Consecutive runs
+
+- Ran `cargo test --locked --offline --workspace` 20 times on macOS at `2c66f69`, with two build jobs and the default property-test seeds. The checkout stayed clean at the same revision before and after each run.
+- Checked all 20 logs by test name and status. Each run passed the same 215 tests across 33 groups and skipped the same five [local client audits](../verification.md#local-java-client-audits). All 4,300 results passed on the first attempt. The series took 155 s.
+- The browser series on the same revision is still running.

@@ -90,6 +90,8 @@ node tests/browser/layers.cjs
 node tests/browser/seams.cjs
 node tests/browser/inspect.cjs
 node tests/browser/grid.cjs
+node tests/browser/focus.cjs
+node tests/browser/keyboard.cjs
 node tests/browser/counts.cjs
 node tests/browser/materials.cjs
 node tests/browser/pictures.cjs
@@ -146,6 +148,8 @@ Saves uses a signed crop with an upside-down stair and diamond in an item frame.
 Terrain uses the cliff house to verify the default suggestion, a manual start, clearing and rerunning, Skip before a delayed start, a late result after Cancel and a failed request followed by correction and retry. Compare with the [original experiment](#check-terrain-detection). Native tests also cover the courtyard, several origins, the footprint mask and cancellation in each phase. Detection-retry drops either a selection upload or its confirmation before rerunning, then cancels while a retry response is in flight and edits again. Detection-device rejects the initial 3D device, then destroys its replacement during the automatic pass. It also checks manual and cleared selections after a retry.
 
 Sections samples adjacent uncertain and removed faces on light calcite and dark deepslate. It checks all three axes, picks, signed coordinates and the selection and totals with Terrain and Show below. Save with a section active and check the full thumbnail and guide for stray marks. Distance compares the marks at fit and close up on an original two-tower gatehouse. Preview all the included blocks at fit and at 26 pixels per block, compare the stone colors and check that Cancel restores the original image exactly.
+
+Focus checks that closing a menu, canceling an import or leaving a dialog returns focus to the right control. Keyboard follows a crop from the map to the viewer, switches between mouse and keyboard and checks the selection tools, measurement and layers.
 
 Grid looks down at layer 4 of Harbor Gate at 1× and 2×. It checks all four edges of the two-block margin and both sides of the measurement line over the stone.
 
