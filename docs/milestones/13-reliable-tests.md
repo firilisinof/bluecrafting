@@ -156,3 +156,8 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 - Once a second crop is ready, asking for data, models, the selection or materials from the first revision returns HTTP 409. Verified each response before closing the session.
 - Repeated all 21 server tests 20 times, using four test processes in parallel and eight threads per process. All 420 passed. In a clean build, [the coverage check](../../tests/coverage.py) reported 90.7% across 1,444 server lines and 87.6% across 9,146 lines overall.
 - Next, confirm the numbers on the hosted runner and check the special model assertions.
+
+### M13.4 / 2026-12-28 / Hosted coverage
+
+- The [Linux and macOS jobs on 70977b9](https://github.com/firilisinof/bluecrafting/actions/runs/52300433360) passed. Both systems counted 9,146 production lines. The server measured 90.7% on both. Extraction measured 97.4% on Linux and 98.1% locally.
+- Set the minimum to the hosted result, 87.4% overall and 90.7% for the server. Checked the local report against both unrounded limits. The special model tests remain open.
