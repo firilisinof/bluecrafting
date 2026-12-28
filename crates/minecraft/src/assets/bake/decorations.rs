@@ -328,7 +328,11 @@ impl Baker<'_> {
             });
         let Ok(mut image) = image else {
             // special items such as beds and chests have geometry but no flat picture
-            return self.display_model(f, name, glow);
+            return self.display_model(
+                f.at([0., 0., 3.], Mat3::from_rotation_y(-0.25) * 7.),
+                name,
+                glow,
+            );
         };
         image.glow = glow;
         let image = image.dyed(dye_color(item).unwrap_or(Vec3::ONE));
@@ -353,14 +357,13 @@ impl Baker<'_> {
             return Err(why);
         }
         ensure!(start < self.faces.len(), "Empty item picture");
-        let frame = frame.at([0., 0., 3.], Mat3::from_rotation_y(-0.25));
         for face in &mut self.faces[start..] {
             for (i, xyz) in face[..3].iter_mut().enumerate() {
                 let corner = Vec3::from_slice(xyz);
                 let point = if i == 0 {
-                    frame.origin + frame.axes * ((corner - 0.5) * 7.)
+                    frame.origin + frame.axes * (corner - 0.5)
                 } else {
-                    frame.axes * (corner * 7.)
+                    frame.axes * corner
                 };
                 xyz[..3].copy_from_slice(&point.to_array());
             }
@@ -369,6 +372,37 @@ impl Baker<'_> {
             }
         }
         Ok(())
+    }
+
+    fn headwear(&mut self, head: Frame, item: &Value) -> Result<()> {
+        let name = id(&item["id"]);
+        if name.is_empty() || name == "air" {
+            return Ok(());
+        }
+        if name.ends_with("_skull") || name.ends_with("_head") && name != "piston_head" {
+            // use the actual head shape at the neck pivot, including snouts and ears
+            let state = State {
+                name: format!("minecraft:{name}"),
+                properties: Default::default(),
+            };
+            let skull = head.at([0.; 3], Mat3::IDENTITY * 1.1875);
+            ensure!(skull.head(self, &state)?, "Unknown head");
+            return Ok(());
+        }
+        if self
+            .atlas
+            .data
+            .files
+            .contains_key(&format!("assets/minecraft/blockstates/{name}.json"))
+        {
+            // the head transform centers a block four pixels above the neck at 5/8 size
+            return self.display_model(
+                head.at([0., 4., 0.], Mat3::from_rotation_y(PI) * 10.),
+                name,
+                false,
+            );
+        }
+        self.item(head.at([0., 4., 1.2], Mat3::IDENTITY), item, false)
     }
 
     fn stand(&mut self, d: &Decoration, origin: Vec3) -> Result<()> {
@@ -474,9 +508,7 @@ impl Baker<'_> {
                 [8., 8., 8.],
             );
         } else {
-            missing |= self
-                .item(head.at([0., 4., 1.2], Mat3::IDENTITY), &armor[3], false)
-                .is_err();
+            missing |= self.headwear(head, &armor[3]).is_err();
         }
         ensure!(!missing, "A displayed armor stand item has no model");
         Ok(())

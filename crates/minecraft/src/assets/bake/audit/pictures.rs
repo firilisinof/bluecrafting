@@ -11,6 +11,10 @@ fn local_ids<'a>(game: &'a GameData, prefix: &str) -> Vec<&'a str> {
 }
 
 fn visible_faces(game: &GameData, block: &str, kind: &str, details: Value) -> Result<u32> {
+    Ok(geometry(game, block, kind, details)?.len() as u32)
+}
+
+fn geometry(game: &GameData, block: &str, kind: &str, details: Value) -> Result<Vec<Template>> {
     let d = Decoration {
         id: "test".into(),
         kind: format!("minecraft:{kind}"),
@@ -30,15 +34,62 @@ fn visible_faces(game: &GameData, block: &str, kind: &str, details: Value) -> Re
         sections: vec![vec![0]],
         decorations: vec![d],
     };
-    let details = Baker {
+    let mut baker = Baker {
         atlas: Atlas::new(game),
         faces: vec![],
         groups: Default::default(),
-    }
-    .details(&volume, || Ok(()))?;
+    };
+    let details = baker.details(&volume, || Ok(()))?;
     let shape = &details.first().context("No decoration geometry")?.shape;
     ensure!(!shape.missing, "Missing decoration picture");
-    Ok(shape.end - shape.start)
+    Ok(baker.faces)
+}
+
+#[test]
+fn worn_skulls_and_blocks_enclose_the_stand_post() -> Result<()> {
+    let mut game = render_fixture(
+        "1.21",
+        &[
+            "entity/armorstand/wood",
+            "block/oak_planks",
+            "entity/skeleton/skeleton",
+        ],
+    )?;
+    game.files.insert(
+        "assets/minecraft/blockstates/oak_planks.json".into(),
+        br#"{"variants":{"":{"model":"block/oak_planks"}}}"#.to_vec(),
+    );
+    game.files.insert(
+        "assets/minecraft/models/block/oak_planks.json".into(),
+        br##"{"textures":{"a":"block/oak_planks"},"elements":[{"from":[0,0,0],"to":[16,16,16],"faces":{"south":{"texture":"#a"},"north":{"texture":"#a"}}}]}"##.to_vec(),
+    );
+    for (name, radius, bottom) in [("skeleton_skull", 4.75, 0.), ("oak_planks", 5., -1.)] {
+        for small in [false, true] {
+            let item = json!({"id": format!("minecraft:{name}")});
+            let worn = json!({"Invisible":true,"Small":small,"ArmorItems":[{},{},{},item],
+                "Pose":{"Head":[0,90,0]}});
+            let faces = geometry(&game, "air", "armor_stand", worn)?;
+            let mut min = Vec3::splat(f32::INFINITY);
+            let mut max = -min;
+            for face in faces {
+                let [p, u, v] = [0, 1, 2].map(|i| Vec3::from_slice(&face[i]));
+                for corner in [p, p + u, p + v, p + u + v] {
+                    let local = (corner - 0.5) * if small { 32. } else { 16. };
+                    min = min.min(local);
+                    max = max.max(local);
+                }
+            }
+            assert!(
+                min.abs_diff_eq(Vec3::new(-radius, 24. + bottom, -radius), 0.001),
+                "{name} {min:?}"
+            );
+            assert!(
+                max.abs_diff_eq(Vec3::new(radius, 24. + bottom + radius * 2., radius), 0.001),
+                "{name} {max:?}"
+            );
+        }
+    }
+    Ok(())
 }
 
 #[test]

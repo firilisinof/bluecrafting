@@ -65,6 +65,8 @@ For item definitions from 1.21.4 onward, show the idle model. For a display cont
 
 For items in a frame or on a stand, prefer a flat item or block picture or the first layer of the idle model. When those are absent, scale the inventory model to fit. A plain shield uses its plate and handle. On a stand, tint the leather base and preserve the color of the overlay. Clocks and compasses show a fixed image. Painting dimensions come from their variant in the client.
 
+On an armor stand draw worn heads at the neck pivot with the stand’s scale and pose. Use the actual skull geometry at 1.1875 times its block size. Center an ordinary block four model pixels above the neck at 0.625 times its size. These factors match the Java 1.21 client’s [head layer](https://mappings.dev/1.21.1/net/minecraft/client/renderer/entity/layers/CustomHeadLayer.html).
+
 Use the corresponding stage of oxidation for copper chests and statues. Approximate the four static copper golem poses with the atlas layout adapted from the [Deepslate special renderer](https://github.com/misode/deepslate/blob/main/src/render/SpecialRenderer.ts) under its [MIT license](../../crates/minecraft/DEEPSLATE-LICENSE). Waxing preserves the skin. Use the regular bed and sign models from 26.2 onward. Sign text remains attached to the same selection key.
 
 The full property report includes combinations with no model faces. In Java 1.21 these are moving pistons, wall blocks with neither a post nor a connected side, and the upper half of a pitcher crop at ages 0 through 2. Keep the crossed placeholder if a save contains one. For scaffolding, treat the legacy `bottom` face direction as `down`.

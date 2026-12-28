@@ -2,7 +2,7 @@ use super::*;
 
 // texture positions refer to pixels in the selected Java client files
 impl Frame {
-    pub(super) fn head(self, baker: &mut Baker<'_>, state: &State) -> Result<bool> {
+    pub(in super::super) fn head(self, baker: &mut Baker<'_>, state: &State) -> Result<bool> {
         let id = state.id();
         let kind = id
             .trim_end_matches("_skull")

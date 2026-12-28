@@ -230,7 +230,8 @@ test(async({dir,pageFor})=>{
                 if(name==='controlled')assert.equal(info.blocks,160*160*128)
                 assert.deepEqual([info.min,info.max],bounds)
                 if(name==='academy')assert.equal(info.blocks,1711461)
-                assert.equal(Number(await canvas.getAttribute('data-faces')),name==='academy'?960780:133120)
+                // two worn skeleton skulls add six faces each to the original 960,780
+                assert.equal(Number(await canvas.getAttribute('data-faces')),name==='academy'?960792:133120)
             }finally{
                 console.log(name,'peak sampled process RSS MiB',await memoryDone())
                 await page.close()
