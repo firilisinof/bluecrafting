@@ -1,4 +1,4 @@
-use super::{Bounds, Class, Position, Selection, Volume, Wand, check, volume, work};
+use super::{Bounds, Class, Position, Selection, Volume, Wand, check, check_pick, volume, work};
 
 pub(super) fn roof(b: Bounds, block: impl Fn(Position) -> &'static str) -> Volume {
     let mut v = volume(b, block);
@@ -15,6 +15,112 @@ pub(super) fn roof(b: Bounds, block: impl Fn(Position) -> &'static str) -> Volum
     }
     v.validate().unwrap();
     v
+}
+
+#[test]
+fn a_slope_needs_an_open_section_and_more_than_a_single_beam() {
+    for (span, cover) in [(1, "air"), (2, "glass"), (2, "oak_leaves")] {
+        let b = Bounds::from_corners([0, 0], [2, span - 1], -2, 3);
+        let v = volume(b, |[x, y, _]| match y {
+            3 => cover,
+            _ if y == x - 2 => "bricks",
+            _ => "air",
+        });
+        let cells = v.expand();
+        let s = Selection::new(&v);
+        let mut w = work(&v, &cells, &s);
+        for top in [3, 2] {
+            w.bounds.max[1] = top;
+            let picked = w
+                .wand_face(b.offset([0, -2, 0]), Wand::default(), Some([0, 1, 0]))
+                .unwrap();
+            let slope = span == 2 && (top < 3 || cover == "oak_leaves");
+            check(&w, &picked, |[x, y, _]| y == x - 2 && (slope || x == 0));
+        }
+    }
+}
+
+#[test]
+fn short_slopes_follow_the_slabs_and_stop_at_a_gap() {
+    // each row runs three blocks across. full blocks can form a single step
+    // or a pitched roof. reversing the slabs leaves gaps in the roof
+    let full = "spruce_planks";
+    for (heights, even, odd, rows) in [
+        (&[0, 0, 1][..], "lower", "upper", 3),
+        (&[0, 0, 1], full, full, 2),
+        (&[0, 1, 1, 2], "upper", "lower", 4),
+        (&[0, 1, 1, 2], full, full, 4),
+        (&[0, 1, 1, 2], "lower", "upper", 1),
+        (&[0, 2], full, full, 1),
+    ] {
+        let b = Bounds::from_corners([0, 0], [heights.len() as i32 - 1, 2], 0, 2);
+        let tile = |[x, y, _]: Position| y == heights[x as usize];
+        let v = roof(b, |p| match p {
+            _ if !tile(p) => "air",
+            [x, _, _] if x % 2 == 0 => even,
+            _ => odd,
+        });
+        check_pick(&v, [0, 0, 0], Some([0, 1, 0]), |p| tile(p) && p[0] < rows);
+    }
+}
+
+#[test]
+fn a_short_steep_roof_includes_both_risers_from_the_bottom_edge() {
+    let b = Bounds::from_corners([0, 0], [2, 1], -4, 0);
+    let tile = |[x, y, _]: Position| x == (y + 4) / 2;
+    let v = volume(b, |p| if tile(p) { "bricks" } else { "air" });
+    check_pick(&v, [0, -4, 0], Some([-1, 0, 0]), tile);
+}
+
+#[test]
+fn the_exposed_end_of_a_slab_or_stair_belongs_to_the_roof() {
+    // the end of the roof sits flush with a brick wall
+    let b = Bounds::from_corners([0, 0], [4, 5], -1, 4);
+    for tile in ["lower", "tread", "spruce_planks"] {
+        let v = roof(b, |[x, y, z]| {
+            if y == x {
+                tile
+            } else if z == 0 && y < x {
+                "bricks"
+            } else {
+                "air"
+            }
+        });
+        check_pick(&v, [2, 2, 0], Some([0, 0, -1]), |[x, y, z]| {
+            if tile == "spruce_planks" {
+                z == 0 && y <= x
+            } else {
+                y == x
+            }
+        });
+    }
+}
+
+#[test]
+fn the_crown_needs_a_full_block_of_drop_on_all_four_sides() {
+    // only the east rim is raised. a stair at the peak leaves three
+    // quarters of a block above that rim, so the two slopes stay separate.
+    let b = Bounds::from_corners([-2, -2], [2, 2], 0, 2);
+    let surface = |[x, y, z]: Position| y == if x > 0 { 1 } else { 2 - x.abs().max(z.abs()) };
+    for peak in ["spruce_planks", "tread"] {
+        let v = roof(b, |p| match p {
+            [0, 2, 0] => peak,
+            _ if surface(p) => "spruce_planks",
+            _ => "air",
+        });
+        let cells = v.expand();
+        let s = Selection::new(&v);
+        let w = work(&v, &cells, &s);
+        let seed = b.offset([0, 2, 0]);
+        let picked = w.wand_face(seed, Wand::default(), Some([0, 1, 0])).unwrap();
+        if peak == "spruce_planks" {
+            check(&w, &picked, surface);
+        } else {
+            assert!(picked.contains(seed));
+            assert!(picked.contains(b.offset([2, 1, 0])));
+            assert!(!picked.contains(b.offset([-2, 0, 0])));
+        }
+    }
 }
 
 #[test]

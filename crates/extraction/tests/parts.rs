@@ -1,3 +1,5 @@
+#[path = "parts/faces.rs"]
+mod faces;
 #[path = "parts/platforms.rs"]
 mod platforms;
 #[path = "parts/roofs.rs"]
@@ -22,6 +24,7 @@ fn work<'a>(v: &'a Volume, cells: &'a [u16], s: &'a Selection) -> Work<'a> {
     }
 }
 
+#[track_caller]
 fn check(w: &Work, targets: &Targets, expected: impl Fn(Position) -> bool) {
     let b = w.volume.bounds;
     for k in 0..b.volume() {
@@ -29,6 +32,22 @@ fn check(w: &Work, targets: &Targets, expected: impl Fn(Position) -> bool) {
         assert_eq!(targets.contains(k), expected(p), "at {p:?}");
     }
     assert!(!targets.truncated());
+}
+
+#[track_caller]
+fn check_pick(
+    v: &Volume,
+    start: Position,
+    face: Option<Position>,
+    expected: impl Fn(Position) -> bool,
+) {
+    let cells = v.expand();
+    let selection = Selection::new(v);
+    let w = work(v, &cells, &selection);
+    let picked = w
+        .wand_face(v.bounds.offset(start), Wand::default(), face)
+        .unwrap();
+    check(&w, &picked, expected);
 }
 
 #[test]
@@ -347,8 +366,7 @@ fn an_edge_connected_spire_keeps_its_posts_and_ignores_corner_contacts() {
 fn nearby_construction_flattens_a_rock_pick_but_soil_still_follows_its_terraces() {
     let b = Bounds::from_corners([-4, -4], [4, 4], -2, 4);
     for bed in ["stone", "dirt"] {
-        for height in [2, 3] {
-            let beam = [0, height, 2];
+        for beam in [[0, 2, 2], [0, -2, -2], [0, 3, 2]] {
             let top = |x: i32| if x.abs() > 1 { 1 } else { 0 };
             let v = volume(b, |p| {
                 if p == beam {
@@ -364,7 +382,7 @@ fn nearby_construction_flattens_a_rock_pick_but_soil_still_follows_its_terraces(
             let w = work(&v, &cells, &s);
             let seed = b.offset([0, 0, 0]);
             let found = w.wand_face(seed, Wand::default(), Some([0, 1, 0])).unwrap();
-            let flat = bed == "stone" && height == 2;
+            let flat = bed == "stone" && beam[1].abs() == 2;
             check(&w, &found, |[x, y, _]| y == top(x) && (!flat || y == 0));
         }
     }

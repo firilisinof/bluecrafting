@@ -305,10 +305,14 @@ Review of all 15 job logs found no personal paths, names, email addresses, token
 - The [scoring tests](../../tests/test_mutations.py) passed. The report accepted 80%, failed 79.99% and combined unequal counts before comparing. A missing result, a failed baseline and a build timeout all failed the measurement. Reading the original blueprint output reproduced 342 of 426 viable changes. Checked the workflow syntax and action pins locally.
 - In a damaged report, repeating one caught change in both the plan and the results turned 3/4 into a passing 4/5. The scorer now rejects repeated names within a job. The regression test failed before the fix and passed afterward. Rechecked 14 complete local reports with 294 results. Their counts stayed the same. On `1356ec2` the eight job lists matched the four full lists with 3,444 distinct names, including 1,879 for extraction.
 - In the [first hosted measurement](https://github.com/firilisinof/bluecrafting/actions/runs/52336865999), extraction part 2 lost its runner after a test replacing `has` with `true` timed out. That change lets the traversal revisit cleared columns indefinitely. The log shows a shutdown signal and leaves the cause unresolved. This run cannot supply a complete score.
-- Model baking part 1 on `97c414f` caught 196 of 343 viable changes (57.1%). Another 147 passed and 26 failed to compile. None timed out. This is one of two parts and has no target. Several changes moved chest, head or statue parts. The [rendering specification](../specifications/rendering.md) and the M09 screenshots give no independent corner measurements for those examples. Using the renderer's own coordinates as expected values could preserve a misplaced part.
 - The [mutation command](../../tests/mutations.py) now caps each Linux process at 8 GiB of address space and preserves stricter limits. The new Linux check asks a child to reserve 1 MiB and then 8 GiB without writing to the pages. Only the first request should succeed. On macOS all three scoring tests passed and the allocation test was skipped.
 - On the Ubuntu push run for `1054b7a`, all four [runner tests](../../tests/test_mutations.py) passed without skips. The child inherited the limit, reserved 1 MiB and got `ENOMEM` at 8 GiB. The parent recovered its previous limits.
 - The [height scan unit test](../../crates/extraction/src/terrain/heights.rs) checks an empty level and all 130 columns after marking four across three words. In a separate copy, replacing `has` with `true` failed the empty level check in the library tests, before the integration tests traverse a basement. Restoring it passed all seven library tests. The same test passed on the original helpers in isolation and failed on all 19 proposed changes to `mark` and `has`. All 121 extraction tests and native Clippy passed on macOS.
+
+### M13.5 / 2026-12-28 / Model baking on `97c414f`
+
+- Both [hosted jobs](https://github.com/firilisinof/bluecrafting/actions/runs/52336865999) finished. Part 0 caught 121 of 333 viable changes (36.3%) and part 1 caught 196 of 343 (57.1%). In all, 317 of 676 failed a test (46.9%), 359 passed and 63 more failed to compile. None timed out.
+- This measurement has no target and counts only `cargo test`. The [browser checks](../verification.md#browser-regression-checks) that draw these models run separately. In part 0, 153 misses affected decorations and 59 affected inventory icons. Part 1 included changes to chest, head and statue parts. The [rendering specification](../specifications/rendering.md) and M09 screenshots give no independent corner measurements for those examples. Using the renderer's own coordinates as expected values could preserve a misplaced part.
 
 ### M13.5 / 2026-12-28 / Blueprint at the world border
 
@@ -424,6 +428,37 @@ All eight equivalent changes still count as missed.
 - The [soil test](../../crates/extraction/tests/terrain/continuity.rs) now places the bank on either side of the same two rows of bricks. At the far edge, the [terrain rule](../specifications/extraction.md#terrain-detection) excludes the first two layers of earth. The bricks stay Construction and the third layer stays Uncertain.
 - On `f1d3678`, changing OR to AND between `mass` and `overburden` in the [queue](../../crates/extraction/src/terrain/continuity.rs) passed all the old tests. With the bank on the right, the scan reaches the far edge first. Only the queue can return to it. The change left the first layer Uncertain and failed the new case. All 135 extraction tests and native Clippy passed without the change.
 - Counting visits down in `Ground::connect` also survived the interrupted job and counts as missed. Each cell joins the queue at most once in a pass. Even at the crop limit of 64 million cells, the signed counter fits in either direction and reaches multiples of 32,768 on the same visits.
+
+### M13.5 / 2026-12-28 / Extraction jobs on `97c414f`
+
+Three parts of the [first hosted run](https://github.com/firilisinof/bluecrafting/actions/runs/52336865999) finished. Their 1,249 test failures and 35 timeouts account for 1,284 of 1,378 viable changes (93.2%). Without timeouts, 1,249 of 1,343 failed a test (93.0%). [Part 2 stopped early](#m135--2026-12-28--scheduled-measurements), so these figures give no score for the crate.
+
+| Part | Proposed | Failed a test | Timed out | Passed | Failed to compile |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0 | 469 | 448 | 7 | 11 | 3 |
+| 1 | 469 | 426 | 21 | 19 | 3 |
+| 3 | 466 | 375 | 7 | 64 | 20 |
+
+- Matched the 94 survivors to their original jobs. Twenty are among the [183 already checked](#m135--2026-12-28--rechecking-the-first-183-extraction-survivors). Twelve now fail a test and eight are equivalent. Of the other 74, 60 affected picking a building part, ten involved terrain, three resized a preview and one grouped materials.
+
+### M13.5 / 2026-12-28 / Faces, spires and short roofs
+
+- Replayed all 60 changes in [part selection](../../crates/extraction/src/tools/part.rs) and [roof profiles](../../crates/extraction/src/tools/part/roof.rs) on `9f0c968`. Compared the source lines and replacements after five changes moved in `select` and one moved to `cap`. The [platform test](../../crates/extraction/tests/parts/platforms.rs) already caught the change to `Plane::follow`. The other 59 passed.
+- The [face tests](../../crates/extraction/tests/parts/faces.rs) distinguish a six-brick panel from an eight-brick ledge at the same corner. They check a beam with a side branch, a low return wall and a row of open or closed trapdoors. The [spire limits](../specifications/extraction.md#selection-tools) include the posts. At 17 layers and five blocks wide the selection reaches the base. At 18 layers or six blocks wide it follows the shaft's exposed face instead.
+- The [roof tests](../../crates/extraction/tests/parts/roofs.rs) separate a single step from a slope. They swap upper and lower slabs, check a steep edge from below and move a ceiling out of the active section. A stair at the crown can leave one side only three quarters of a block lower. In that case the selection must leave the opposite slope alone.
+- During a preliminary check a benchmark paused the worker for 57 seconds. Only the change from `<` to `<=` at line 199 of `Plane::score` overlapped the pause. Discarded the timeout and repeated that change alone. Two roof assertions failed in under two seconds.
+- Repeated all 60 on `58fe09d` with the new cases. Verified a failing test in each of 53 logs, including 52 changes that had passed on `9f0c968`. No change timed out. All 145 extraction tests and native Clippy passed without the changes.
+
+Six equivalent changes and one tie still count as missed.
+
+| Change | Why it still passes |
+| --- | --- |
+| `v > 0` to `v >= 0` in `allowed` | Zero has already passed the first part of the OR. |
+| Either addition to subtraction in `along` | Each axis has one nonzero entry. Reversing its sign preserves parity for the half step. The dome checks both signs, so only their order can change. |
+| Subtract the bias in `Pitch::level` | The difference is twice the bias. Both uses take the remainder modulo two. |
+| Divide by the direction in `Pitch::step` | Dividing by 1 or −1 gives the same result as multiplying. |
+| Divide the highest tile by the lowest in `level_square` | Roof heights are 2, 3 or 4 quarters. Integer division exceeds one only for 4 over 2, the only pair whose difference exceeds one. |
+| Add the rise in `Pitch::level` | On five stair rows at heights −1, −1, 0, 1, 1, a center pick took six tiles uphill instead of six downhill. Both slopes have the same score. The specification gives neither direction priority. |
 
 ### M13.5 / 2026-12-28 / Trees, caves and paving
 
