@@ -115,3 +115,81 @@ fn rooted_tulips_and_saplings_follow_soil_but_their_pots_stay() {
         assert_eq!(s.class(b.offset([0, 1, 0])), expected, "{id}");
     }
 }
+
+fn property(v: &mut blueprint::Volume, block: &str, key: &str, value: &str) {
+    let state = v
+        .palette
+        .iter_mut()
+        .find(|state| state.id() == block)
+        .unwrap();
+    state.properties.insert(key.into(), value.into());
+}
+
+#[test]
+fn a_natural_creaking_heart_keeps_the_pale_oak_trunk_connected() {
+    let b = Bounds::from_corners([-2, -2], [2, 2], 0, 4);
+    for (natural, heart, upper) in [
+        ("true", Class::Terrain, Class::Terrain),
+        ("false", Class::Construction, Class::Uncertain),
+    ] {
+        let mut v = support::volume(b, |p| match p {
+            [_, 0, _] => "dirt",
+            [0, 1 | 3, 0] => "pale_oak_log",
+            [0, 2, 0] => "creaking_heart",
+            _ => "air",
+        });
+        property(&mut v, "pale_oak_log", "axis", "y");
+        property(&mut v, "creaking_heart", "natural", natural);
+        let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+        assert_eq!(s.class(b.offset([0, 2, 0])), heart, "natural={natural}");
+        assert_eq!(s.class(b.offset([0, 3, 0])), upper, "natural={natural}");
+    }
+}
+
+#[test]
+fn keep_horizontal_beams_stripped_logs_and_player_placed_leaves() {
+    use Class::{Construction, Terrain, Uncertain};
+    let b = Bounds::from_corners([-2, -2], [2, 2], 0, 3);
+    for (wood, axis, persistent, trunk, leaf) in [
+        ("oak_log", "y", "false", Terrain, Terrain),
+        ("oak_log", "y", "true", Terrain, Uncertain),
+        ("oak_log", "x", "false", Uncertain, Uncertain),
+        ("stripped_oak_log", "y", "false", Construction, Uncertain),
+        ("stripped_oak_log", "z", "false", Construction, Uncertain),
+    ] {
+        let mut v = support::volume(b, |p| match p {
+            [_, 0, _] => "dirt",
+            [0, 1, 0] => wood,
+            [0, 2, 0] => "oak_leaves",
+            _ => "air",
+        });
+        property(&mut v, wood, "axis", axis);
+        property(&mut v, "oak_leaves", "persistent", persistent);
+        let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+        for (y, expected) in [(1, trunk), (2, leaf)] {
+            assert_eq!(
+                s.class(b.offset([0, y, 0])),
+                expected,
+                "{wood} axis={axis} persistent={persistent}, y={y}"
+            );
+        }
+    }
+}
+
+#[test]
+fn ore_and_an_attached_amethyst_bud_follow_the_cave_wall() {
+    let b = Bounds::from_corners([-3, -3], [3, 3], 0, 4);
+    let mut v = support::volume(b, |p| match p {
+        [_, 0, _] => "stone",
+        [-2, 2, 0] => "deepslate_diamond_ore",
+        [-1, 2, 0] => "budding_amethyst",
+        [-3..=-1, 1..=3, _] => "deepslate",
+        [0, 2, 0] => "small_amethyst_bud",
+        _ => "air",
+    });
+    property(&mut v, "small_amethyst_bud", "facing", "east");
+    let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+    for x in -2..=0 {
+        assert_eq!(s.class(b.offset([x, 2, 0])), Class::Terrain, "x {x}");
+    }
+}

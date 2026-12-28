@@ -393,6 +393,12 @@ All eight equivalent changes still count as missed.
 | The `k.natural()` guard in `detect` always matches | Outside, air and placed blocks have already been handled. Other cells above the ground return Uncertain immediately. Stone relabeled as an upright or support inside the ground reaches the protected fallback, also Uncertain. |
 | Count visits down in `anchor_ground`, `fragments` or `attached_stone` (`+=` to `-=`) | The signed counters are used only to poll on multiples of 32,768. A number and its negative reach those together. Each walk visits at most 64 million cells, well within the signed range. |
 
+### M13.5 / 2026-12-28 / Tree and cave materials
+
+- Tried nine changes to [block classification](../../crates/extraction/src/terrain/kind.rs) from the interrupted extraction job. On `5da4669` (the same tree as `8750189`), two failed existing tests and seven passed. These local checks supply no score for the interrupted job.
+- The [new cases](../../crates/extraction/tests/terrain/continuity.rs) keep beams, stripped logs and persistent leaves in the build. A natural creaking heart connects both halves of a pale oak to the ground. A placed heart stays in the build and leaves the upper log uncertain. Diamond ore in deepslate and a bud on the exposed amethyst face follow the cave wall.
+- With these tests on `8750189`, all seven remaining changes failed a test. Three changed the natural heart check, three affected horizontal or stripped logs and persistent leaves, and one ignored ore. All 131 extraction tests and native Clippy passed on macOS.
+
 ### M13.5 / 2026-12-28 / Height suggestions at the world limits
 
 - Compared the 13 [height tests](../../crates/extraction/tests/heights.rs) on `ef5da07` with three added cases in an isolated check of [the scan](../../crates/extraction/src/terrain/heights.rs). Of 14 selected changes, two failed to compile, six failed existing checks and four failed only the added ones. This sample supplies no crate score.
