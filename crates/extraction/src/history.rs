@@ -138,9 +138,16 @@ mod tests {
         let v = sheet(33, 2, 1);
         let mut selected = Selection::new(&v);
         let mut keys = Targets::new(&v);
-        for k in [0, 1, 3, 14, 15, 16, 19, 30, 31, 32, 63, 64, 65] {
-            keys.insert(k);
+        let positions = [0, 1, 3, 14, 15, 16, 19, 30, 31, 32, 63, 64, 65];
+        for k in positions {
+            assert!(keys.insert(k));
+            assert!(!keys.insert(k));
         }
+        assert_eq!(keys.count(), positions.len() as u32);
+        for k in 0..v.bounds.volume() {
+            assert_eq!(keys.contains(k), positions.contains(&k), "position {k}");
+        }
+        assert!(keys.keys().eq(positions));
         selected.set_override(0, Some(true));
         selected.set_override(31, Some(false));
         selected.set_override(63, Some(true));

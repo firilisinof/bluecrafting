@@ -300,3 +300,21 @@ impl Ground {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Seen;
+
+    #[test]
+    fn a_flood_fill_accepts_each_cell_only_once_across_word_boundaries() {
+        let mut seen = Seen::new(130);
+        let boundary = [129, 64, 63, 1];
+        for cell in boundary {
+            assert!(seen.first(cell));
+        }
+        for cell in 0..130 {
+            assert_eq!(seen.first(cell), !boundary.contains(&cell), "cell {cell}");
+            assert!(!seen.first(cell), "repeated cell {cell}");
+        }
+    }
+}

@@ -435,6 +435,12 @@ All eight equivalent changes still count as missed.
 - Ran only that unit test against all nine proposed changes to `take`. Both constant return values and all seven changes to the bit operation failed the test before the traversal ran. No test timed out.
 - All 134 extraction tests passed on `993a85f` and again with the change, with identical test names. Native Clippy passed. In an isolated comparison of the two walks, tried every pair of occupied column sets on adjacent levels for 1 × 6, 6 × 1, 2 × 3, 3 × 2 and 3 × 3 footprints. All 278,528 cases gave the same visit order and remaining bits. The visited sets also matched a separate check that repeatedly added columns touching the set by a side or directly below.
 - Compiled both walks in isolation with `rustc -O` on Apple silicon. The assembly instructions were identical. Only a source line number in the data changed.
+- The [private building checks](../../tests/browser/buildings.cjs) printed the same seven lines on the release servers at `993a85f` and `83d0257`. Alternated 60 height requests per build for the largest outline. All 120 returned the same 257 layers. Median time was 126.1 ms before (125.0 to 127.4 ms) and 125.9 ms after (124.9 to 128.5 ms).
+
+### M13.5 / 2026-12-28 / Repeated visits in flood fill and selection
+
+- The [flood fill test](../../crates/extraction/src/terrain/components.rs) visits four cells out of order across three 64-bit words. It checks every cell twice more. A cell can enter the queue only on the first visit. The [selection test](../../crates/extraction/src/history.rs) checks duplicate insertions, the count, membership of all 66 positions and the order of the 13 selected keys.
+- Ran just these two unit tests against all 11 changes to `Seen::first` and all 10 to `Targets::contains` on `83d0257` with these test edits. All 21 changes failed a test. Three of the first group and four of the second had timed out in the [partial run](#m135--2026-12-28--extraction-boundaries). No traversal was needed to catch them. All 135 extraction tests and native Clippy passed on macOS.
 
 ### M13.5 / 2026-12-28 / Model packet size
 
