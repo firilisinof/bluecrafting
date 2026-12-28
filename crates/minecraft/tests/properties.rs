@@ -11,44 +11,31 @@ use fastanvil::{CompressionScheme, Region};
 use fastnbt::{LongArray, Value, nbt};
 use flate2::{Compression, write::GzEncoder};
 use minecraft::Source;
+use proptest::prelude::*;
+use proptest::test_runner::{FileFailurePersistence, RngSeed};
 use tempfile::tempdir;
 use zip::{ZipWriter, write::SimpleFileOptions};
 
-struct Rng(u64);
-
-impl Rng {
-    fn seeded(salt: u64) -> (Self, u64) {
+fn prop_config(cases: u32, salt: u64) -> ProptestConfig {
+    let default = ProptestConfig::default();
+    let rng_seed = if std::env::var_os("PROPTEST_RNG_SEED").is_some() {
+        default.rng_seed
+    } else {
         let seed = std::env::var("BLUECRAFTING_PROP_SEED")
             .ok()
-            .and_then(|s| s.parse().ok())
+            .and_then(|s| s.parse::<u64>().ok())
             .unwrap_or(0x3f2a_81c4_6d09_be75)
             ^ salt;
-        (Self(seed), seed)
-    }
-
-    fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-        z ^ (z >> 31)
-    }
-
-    fn usize(&mut self, upper: usize) -> usize {
-        (self.next() % upper as u64) as usize
-    }
-
-    fn range_i32(&mut self, lo: i32, hi: i32) -> i32 {
-        let span = lo.abs_diff(hi) as u64 + 1;
-        lo.wrapping_add((self.next() % span) as i32)
-    }
-
-    fn u8(&mut self) -> u8 {
-        self.next() as u8
-    }
-
-    fn bool(&mut self) -> bool {
-        self.next() & 1 == 1
+        RngSeed::Fixed(seed)
+    };
+    ProptestConfig {
+        cases,
+        max_shrink_iters: 10_000,
+        rng_seed,
+        failure_persistence: Some(Box::new(FileFailurePersistence::WithSource(
+            "proptest-regressions",
+        ))),
+        ..default
     }
 }
 
@@ -100,57 +87,13 @@ fn single_chunk_region(cx: i32, cz: i32, payload: &[u8]) -> Result<Vec<u8>> {
 }
 
 #[test]
-fn damaged_region_and_chunk_bytes_fail_cleanly_without_panicking() -> Result<()> {
-    let (mut rng, seed) = Rng::seeded(40);
+fn invalid_compression_schemes_and_malformed_nbt_chunks_fail_cleanly() -> Result<()> {
     let tmp = tempdir()?;
     write_level(tmp.path())?;
     let region_path = tmp.path().join("region/r.0.0.mca");
     let good_nbt = valid_chunk_nbt(0, 0)?;
     let good_region = single_chunk_region(0, 0, &good_nbt)?;
 
-    // random truncations of a valid region file must fail cleanly
-    for case in 0..80 {
-        let len = rng.usize(good_region.len().saturating_sub(1)).max(1);
-        fs::write(&region_path, &good_region[..len])?;
-        let source = Source::open(tmp.path(), |_| Ok(()))?;
-        let _ = source.chunk(0, 0, 0, true);
-        let _ = source.tile(0, 0, 0, || Ok(()));
-        // if truncated inside the header (1..8192), reading the chunk must error
-        if len < 8192 {
-            assert!(
-                source.chunk(0, 0, 0, true).is_err(),
-                "seed={seed} case={case} len={len}"
-            );
-        }
-    }
-
-    // random byte flips inside chunk payload or header never panic
-    for _ in 0..120 {
-        let mut bytes = good_region.clone();
-        let flips = rng.usize(6) + 1;
-        for _ in 0..flips {
-            let at = rng.usize(bytes.len());
-            bytes[at] ^= 1u8.wrapping_shl(rng.usize(8) as u32);
-        }
-        fs::write(&region_path, &bytes)?;
-        if let Ok(source) = Source::open(tmp.path(), |_| Ok(())) {
-            let _ = source.chunk(0, 0, 0, true);
-            let _ = source.tile(0, 0, 0, || Ok(()));
-        }
-    }
-
-    // completely arbitrary region buffers never panic
-    for _ in 0..80 {
-        let len = rng.usize(10_000) + 1;
-        let bytes: Vec<u8> = (0..len).map(|_| rng.u8()).collect();
-        fs::write(&region_path, &bytes)?;
-        if let Ok(source) = Source::open(tmp.path(), |_| Ok(())) {
-            let _ = source.chunk(0, 0, 0, true);
-            let _ = source.tile(0, 0, 0, || Ok(()));
-        }
-    }
-
-    // invalid compression scheme tags in a chunk header must fail
     for scheme in [0u8, 5, 17, 127, 133, 255] {
         let mut bytes = good_region.clone();
         bytes[8196] = scheme;
@@ -158,11 +101,10 @@ fn damaged_region_and_chunk_bytes_fail_cleanly_without_panicking() -> Result<()>
         let source = Source::open(tmp.path(), |_| Ok(()))?;
         assert!(
             source.chunk(0, 0, 0, true).is_err(),
-            "seed={seed} scheme={scheme} accepted"
+            "scheme={scheme} accepted"
         );
     }
 
-    // structurally invalid NBT chunks must all return Err without panicking
     let mut bad_indices = [0u16; 4096];
     bad_indices[1337] = 2;
     let invalid_chunks: Vec<(&str, Vec<u8>)> = vec![
@@ -241,21 +183,87 @@ fn damaged_region_and_chunk_bytes_fail_cleanly_without_panicking() -> Result<()>
         let source = Source::open(tmp.path(), |_| Ok(()))?;
         assert!(
             source.chunk(0, 0, 0, true).is_err(),
-            "seed={seed} invalid chunk accepted: {label}"
+            "invalid chunk accepted: {label}"
         );
     }
     Ok(())
 }
 
-#[test]
-fn packed_palettes_and_signed_seam_crops_match_across_folder_and_zip() -> Result<()> {
-    let (mut rng, seed) = Rng::seeded(41);
+#[derive(Clone, Debug)]
+enum RegionDamage {
+    Truncate(usize),
+    FlipBits(Vec<(usize, u8)>),
+    Arbitrary(Vec<u8>),
+}
 
-    // exercise 1-entry uniform, 4-bit (2..=16), 5-bit (17..=32), 6-bit (33..=64) and 7-bit (65..=128)
-    for (case, &palette_len) in [1usize, 2, 16, 17, 32, 33, 65].iter().enumerate() {
-        let tmp = tempdir()?;
+fn region_damage() -> impl Strategy<Value = RegionDamage> {
+    prop_oneof![
+        (1usize..12_288).prop_map(RegionDamage::Truncate),
+        prop::collection::vec((0usize..12_288, 0u8..8), 1..=6).prop_map(RegionDamage::FlipBits),
+        prop::collection::vec(any::<u8>(), 1..=2048).prop_map(RegionDamage::Arbitrary),
+    ]
+}
+
+proptest! {
+    #![proptest_config(prop_config(128, 40))]
+
+    #[test]
+    fn damaged_region_and_chunk_bytes_fail_cleanly_without_panicking(damage in region_damage()) {
+        let tmp = tempdir().unwrap();
+        write_level(tmp.path()).unwrap();
+        let region_path = tmp.path().join("region/r.0.0.mca");
+        let good_nbt = valid_chunk_nbt(0, 0).unwrap();
+        let good_region = single_chunk_region(0, 0, &good_nbt).unwrap();
+
+        match damage {
+            RegionDamage::Truncate(raw) => {
+                let len = (raw % good_region.len().saturating_sub(1)).max(1);
+                fs::write(&region_path, &good_region[..len]).unwrap();
+                let source = Source::open(tmp.path(), |_| Ok(())).unwrap();
+                let res = source.chunk(0, 0, 0, true);
+                let _ = source.tile(0, 0, 0, || Ok(()));
+                if len < 8192 {
+                    prop_assert!(res.is_err(), "truncated header len={} accepted", len);
+                }
+            }
+            RegionDamage::FlipBits(flips) => {
+                let mut bytes = good_region;
+                for (pos, bit) in flips {
+                    let at = pos % bytes.len();
+                    bytes[at] ^= 1u8 << bit;
+                }
+                fs::write(&region_path, &bytes).unwrap();
+                if let Ok(source) = Source::open(tmp.path(), |_| Ok(())) {
+                    let _ = source.chunk(0, 0, 0, true);
+                    let _ = source.tile(0, 0, 0, || Ok(()));
+                }
+            }
+            RegionDamage::Arbitrary(bytes) => {
+                fs::write(&region_path, &bytes).unwrap();
+                if let Ok(source) = Source::open(tmp.path(), |_| Ok(())) {
+                    let _ = source.chunk(0, 0, 0, true);
+                    let _ = source.tile(0, 0, 0, || Ok(()));
+                }
+            }
+        }
+    }
+}
+
+proptest! {
+    #![proptest_config(prop_config(21, 41))]
+
+    #[test]
+    fn packed_palettes_and_signed_seam_crops_match_across_folder_and_zip(
+        palette_len in prop::sample::select(vec![1usize, 2, 16, 17, 32, 33, 65]),
+        slot_pattern in prop::collection::vec(0u16..128, 32..=128),
+        crops in prop::collection::vec(
+            (-16i32..=-1, 0i32..=15, -16i32..=-1, 0i32..=15, -16i32..=-1, 0i32..=15),
+            1..=4,
+        ),
+    ) {
+        let tmp = tempdir().unwrap();
         let dir = tmp.path().join("world");
-        write_level(&dir)?;
+        write_level(&dir).unwrap();
         let zip_path = tmp.path().join("world.zip");
 
         let states: Vec<State> = (0..palette_len)
@@ -274,9 +282,9 @@ fn packed_palettes_and_signed_seam_crops_match_across_folder_and_zip() -> Result
             })
             .collect();
 
-        // populate 2x2 chunks across X = -1 | 0 and Z = -1 | 0, and sections Y = -1 | 0
         let mut truth: BTreeMap<[i32; 3], State> = BTreeMap::new();
         let mut region_files: BTreeMap<[i32; 2], Vec<u8>> = BTreeMap::new();
+        let mut cursor = 0usize;
 
         for cx in [-1i32, 0] {
             for cz in [-1i32, 0] {
@@ -284,7 +292,6 @@ fn packed_palettes_and_signed_seam_crops_match_across_folder_and_zip() -> Result
                 for sy in [-1i8, 0] {
                     let mut indices = [0u16; 4096];
                     if palette_len == 1 {
-                        // uniform section with no LongArray
                         for ly in 0..16 {
                             for lz in 0..16 {
                                 for lx in 0..16 {
@@ -300,7 +307,8 @@ fn packed_palettes_and_signed_seam_crops_match_across_folder_and_zip() -> Result
                             for lz in 0..16 {
                                 for lx in 0..16 {
                                     let idx = (ly * 256 + lz * 16 + lx) as usize;
-                                    let slot = rng.usize(palette_len) as u16;
+                                    let slot = slot_pattern[cursor % slot_pattern.len()] % palette_len as u16;
+                                    cursor += 1;
                                     indices[idx] = slot;
                                     truth.insert(
                                         [cx * 16 + lx, i32::from(sy) * 16 + ly, cz * 16 + lz],
@@ -342,57 +350,40 @@ fn packed_palettes_and_signed_seam_crops_match_across_folder_and_zip() -> Result
                     "Status": "minecraft:full",
                     "sections": Value::List(sections_nbt)
                 });
-                let bytes = single_chunk_region(cx, cz, &fastnbt::to_bytes(&chunk_nbt)?)?;
+                let bytes = single_chunk_region(cx, cz, &fastnbt::to_bytes(&chunk_nbt).unwrap()).unwrap();
                 let rkey = [cx.div_euclid(32), cz.div_euclid(32)];
                 region_files.insert(rkey, bytes);
             }
         }
 
-        let mut zip = ZipWriter::new(fs::File::create(&zip_path)?);
-        let level_bytes = fs::read(dir.join("level.dat"))?;
-        zip.start_file("wrap/level.dat", SimpleFileOptions::default())?;
-        zip.write_all(&level_bytes)?;
+        let mut zip = ZipWriter::new(fs::File::create(&zip_path).unwrap());
+        let level_bytes = fs::read(dir.join("level.dat")).unwrap();
+        zip.start_file("wrap/level.dat", SimpleFileOptions::default()).unwrap();
+        zip.write_all(&level_bytes).unwrap();
         for ([rx, rz], bytes) in &region_files {
             let rel = format!("region/r.{rx}.{rz}.mca");
-            fs::write(dir.join(&rel), bytes)?;
-            zip.start_file(format!("wrap/{rel}"), SimpleFileOptions::default())?;
-            zip.write_all(bytes)?;
+            fs::write(dir.join(&rel), bytes).unwrap();
+            zip.start_file(format!("wrap/{rel}"), SimpleFileOptions::default()).unwrap();
+            zip.write_all(bytes).unwrap();
         }
-        zip.finish()?;
+        zip.finish().unwrap();
 
-        let zip_before = fs::read(&zip_path)?;
-        let from_dir = Source::open(&dir, |_| Ok(()))?;
-        let from_zip = Source::open(&zip_path, |_| Ok(()))?;
+        let zip_before = fs::read(&zip_path).unwrap();
+        let from_dir = Source::open(&dir, |_| Ok(())).unwrap();
+        let from_zip = Source::open(&zip_path, |_| Ok(())).unwrap();
 
-        // sample several random crops crossing X = -1|0, Y = -1|0, Z = -1|0
-        for sub in 0..6 {
-            let x0 = rng.range_i32(-16, -1);
-            let x1 = rng.range_i32(0, 15);
-            let z0 = rng.range_i32(-16, -1);
-            let z1 = rng.range_i32(0, 15);
-            let y0 = rng.range_i32(-16, -1);
-            let y1 = rng.range_i32(0, 15);
+        for (x0, x1, y0, y1, z0, z1) in crops {
             let bounds = Bounds::from_corners([x0, z0], [x1, z1], y0, y1);
-            let va = from_dir.crop(0, bounds, |_| Ok(()))?;
-            let vb = from_zip.crop(0, bounds, |_| Ok(()))?;
-            assert_eq!(
-                va, vb,
-                "seed={seed} case={case} sub={sub} folder != zip for palette_len={palette_len}"
-            );
-            assert_eq!(Volume::decode(&va.encode().unwrap()).unwrap(), va);
+            let va = from_dir.crop(0, bounds, |_| Ok(())).unwrap();
+            let vb = from_zip.crop(0, bounds, |_| Ok(())).unwrap();
+            prop_assert_eq!(&va, &vb);
+            prop_assert_eq!(&Volume::decode(&va.encode().unwrap()).unwrap(), &va);
             for k in 0..bounds.volume() {
                 let p = bounds.point(k);
                 let got = va.at(p).expect("point inside crop");
-                let expected = &truth[&p];
-                assert_eq!(
-                    got, expected,
-                    "seed={seed} case={case} sub={sub} palette_len={palette_len} p={p:?}"
-                );
+                prop_assert_eq!(got, &truth[&p], "p={:?}", p);
             }
         }
-        // archive must remain completely untouched (read-only guarantee)
-        assert_eq!(fs::read(&zip_path)?, zip_before);
-        let _ = rng.bool();
+        prop_assert_eq!(fs::read(&zip_path).unwrap(), zip_before);
     }
-    Ok(())
 }

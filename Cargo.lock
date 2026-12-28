@@ -1714,6 +1714,7 @@ dependencies = [
  "glam",
  "lz4-java-wrc",
  "png",
+ "proptest",
  "serde",
  "serde_json",
  "tempfile",

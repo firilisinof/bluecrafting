@@ -265,37 +265,29 @@ mod signs {
 mod properties {
     use super::*;
     use fastnbt::Value;
+    use proptest::prelude::*;
+    use proptest::test_runner::{FileFailurePersistence, RngSeed};
 
-    struct Rng(u64);
-
-    impl Rng {
-        fn seeded(salt: u64) -> (Self, u64) {
+    fn prop_config(cases: u32, salt: u64) -> ProptestConfig {
+        let default = ProptestConfig::default();
+        let rng_seed = if std::env::var_os("PROPTEST_RNG_SEED").is_some() {
+            default.rng_seed
+        } else {
             let seed = std::env::var("BLUECRAFTING_PROP_SEED")
                 .ok()
-                .and_then(|s| s.parse().ok())
+                .and_then(|s| s.parse::<u64>().ok())
                 .unwrap_or(0x1f82_a93c_4b7e_510d)
                 ^ salt;
-            (Self(seed), seed)
-        }
-
-        fn next(&mut self) -> u64 {
-            self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
-            let mut z = self.0;
-            z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-            z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-            z ^ (z >> 31)
-        }
-
-        fn usize(&mut self, upper: usize) -> usize {
-            (self.next() % upper as u64) as usize
-        }
-
-        fn u8(&mut self) -> u8 {
-            self.next() as u8
-        }
-
-        fn bool(&mut self) -> bool {
-            self.next() & 1 == 1
+            RngSeed::Fixed(seed)
+        };
+        ProptestConfig {
+            cases,
+            max_shrink_iters: 10_000,
+            rng_seed,
+            failure_persistence: Some(Box::new(FileFailurePersistence::WithSource(
+                "proptest-regressions",
+            ))),
+            ..default
         }
     }
 
@@ -304,49 +296,58 @@ mod properties {
         out.extend_from_slice(s.as_bytes());
     }
 
-    #[test]
-    fn limited_enforces_exact_byte_cap() {
-        let (mut rng, seed) = Rng::seeded(60);
-        for case in 0..200 {
-            let max = rng.usize(256) as u64;
-            let len = rng.usize(300);
-            let data: Vec<u8> = (0..len).map(|_| rng.u8()).collect();
-            let got = limited(data.as_slice(), max);
-            if len as u64 <= max {
-                assert_eq!(got.unwrap(), data, "seed={seed} case={case}");
+    proptest! {
+        #![proptest_config(prop_config(512, 60))]
+
+        #[test]
+        fn limited_enforces_exact_byte_cap(
+            max in 0u64..=256,
+            exact_bias in any::<bool>(),
+            delta in -2isize..=2,
+            data in prop::collection::vec(any::<u8>(), 0..=300),
+        ) {
+            let mut buf = data;
+            if exact_bias {
+                let target = (max as isize + delta).clamp(0, 300) as usize;
+                buf.resize(target, 0x5a);
+            }
+            let got = limited(buf.as_slice(), max);
+            if buf.len() as u64 <= max {
+                prop_assert_eq!(got.unwrap(), buf);
             } else {
-                assert!(got.is_err(), "seed={seed} case={case} len={len} max={max}");
+                prop_assert!(got.is_err());
             }
         }
-    }
 
-    #[test]
-    fn decode_never_panics_on_arbitrary_or_compound_prefixed_bytes() {
-        let (mut rng, _seed) = Rng::seeded(61);
-        for case in 0..400 {
-            let len = rng.usize(256);
-            let mut bytes = Vec::with_capacity(len + 3);
-            if case % 2 == 0 {
+        #[test]
+        fn decode_never_panics_on_arbitrary_or_compound_prefixed_bytes(
+            prefixed in any::<bool>(),
+            payload in prop::collection::vec(any::<u8>(), 0..=256),
+        ) {
+            let mut bytes = Vec::with_capacity(payload.len() + 3);
+            if prefixed {
                 bytes.extend([10, 0, 0]);
             }
-            for _ in 0..len {
-                bytes.push(rng.u8());
-            }
+            bytes.extend_from_slice(&payload);
             let _ = decode::<Value>(&bytes);
         }
     }
 
-    #[test]
-    fn deeply_nested_sign_messages_flatten_independently_of_tag_order() {
-        let (mut rng, seed) = Rng::seeded(62);
-        let words = ["Pier", "Gate", "North ", "East", "123", "Tower"];
-        for case in 0..60 {
-            let face = if rng.bool() {
-                "front_text"
-            } else {
-                "back_text"
-            };
-            let lines = 1 + rng.usize(4);
+    proptest! {
+        #![proptest_config(prop_config(128, 62))]
+
+        #[test]
+        fn deeply_nested_sign_messages_flatten_independently_of_tag_order(
+            front in any::<bool>(),
+            extra_depths in prop::collection::vec(1usize..=6, 0..=3),
+            first_depth in 68usize..=102,
+            word_picks in prop::collection::vec((0usize..6, any::<bool>(), any::<bool>()), 1..=32),
+            cut_raw in 0usize..4096,
+        ) {
+            let words = ["Pier", "Gate", "North ", "East", "123", "Tower"];
+            let face = if front { "front_text" } else { "back_text" };
+            let mut depths = vec![first_depth];
+            depths.extend(extra_depths);
             let mut bytes = vec![10, 0, 0, 9];
             write_str(&mut bytes, "block_entities");
             bytes.extend([10, 0, 0, 0, 1, 10]);
@@ -354,30 +355,24 @@ mod properties {
             bytes.push(9);
             write_str(&mut bytes, "messages");
             bytes.push(10);
-            bytes.extend_from_slice(&(lines as u32).to_be_bytes());
+            bytes.extend_from_slice(&(depths.len() as u32).to_be_bytes());
 
-            let mut expected = Vec::with_capacity(lines);
-            for line in 0..lines {
-                // exceed 64 levels on the first line so plain_lines handles the whole list
-                let depth = if line == 0 {
-                    68 + rng.usize(35)
-                } else {
-                    1 + rng.usize(6)
-                };
+            let mut expected = Vec::with_capacity(depths.len());
+            let mut cursor = 0usize;
+            for depth in depths {
                 let mut text_parts = Vec::with_capacity(depth);
                 let mut after_extra = Vec::with_capacity(depth);
                 for level in 0..depth {
+                    let (w_idx, put_text_after, use_empty_key) = word_picks[cursor % word_picks.len()];
+                    cursor += 1;
                     let word = if level % 7 == 0 || level + 1 == depth {
-                        words[rng.usize(words.len())]
+                        words[w_idx]
                     } else {
                         ""
                     };
                     let translate = if level % 11 == 0 { "key" } else { "" };
-                    let put_text_after = rng.bool();
-                    let use_empty_key = rng.bool();
                     text_parts.push(format!("{word}{translate}"));
 
-                    // emit optional fields before extra, or defer them until after extra
                     let mut deferred = Vec::new();
                     let emit_fields = |buf: &mut Vec<u8>| {
                         if !word.is_empty() {
@@ -419,26 +414,17 @@ mod properties {
             }
             bytes.extend([0, 0, 0]);
 
-            let decoded: Value = decode(&bytes)
-                .unwrap_or_else(|e| panic!("seed={seed} case={case} sign decode failed: {e:#}"));
+            let decoded: Value = decode(&bytes).unwrap();
             let json = serde_json::to_value(decoded).unwrap();
             let serialized = serde_json::to_string(&json).unwrap();
-            assert!(
-                !serialized.contains("FORBIDDEN_CMD"),
-                "seed={seed} case={case}"
-            );
-            assert_eq!(
-                json["block_entities"][0][face]["messages"],
-                serde_json::json!(expected),
-                "seed={seed} case={case}"
+            prop_assert!(!serialized.contains("FORBIDDEN_CMD"));
+            prop_assert_eq!(
+                &json["block_entities"][0][face]["messages"],
+                &serde_json::json!(expected)
             );
 
-            // truncating a valid nested sign must fail cleanly
-            let cut = rng.usize(bytes.len());
-            assert!(
-                decode::<Value>(&bytes[..cut]).is_err(),
-                "seed={seed} case={case} cut={cut}"
-            );
+            let cut = cut_raw % bytes.len();
+            prop_assert!(decode::<Value>(&bytes[..cut]).is_err());
         }
     }
 }
