@@ -23,6 +23,8 @@ Coverage alone is a weak goal. The first property tests raised it by less than o
 
 ## Baseline
 
+### Initial measurement (with inline test blocks)
+
 Measured at `9377e24` on 2026-12-28 with Rust 1.99.0 and LLVM 23.1.7. This is line coverage from the 115 regular native tests.
 
 | Part | Lines | Covered |
@@ -37,11 +39,39 @@ Measured at `9377e24` on 2026-12-28 with Rust 1.99.0 and LLVM 23.1.7. This is li
 
 The count leaves out dependencies, examples, files under `tests/`, files named `tests.rs` and the client audits. It also leaves out `apps/web`, which only runs as Wasm in a browser and is checked by the browser suite. Inline test modules in other files are still counted. The browser suite exercises the server too, but adds nothing to these numbers.
 
-There is no baseline yet for bugs caught, flaky tests or check time. Nothing runs automatically on GitHub.
+### Production-only baseline (M13.1)
+
+Measured at `bbbc45a` on 2026-12-28 with `python3 tests/coverage.py` (Rust 1.99.0, `cargo-llvm-cov` 0.9.4, 149 regular native tests).
+
+| Part | Lines | Covered |
+| --- | ---: | ---: |
+| `crates/blueprint` | 536 | 95.9% |
+| `crates/extraction` | 1,443 | 98.7% |
+| `crates/materials` | 881 | 95.9% |
+| `crates/minecraft` | 3,717 | 77.3% |
+| `crates/renderer` | 413 | 80.1% |
+| `apps/server` | 1,424 | 39.8% |
+| Total | 8,414 | 77.9% |
+
+The two tables differ for two reasons. First, `tests/coverage.py` excludes every `#[cfg(test)]` block inside source files, which removes 1,266 test lines from the denominator and lowers `apps/server` from 44.3% to 39.8% (at `727b5e8`, before M10.3 landed, the same script measured 77.1% in total across 8,097 lines and 39.8% for `apps/server`). Second, commits between `9377e24` and `bbbc45a` added property tests across all six crates and M10.3 added 317 well-covered production lines in `crates/extraction`.
+
+### Deliberate bugs baseline (M13.1)
+
+Measured on 2026-12-28 with `cargo-mutants` 27.1.0 (`-- --locked`). `blueprint` was measured at `727b5e8` and `materials` across `7866980` and `c7abc43` (identical `crates/blueprint` and `crates/materials` trees as `bbbc45a`).
+
+| Crate | Tested | Caught | Timeout | Missed | Unviable | Caught share (viable) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `crates/blueprint` | 442 | 341 | 1 | 84 | 16 | 80.3% (342 / 426) |
+| `crates/materials` | 376 | 272 | 1 | 93 | 10 | 74.6% (273 / 366) |
+| `crates/extraction` | Deferred until [M10](10-selection.md) is final | | | | | |
+
+The caught share counts a timeout as caught (without timeouts: 80.2% for `blueprint` and 74.5% for `materials`).
+
+There is no baseline yet for flaky tests or GitHub check time. Nothing runs automatically on GitHub yet.
 
 ## Tasks
 
-- [ ] **M13.1** Make the measurements repeatable. Add one documented command for coverage and one for deliberate bugs, such as `cargo llvm-cov` and `cargo mutants`. Leave all test code out of the coverage count and record the new baseline next to the old one. Record a baseline for deliberate bugs in `blueprint` and `materials`. Measure `extraction` once the detector and the wand from [M10](10-selection.md) are final.
+- [x] **M13.1** Make the measurements repeatable. Add one documented command for coverage and one for deliberate bugs, such as `cargo llvm-cov` and `cargo mutants`. Leave all test code out of the coverage count and record the new baseline next to the old one. Record a baseline for deliberate bugs in `blueprint` and `materials`. Measure `extraction` once the detector and the wand from [M10](10-selection.md) are final.
 - [ ] **M13.2** Add property-based tests for the rules that must always hold. Cover coordinates across zero and section seams, selection edits with undo and redo, saving and reopening, outlines, recipe totals, damaged input and the parts of the 3D model that must be redrawn. A failure must print what is needed to repeat it. Keep each failure that was found as a regular test.
 - [ ] **M13.3** Check every push on GitHub. Run formatting, Clippy for both targets, the Rust tests, coverage, and the browser tests that work there. Find out early whether the hosted machines can run WebGPU. List each test that stays local because it needs a private world, the official game files or a real GPU, and keep those in the local suite. Run the property tests with new random cases every night.
 - [ ] **M13.4** Raise coverage to the target. Start with the server, where crops, saves, worlds and game files are the least covered. Then cover the special models in `crates/minecraft`. Fail the check when coverage falls below the recorded value, and raise that value as coverage improves.
@@ -82,3 +112,10 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 - Integrated the six reviewed property test commits. All 138 regular Rust tests passed with both Clippy targets.
 - Reproduced the reported failure by removing all 4,096 bytes of the last row from a two-row texture. Added the original byte count to the [session packet](../architecture.md#resource-limits). The decoder now rejects a whole row missing or added in both previews and icons. The saved file format is unchanged.
 - The regression failed before the fix and passed afterward. The blueprint tests, Clippy, release build and the Models, Furniture, Game versions and Resources browser runs passed. Continue the test measurements in M13.1 alongside the detector comparison in M10.3.
+
+### M13.1 / 2026-12-28 / Coverage and mutation baselines
+
+- Added [coverage.py](../../tests/coverage.py) and documented the coverage and `cargo mutants` commands in the [verification plan](../verification.md#coverage-and-deliberate-bugs).
+- Ran `python3 tests/coverage.py` at `bbbc45a`: 77.9% total line coverage (8,414 production lines, excluding all `#[cfg(test)]` blocks) and 39.8% for `apps/server` (1,424 lines). Verified `--min-total 77.9 --min-server 39.8` passes while `--min-total 78.0` and `--min-server 39.9` exit non-zero.
+- Ran `cargo mutants` on `blueprint` (341 caught, 1 timeout, 84 missed, 16 unviable across 442 mutants, 80.3% caught share) and `materials` (272 caught, 1 timeout, 93 missed, 10 unviable across 376 mutants, 74.6% caught share).
+- Main surviving mutation groups for M13.5: in `blueprint`, `JavaVersion` conversions, `NoticeKind::incomplete`, `ChunkIssue::from_tile`, `Volume::validate` and `Models::unpack` boundary checks (`Selection` `|` vs `^` on disjoint bitfields are equivalent). In `materials`, `parts.rs` multi-block orientations, `recipe/defaults.rs` choice rules and `recipe/read.rs` JSON limit and furnace-type arms.

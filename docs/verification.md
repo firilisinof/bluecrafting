@@ -237,6 +237,20 @@ The first command writes a synthetic Java 1.21 region to memory, reads it back a
 
 For the current detector run `cargo test --locked -p extraction --test terrain` and `cargo test --locked -p extraction --test buildings -- --nocapture`. The latter checks all five calibration buildings individually. The two previously reserved cases now guard against regressions. Do not use their scores to tune the detector.
 
+## Coverage and deliberate bugs
+
+Install `llvm-tools-preview`, `cargo-llvm-cov` and `cargo-mutants` once before running these measurements.
+
+```sh
+python3 tests/coverage.py
+python3 tests/coverage.py --min-total 77.9 --min-server 39.8
+nice -n 15 env CARGO_BUILD_JOBS=2 cargo mutants -p blueprint -p materials -j 1 -- --locked
+```
+
+`tests/coverage.py` runs `cargo llvm-cov --locked --workspace --exclude bluecrafting-web --lcov` and counts only production Rust lines. It strips test files (`tests/`, `tests.rs`, `properties.rs`), examples, client audits, `terrain_probe` and inline `#[cfg(test)]` blocks. Pass `--min-total` and `--min-server` to fail when coverage drops below the recorded floor.
+
+The `cargo mutants` command runs with low CPU priority and a single worker so local checks stay responsive. Measure `extraction` with `-p extraction` once the detector and wand in [M10](milestones/10-selection.md) are final.
+
 ## Check a running server
 
 With the app running, `curl -i http://127.0.0.1:4317/api/status` shows the app version in the `X-Bluecrafting-Version` header and the SQLite version in the body. Check the browser network panel for local requests only.
