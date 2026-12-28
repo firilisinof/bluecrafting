@@ -278,3 +278,21 @@ fn one_and_two_block_walls_above_air_stay_attached_to_the_cliff() {
         assert!(!s.included(v.bounds.offset([-16, 0, 1])));
     }
 }
+
+#[test]
+fn sharp_polygon_keeps_neighbor_evidence_but_never_selects_the_exterior() {
+    let v = crop(|[_, y, _]| if y < 0 { "stone" } else { "air" });
+    let triangle = [[-19, 0], [18, -6], [18, 7]];
+    let mut before = extraction::polygon::selection(&v, &triangle).unwrap();
+    let added = v.bounds.offset([-19, -10, -1]);
+    before.set_override(added, Some(true));
+    let s = detect(&v, &before, |_| Ok::<_, ()>(())).unwrap();
+    for k in 0..v.bounds.volume() {
+        if before.outside(k) {
+            assert_eq!(s.bytes()[k as usize], before.bytes()[k as usize]);
+        } else if v.bounds.point(k)[1] < 0 {
+            assert_eq!(s.class(k), Class::Terrain, "{:?}", v.bounds.point(k));
+        }
+    }
+    assert!(s.included(added));
+}

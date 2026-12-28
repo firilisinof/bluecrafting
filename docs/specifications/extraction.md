@@ -40,7 +40,7 @@ These are local estimates. A room made entirely of stone can blend into solid gr
 
 On the map drag a rectangle or choose Polygon and click 3 to 256 corners. The last edge runs back to the first point. Continue accepts the outline. Reject crossing edges, repeated corners and a line with no area. Undo point removes the last corner. Switching to rectangle and back preserves an unfinished outline.
 
-The outline passes through block centers. Include centers inside and on an edge. At four or more pixels per block, shade the actual excluded columns on the map. Retain the smallest enclosing rectangle over the complete height range. Its size determines crop limits. Free decorations use their anchor column. Save the original footprint mask separately from suggestions and overrides. Explicit Add works on an excluded column. Clearing that addition restores the original boundary.
+The outline passes through block centers. Include centers inside and on an edge. At four or more pixels per block, shade the actual excluded columns on the map. Retain the smallest enclosing rectangle over the complete height range. Its size determines crop limits. At a sharp corner, the detector can still use ground height in a neighboring column of the rectangle. Outside columns cannot suggest a floor or receive a class. Free decorations use their anchor column. Save the original footprint mask separately from suggestions and overrides. Explicit Add works on an excluded column. Clearing that addition restores the original boundary.
 
 ## Selection tools
 

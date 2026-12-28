@@ -32,13 +32,20 @@ impl Ground {
         while i < len {
             let at = |i| start + i * step;
             let height = self.depth[at(i)];
-            if height == 0 || self.wall(at(i), height as usize) {
+            if height == 0
+                || self.cells[at(i)] == Kind::Outside
+                || self.wall(at(i), height as usize)
+            {
                 i += 1;
                 continue;
             }
             let left = i;
             i += 1;
-            while i < len && self.depth[at(i)] == height && !self.wall(at(i), height as usize) {
+            while i < len
+                && self.depth[at(i)] == height
+                && self.cells[at(i)] != Kind::Outside
+                && !self.wall(at(i), height as usize)
+            {
                 i += 1;
             }
             if left > 0
@@ -119,12 +126,12 @@ pub fn detect<E>(
         let y = key / plane;
         for i in 0..count {
             let k = key + i;
-            if previous.outside(k as u32) {
-                continue;
-            }
             let role = palette[row[if row.len() == 1 { 0 } else { i }] as usize];
-            ground.cells[k] = role;
-            solid &= role.natural();
+            if !previous.outside(k as u32) {
+                ground.cells[k] = role;
+                solid &= role.natural();
+            }
+            // at a sharp polygon corner the surrounding rectangle still supplies ground heights
             let depth = &mut ground.depth[k % plane];
             if role.natural() && usize::from(*depth) == y {
                 *depth += 1;

@@ -73,3 +73,9 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 - Added a fourth area on the same section at the sloped path. Labeled the steps and paving as construction and the soil underneath as ground. Three of the 75 construction positions were missing, all stone. Of 482 terrain positions, 34 dirt and two grass blocks stayed.
 - Across this second section Chrome 159 confirmed 3/847 missed construction and 36/1,967 retained terrain. The first section still had 0/616 missed and 22/2,401 retained. These small hand selections do not predict accuracy for the whole academy.
 - Next, use the M06.3 and M06.4 tools to fix the 61 disagreements, then reopen and repeat both comparisons offline.
+
+### M06.1 · 2026-12-28 · Check sharp polygon corners
+
+- Reproduced a column of uncertain stone at the end of an acute triangle over plain ground. Read support heights across the whole retained rectangle. Keep walls, floor spans and suggestions inside the outline. The triangle now excludes all ground while preserving every outside byte and a manual addition.
+- All eight detector tests, polygon.cjs and academy.cjs passed. Neither rectangular comparison changed. This fix uses no academy labels.
+- Next, preview and apply corrections under M06.3 and M06.4.
