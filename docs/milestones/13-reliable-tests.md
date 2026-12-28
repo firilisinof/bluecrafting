@@ -276,3 +276,9 @@ The clean macOS report after the preview and recipe tests covered 8,553 of 9,172
 - Added a [weekly and manual workflow](../../.github/workflows/mutations.yml) and a [single local command](../verification.md#coverage-and-deliberate-bugs). On a push only the small scoring tests run alongside the existing checks. The eight scheduled jobs each write one file containing the four counts. They keep no raw mutation files as artifacts.
 - Compared `cargo mutants --list` with the combined job lists. Blueprint had 446 changes and materials had 376. The four extraction jobs covered 1,850 and the two model baking jobs covered 739. All 3,411 names appeared exactly once. These are counts of proposed changes. Full scores are pending.
 - The [scoring tests](../../tests/test_mutations.py) passed. The report accepted 80%, failed 79.99% and combined unequal counts before comparing. A missing result, a failed baseline and a build timeout all failed the measurement. Reading the original blueprint output reproduced 342 of 426 viable changes. Checked the workflow syntax and action pins locally. A hosted measurement has yet to run.
+
+### M13.5 / 2026-12-28 / Stone under a separate room
+
+- A [height test](../../crates/extraction/tests/heights.rs) failed on a synthetic basement with a disconnected room. A single stone under that room made Bottom one block too low. The height scan counted stone supports across the entire level.
+- The [scan](../../crates/extraction/src/terrain/heights.rs) now records support by column and checks the lowest connected part of the basement. Stone under either end of the wall extends the suggested crop by one layer. Stone under the other room leaves it unchanged.
+- The regression failed before the fix and passed afterward. All 214 regular workspace tests and Clippy for extraction passed. The extraction baseline started on `7fa9230`, before this fix. The changed file needs a separate measurement.

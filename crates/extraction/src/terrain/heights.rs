@@ -45,23 +45,23 @@ struct Column {
 struct Level {
     occupied: u32,
     built: Vec<u64>,
-    footings: u32,
+    footings: Vec<u64>,
     grade: u32,
 }
 
+// one bit per column, allocated only at heights with structural evidence
+fn mark(bits: &mut Vec<u64>, column: usize, area: usize) {
+    if bits.is_empty() {
+        bits.resize(area.div_ceil(64), 0);
+    }
+    bits[column / 64] |= 1 << (column % 64);
+}
+
+fn has(bits: &[u64], column: usize) -> bool {
+    !bits.is_empty() && bits[column / 64] & (1 << (column % 64)) != 0
+}
+
 impl Level {
-    // one bit per column, allocated only at heights with structural evidence
-    fn mark(&mut self, column: usize, area: usize) {
-        if self.built.is_empty() {
-            self.built.resize(area.div_ceil(64), 0);
-        }
-        self.built[column / 64] |= 1 << (column % 64);
-    }
-
-    fn has(&self, column: usize) -> bool {
-        !self.built.is_empty() && self.built[column / 64] & (1 << (column % 64)) != 0
-    }
-
     fn follow(&mut self, width: usize, plane: usize, above: &[usize]) -> Vec<usize> {
         let mut next = Vec::new();
         if self.built.is_empty() {
@@ -69,7 +69,7 @@ impl Level {
         }
         // step down by one block, then follow that wall or floor sideways
         let mut take = |column: usize, next: &mut Vec<usize>| {
-            if self.has(column) {
+            if has(&self.built, column) {
                 self.built[column / 64] &= !(1 << (column % 64));
                 next.push(column);
             }
@@ -124,8 +124,10 @@ impl Survey {
                 let col = &mut columns[start + i];
                 level.occupied += u32::from(b != Block::Empty);
                 if b == Block::Built {
-                    level.mark(column, area);
-                    level.footings += u32::from(col.rock);
+                    mark(&mut level.built, column, area);
+                    if col.rock {
+                        mark(&mut level.footings, column, area);
+                    }
                 }
                 col.rock = b == Block::Rock;
                 if col.rock || b == Block::Ground {
@@ -148,7 +150,7 @@ impl Survey {
             if let Some(column) = inside[tile.bounds.offset(detail.anchor) as usize % plane] {
                 let level = &mut self.levels[detail.anchor[1].abs_diff(BOTTOM) as usize];
                 level.occupied += 1;
-                level.mark(column, area);
+                mark(&mut level.built, column, area);
             }
         }
     }
@@ -179,16 +181,22 @@ impl Survey {
         if bottom > first && !levels[bottom - 1].built.is_empty() {
             let mut active: Vec<usize> = (0..plane)
                 .filter(|&col| {
-                    levels[bottom].has(col) || bottom < top && levels[bottom + 1].has(col)
+                    has(&levels[bottom].built, col)
+                        || bottom < top && has(&levels[bottom + 1].built, col)
                 })
                 .collect();
             while !active.is_empty() && bottom > first {
-                active = levels[bottom - 1].follow(width, plane, &active);
-                if !active.is_empty() {
-                    bottom -= 1;
+                let next = levels[bottom - 1].follow(width, plane, &active);
+                if next.is_empty() {
+                    break;
                 }
+                active = next;
+                bottom -= 1;
             }
-            if bottom > first && bottom < grade.unwrap_or(first) && levels[bottom].footings > 0 {
+            if bottom > first
+                && bottom < grade.unwrap_or(first)
+                && active.iter().any(|&col| has(&levels[bottom].footings, col))
+            {
                 bottom -= 1;
             }
         }

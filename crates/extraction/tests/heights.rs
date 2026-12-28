@@ -148,3 +148,19 @@ fn no_ground_in_a_void_keeps_isolated_layers() {
     });
     assert_eq!(range, Ok([-2, 4]));
 }
+
+#[test]
+fn only_stone_under_the_connected_basement_extends_the_crop() {
+    // the wall steps sideways at the bottom. a separate room ends at the same height
+    for (stone_x, bottom) in [(-4, 0), (4, -1), (2, -1)] {
+        let range = suggest_heights(footprint(), &[], |b| {
+            Ok(support::volume(b, |[x, y, z]| match (x, y, z) {
+                (4, 1..=7, 0) | (2..=4, 0, 0) | (-4, 0..=2, 0) => "bricks",
+                (_, -1, 0) if x == stone_x => "stone",
+                (_, ..=6, _) => "dirt",
+                _ => "air",
+            }))
+        });
+        assert_eq!(range, Ok([bottom, 7]), "stone under x = {stone_x}");
+    }
+}
