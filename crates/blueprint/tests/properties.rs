@@ -634,14 +634,21 @@ fn models_encode_decode_round_trip_and_reject_corrupt_bytes() {
             "seed={seed} case={case}"
         );
 
-        // truncations inside the header or face table, or unaligned pixel tails, must fail cleanly
-        let pixel_start = encoded.len() - models.pixels.len();
-        for cut in [0, 1, 3, 4, pixel_start / 2, pixel_start, encoded.len() - 1] {
+        // any truncation (including whole missing texture rows) or trailing data must fail cleanly
+        let cut = rng.usize(encoded.len());
+        assert!(
+            Models::decode(&encoded[..cut], &v).is_err(),
+            "seed={seed} case={case} cut={cut}"
+        );
+        if models.pixels.len() >= 2 * ATLAS_WIDTH * 4 {
             assert!(
-                Models::decode(&encoded[..cut], &v).is_err(),
-                "seed={seed} case={case} cut={cut}"
+                Models::decode(&encoded[..encoded.len() - ATLAS_WIDTH * 4], &v).is_err(),
+                "seed={seed} case={case} missing full texture row accepted"
             );
         }
+        let mut extra_row = encoded.clone();
+        extra_row.resize(encoded.len() + ATLAS_WIDTH * 4, 255);
+        assert!(Models::decode(&extra_row, &v).is_err());
         let mut unaligned = encoded.clone();
         unaligned.push(1);
         assert!(Models::decode(&unaligned, &v).is_err());
