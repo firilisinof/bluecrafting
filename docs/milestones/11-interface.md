@@ -1,6 +1,6 @@
 # M11 Interface polish
 
-**Status** In progress
+**Status** Done
 
 **Depends on** [M10](10-selection.md)
 
@@ -177,3 +177,13 @@ Rendered the README, guide and interface specification locally at all four deskt
 ### M11.4 Library image, 2026-12-28
 
 The first library export in `cdb2964` passed the 820 × 610 size check, but the last 87 rows were a flat fill. The running page had paper there. Reopened the six saved guides in a new 820 × 610 window and captured the page again. Three exports were identical. Compared the decoded images with all six full-page captures and inspected the bottom row in the rendered README. The paper now reaches the edge. Repeated the four-size documentation check. The next step is to include this correction in the review.
+
+### Final review
+
+On 2026-12-28 Claude Opus 5.6 at high effort reviewed M11 from `500bafe` and gave the green flag at `5c9f367`. It inspected the implementation, tests, verification log, 49 contact sheets, individual desktop views and all six README images. It found the library export defect in `cdb2964` and confirmed the correction in `5c9f367`. Only documents and pictures changed after the final desktop pass at `2c66f69`. [Hosted checks](https://github.com/firilisinof/bluecrafting/actions/runs/52326743486) passed.
+
+The review noted two keyboard interruptions. While a detection result is pending, the camera responds to a mouse and ignores keys. Returning from a failed open loses keyboard focus. Reproduced both in Chrome. A long name can wrap just before the question mark in a Delete confirmation. The compact hover check used a real pointer at 820 × 610. At wider sizes its saved screenshots show the resting state.
+
+The [third desktop review](#m113-third-desktop-review-2026-12-28) and release checks cover every M11 task. The [consecutive runs](13-reliable-tests.md#m136--2026-12-28--consecutive-runs) are a separate M13.6 check.
+
+Next, finish the platform and keyboard corrections before the [M12.1 check](12-mac-app.md#tasks).

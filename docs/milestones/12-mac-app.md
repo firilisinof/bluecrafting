@@ -1,6 +1,6 @@
 # M12 Mac app
 
-**Status** Planned
+**Status** Ready
 
 **Depends on** [M11](11-interface.md)
 
