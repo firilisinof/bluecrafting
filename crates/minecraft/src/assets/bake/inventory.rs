@@ -20,7 +20,23 @@ fn still(model: &Value, depth: u8) -> Option<&str> {
         "model" => model["model"].as_str(),
         "special" => model["base"].as_str(),
         "condition" => next(&model["on_false"]),
-        "select" => next(&model["fallback"]).or_else(|| next(&model["cases"][0]["model"])),
+        "select" => {
+            if matches!(
+                model["property"].as_str(),
+                Some("display_context" | "minecraft:display_context")
+            ) {
+                let gui = |value: &Value| matches!(value.as_str(), Some("gui" | "minecraft:gui"));
+                if let Some(case) = model["cases"].as_array().and_then(|cases| {
+                    cases.iter().find(|case| {
+                        let when = &case["when"];
+                        gui(when) || when.as_array().is_some_and(|values| values.iter().any(gui))
+                    })
+                }) {
+                    return next(&case["model"]);
+                }
+            }
+            next(&model["fallback"]).or_else(|| next(&model["cases"][0]["model"]))
+        }
         "range_dispatch" => {
             next(&model["fallback"]).or_else(|| next(&model["entries"][0]["model"]))
         }
@@ -201,6 +217,23 @@ impl Baker<'_> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn gui_case_takes_priority_over_the_held_item() {
+        let held = json!({"type":"special","base":"item/held"});
+        for when in [json!("gui"), json!(["fixed", "gui", "ground"])] {
+            let mut select = json!({"type":"minecraft:select","property":"minecraft:display_context",
+                "cases":[{"when":"firstperson_righthand","model":held},
+                         {"when":when,"model":{"type":"model","model":"item/inventory"}}],
+                "fallback":held});
+            assert_eq!(still(&select, 0), Some("item/inventory"));
+            select["cases"][1]["when"] = json!("fixed");
+            assert_eq!(still(&select, 0), Some("item/held"));
+            select["cases"][1]["when"] = json!("gui");
+            select["property"] = json!("minecraft:context_dimension");
+            assert_eq!(still(&select, 0), Some("item/held"));
+        }
+    }
 
     #[test]
     fn use_the_idle_branch_of_item_definitions() {

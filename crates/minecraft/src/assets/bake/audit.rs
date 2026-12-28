@@ -358,6 +358,27 @@ fn copper_chests_and_poses_follow_the_release_and_oxidation_stage() -> Result<()
 }
 
 #[test]
+fn turtle_shells_use_the_armor_texture_for_the_release() -> Result<()> {
+    for (release, texture) in [
+        ("1.21.1", "models/armor/turtle_layer_1"),
+        ("1.21.2", "entity/equipment/humanoid/turtle_scute"),
+    ] {
+        let game = render_fixture(release, &[texture])?;
+        let mut baker = Baker {
+            atlas: Atlas::new(&game),
+            faces: vec![],
+            groups: Default::default(),
+        };
+        assert!(
+            baker
+                .armor(&serde_json::json!({"id":"minecraft:turtle_helmet"}), 1)
+                .is_some()
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn framed_clock_uses_the_idle_item_model() -> Result<()> {
     let mut game = render_fixture(
         "1.21.4",

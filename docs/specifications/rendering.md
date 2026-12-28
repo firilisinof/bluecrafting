@@ -61,7 +61,7 @@ Use the placed state for a static guide. Keep every detail on its block's select
 
 Resolve each model against the client's own files. Support variant rotations about Z, element rotations about multiple axes and texture entries that name a sprite and request translucency. Use the connected ice models where the release provides them. Keep the placed block independent of its inventory picture.
 
-For item definitions from 1.21.4 onward, show the idle model. Follow the fallback or first available case for selections and ranges, the inactive branch for conditions, the base for special renderers and the first usable layer for a composite. An icon can therefore omit a dynamic overlay.
+For item definitions from 1.21.4 onward, show the idle model. For a display context selection, use the case containing `gui`, including a list of contexts. For other selections and ranges use the fallback or first available case. Follow the inactive branch for conditions, the base for special renderers and the first usable layer for a composite. An icon can therefore omit a dynamic overlay.
 
 For items in a frame or on a stand, use a flat picture. When no texture shares the item ID, use the idle model’s first layer or a face from the block model. Clocks and compasses show a fixed image. Painting dimensions come from their variant in the client.
 

@@ -422,14 +422,15 @@ impl Baker<'_> {
         Ok(())
     }
 
-    fn armor(&mut self, item: &Value, layer: u8) -> Option<Paint> {
+    pub(super) fn armor(&mut self, item: &Value, layer: u8) -> Option<Paint> {
         let (material, _) = id(&item["id"]).split_once('_')?;
-        let kind = if material == "golden" {
-            "gold"
-        } else {
-            material
+        let equipment = self.atlas.data.version().data() >= 4080;
+        let kind = match material {
+            "golden" => "gold",
+            "turtle" if equipment => "turtle_scute",
+            _ => material,
         };
-        let name = if self.atlas.data.version().data() >= 4080 {
+        let name = if equipment {
             let slot = if layer == 2 {
                 "humanoid_leggings"
             } else {

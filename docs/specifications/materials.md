@@ -19,7 +19,9 @@ Resolve multipart objects in the full extraction before filtering by layer. The 
 - Identify fluid sources, flowing cells and waterlogged blocks separately. Show source placements without guessing how many reusable buckets the player owns.
 - Report unknown mappings, missing chunks and items unavailable in survival. Keep positions for diagnostics and identify affected blocks visually without displaying coordinates in the viewer. Mark affected totals incomplete. Never substitute air, a generic block or a zero cost.
 
-#### Placement details for all supported releases
+#### Placement details for Java 1.21
+
+These rules also apply to later releases.
 
 | Source | Count |
 | --- | --- |
@@ -37,7 +39,9 @@ Resolve multipart objects in the full extraction before filtering by layer. The 
 
 Count the finished item for decorated blocks. This list covers the placed banner and displayed equipment. It does not estimate cosmetic dyes, banner patterns, pottery sherds, armor trims, wear or custom text. Preserve those supported details in the volume.
 
-For newer releases, count Wildflowers by `flower_amount`, Leaf Litter by `segment_amount` and Resin Clumps by attached face. Tall Dry Grass occupies one cell. A Pale Moss Carpet can extend up the wall into the cell above its base. Count it once at the floor, with a split warning for an isolated upper part. Straw Beds follow the ordinary two-part bed rule. Wall torches and signs use their standing item. Test blocks and test instance blocks have no survival placement.
+#### Changes after Java 1.21
+
+Count Wildflowers by `flower_amount`, Leaf Litter by `segment_amount` and Resin Clumps by attached face. Tall Dry Grass occupies one cell. A Pale Moss Carpet can extend up the wall into the cell above its base. Count it once at the floor, with a split warning for an isolated upper part. Straw Beds follow the ordinary two-part bed rule. Wall torches and signs use their standing item. Test blocks and test instance blocks have no survival placement.
 
 ## Raw materials
 
