@@ -66,9 +66,11 @@ test(async({dir,pageFor})=>{
     }
     await serve({BLUECRAFTING_DATA_DIR:db,BLUECRAFTING_WORLD:join(dir,'absent'),BLUECRAFTING_JAR:join(dir,'absent')},async()=>{
         const page=await pageFor()
-        const opened=page.waitForResponse(r=>r.url()===origin+'/api/builds/'+saved.id+'/open')
-        await page.locator('.thumbnail').click()
-        const build=await (await opened).json()
+        const [opened]=await Promise.all([
+            page.waitForResponse(r=>r.url()===origin+'/api/builds/'+saved.id+'/open'),
+            page.locator('.thumbnail').click(),
+        ])
+        const build=await opened.json()
         assert.equal(build.version,dataVersion)
         await ready3d(page)
         const path=origin+'/api/worlds/'+build.job+'/crops/1'

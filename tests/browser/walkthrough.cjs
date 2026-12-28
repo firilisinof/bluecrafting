@@ -34,11 +34,15 @@ async function importZip(page){
     await open.click()
     const old=await Promise.race([pending,page.waitForTimeout(10000).then(()=>null)])
     assert.ok(old)
-    const deleted=page.waitForResponse(r=>r.url()===old&&r.request().method()==='DELETE')
-    await button(page,'Cancel').click()
-    await open.waitFor()
-    resume()
-    assert.equal((await deleted).status(),204)
+    const [deleted]=await Promise.all([
+        page.waitForResponse(r=>r.url()===old&&r.request().method()==='DELETE'),
+        (async()=>{
+            await button(page,'Cancel').click()
+            await open.waitFor()
+            resume()
+        })(),
+    ])
+    assert.equal(deleted.status(),204)
     assert.equal((await page.request.get(old)).status(),404)
     await open.click()
     await ready(page)
@@ -51,11 +55,12 @@ async function importZip(page){
     await ready(page)
     assert.equal(await page.locator('.crop-summary').innerText(),'X 685 to 723 Z 1186 to 1227 39 × 42 × 150')
     await outline(page,min,max,{detect:true})
-    const data=page.waitForResponse(r=>r.url().endsWith('/data'))
-    await button(page,'Continue').click()
+    const [response]=await Promise.all([
+        page.waitForResponse(r=>r.url().endsWith('/data')),
+        button(page,'Continue').click(),
+    ])
     await ready3d(page)
     assert.equal(await page.locator('.crop-size').innerText(),'185 × 206 × 250')
-    const response=await data
     const volume=await response.body()
     const at=index(volume,true)
     for(const z of [1207,1209,1211]){
@@ -327,9 +332,11 @@ async function reopen(page,state){
     assert.equal(totals(await report(page,final)).grass_block,8086)
     await button(page,'Library').click()
     await menu(page,renamed,'Delete')
-    const deletion=page.waitForResponse(r=>r.request().method()==='DELETE'&&r.url().includes('/api/builds/'))
-    await button(page,'Delete').click()
-    assert.equal((await deletion).status(),204)
+    const [deletion]=await Promise.all([
+        page.waitForResponse(r=>r.request().method()==='DELETE'&&r.url().includes('/api/builds/')),
+        button(page,'Delete').click(),
+    ])
+    assert.equal(deletion.status(),204)
     await page.locator('.library').waitFor({state:'detached'})
     await button(page,'Open a world').waitFor()
     assert.deepEqual(await (await page.request.get(origin+'/api/builds')).json(),[])

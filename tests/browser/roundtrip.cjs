@@ -16,12 +16,13 @@ test(async({dir,pageFor})=>{
         await button(page,'Open a world').click()
         await ready(page)
         await outline(page,[577,70,1094],[761,319,1299])
-        const data=page.waitForResponse(r=>r.url().endsWith('/data'))
-        await button(page,'Continue').click()
-        await game(page)
+        const [data]=await Promise.all([
+            page.waitForResponse(r=>r.url().endsWith('/data')),
+            button(page,'Continue').click().then(()=>game(page)),
+        ])
         await page.locator('canvas[data-ready=true]').waitFor()
-        const crop=(await data).url().replace(/\/data$/,'')
-        raw=await (await data).body()
+        const crop=data.url().replace(/\/data$/,'')
+        raw=await data.body()
         all=await (await post(page,crop+'/materials',null)).json()
         layer=await (await post(page,crop+'/materials',80)).json()
         selection=await (await page.request.get(crop+'/selection')).body()
@@ -36,8 +37,7 @@ test(async({dir,pageFor})=>{
         await pictures(page,1)
         const restored=page.waitForResponse(r=>r.url()===origin+'/api/builds/'+saved.id+'/open')
         const start=performance.now()
-        await page.locator('.thumbnail').click()
-        const res=await restored
+        const [res]=await Promise.all([restored,page.locator('.thumbnail').click()])
         assert.ok(res.ok(),await res.text())
         const opened=await res.json()
         const elapsed=Math.round(performance.now()-start)

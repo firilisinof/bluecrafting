@@ -242,3 +242,8 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 - Added Saves, Restore, Crop, Wand and Materials to the [push workflow](../../.github/workflows/checks.yml). The [browser runtime](../../tests/browser/runtime.cjs) can generate a Java 1.21 archive in each test's temporary directory. It contains 50 original JSON and PNG entries, with checkerboards and simple shapes. No test assertions or time limits changed. Local runs still use the real client by default.
 - In a local Rust check, opened the five synthetic saves and loaded their crops and models. No block or item picture was missing. The saved frame and diamond had their own entries, all four retained items matched and all six Harbor Gate layers summed to the expected inventory. Checked the workflow syntax and the [inventory of 64 browser scripts](../verification.md#automated-github-checks).
 - Browser and hosted timings are pending. The hosted checks exercise correctness on the software adapter. Speed measurements stay local.
+
+### M13.6 / 2026-12-28 / Private browser waits
+
+- Paired seven remaining response waits with the actions that trigger them in Java World, Roundtrip, Walkthrough and Performance. The cancellation check still releases the delayed import only once the home control is visible. The two measured clicks still start the clock after registering the listener.
+- All 68 browser files passed `node --check`. Of the 74 response waits, 72 are inside `Promise.all` and two join it immediately after reading the clock. No retries, longer waits or changed expectations. Browser runs are pending.
