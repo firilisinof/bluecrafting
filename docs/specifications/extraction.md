@@ -45,6 +45,8 @@ The [detector](../../crates/extraction/src/terrain.rs) uses connections across t
 5. Follow plants, trunks and leaves from excluded supports. Check detached groups by all six faces. With at least 64 placed blocks in the crop, remove clipped foliage and small pieces of path or soil up to 32 blocks. Keep isolated furnishings. An interior patch of loose stone or soil without paving can be at most eight blocks for this rule.
 6. Where elevated stone joins a run of constructed material at the side or above, follow the connected stone near that structure and mark it as construction. Leave detached stone walkways uncertain. Free decorations count as construction. Attached details follow their block.
 
+Treat ice, packed ice, brittle ice, blue ice and frosted ice as uncertain. Keep them in the selection for review. Ice next to a clipped group of leaves does not prove that the group is part of a building.
+
 These are estimates. Check especially where a foundation meets similar natural rock or where a path continues outside the outline. Use Terrain and cross sections to inspect the result. Compare both misses and extras against the [labeled buildings](../milestones/10-selection.md#evidence) before changing the rules.
 
 [CraftAssist’s ground estimator](https://github.com/facebookresearch/craftassist/blob/master/python/craftassist/heuristic_perception.py#L310-L329) documents failure cases involving buried objects. Test against hand-labeled samples before choosing thresholds. Measure both missing construction and unwanted terrain. Prioritize retaining construction.

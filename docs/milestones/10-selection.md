@@ -317,3 +317,10 @@ The reviewer noted two smaller timing changes against 1.0. The academy map took 
 The 144-cycle server reading rose from 114 MiB at cycle 95 to 136 MiB at 123, then ranged from 133 to 136 MiB through 144. On 2026-12-28 a 288-cycle repeat peaked at 137 MiB at cycle 98 and ended at 114 MiB. On a separate 500-cycle run the server reached its peak of 135 MiB at cycle 57. The last 50 readings ranged from 117 to 135 MiB with a median of 126 MiB. At 50-cycle intervals from 250 to 500, `vmmap -summary` counted 57,750 to 57,752 live allocations using 27.0 to 27.5 MiB. WebAssembly memory held at 65,929,216 bytes and the browser kept 69 listeners after warmup. Neither repeat showed continuing growth per edit.
 
 Next is [M11.1](11-interface.md#tasks). Include clearing a manually entered height and focusing a field while the suggestion arrives. Check the synthetic height route against exact bounds in [M13](13-reliable-tests.md).
+
+### M10.3 follow-up / 2026-12-28 / Ice near clipped leaves
+
+[Blue ice occurs in icebergs](https://www.minecraft.net/en-us/article/around-block--frozen-ocean). [Frosted ice can come from walking over water](https://www.minecraft.net/en-us/article/frosted-ice). The [classifier](../../crates/extraction/src/terrain/kind.rs) used to treat either as proof of construction. Both now follow the same uncertain rule as the other ice types. The change came from the block definitions, without tuning on the evaluation worlds.
+
+- In an isolated test, placed each type next to clipped foliage on each of six faces. In all 12 cases the ice stayed included and both it and the leaves remained uncertain. All 135 extraction checks passed.
+- The buildings, academy, terrain and full walkthrough scripts passed in Chrome. The automatic crops kept 885, 690 and 302,045 blocks in the lodge, round tower and academy. The corrected academy reopened offline with all 9,527,516 decisions and 251 material totals intact.

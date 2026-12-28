@@ -113,7 +113,7 @@ pub(super) fn kind(state: &State) -> Kind {
             Kind::Water
         }
         "lava" => Kind::Lava,
-        "brittle_ice" | "ice" | "packed_ice" => Kind::Ambiguous,
+        "brittle_ice" | "ice" | "packed_ice" | "blue_ice" | "frosted_ice" => Kind::Ambiguous,
         _ if id.ends_with("_leaves") => Kind::Hedge,
         _ if id.ends_with("_log") && !id.starts_with("stripped_") => Kind::Ambiguous,
         // common path and boundary materials can also be structural
