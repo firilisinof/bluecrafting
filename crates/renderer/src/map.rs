@@ -1,12 +1,12 @@
-use crate::gpu::Gpu;
+use crate::gpu::{Gpu, Vertices};
 use web_sys::HtmlCanvasElement;
-use wgpu::util::DeviceExt;
 
 pub struct MapGpu {
     gpu: Gpu,
     pipeline: wgpu::RenderPipeline,
     atlas: wgpu::Texture,
     group: wgpu::BindGroup,
+    tiles: Vertices,
 }
 
 impl MapGpu {
@@ -75,6 +75,7 @@ impl MapGpu {
             pipeline,
             atlas,
             group,
+            tiles: Vertices::default(),
         })
     }
 
@@ -124,13 +125,8 @@ impl MapGpu {
             });
             if !tiles.is_empty() {
                 let buffer =
-                    self.gpu
-                        .device
-                        .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                            label: Some("visible map tiles"),
-                            contents: bytemuck::cast_slice(tiles),
-                            usage: wgpu::BufferUsages::VERTEX,
-                        });
+                    self.tiles
+                        .replace(&self.gpu, "visible map tiles", bytemuck::cast_slice(tiles));
                 pass.set_pipeline(&self.pipeline);
                 pass.set_bind_group(0, &self.group, &[]);
                 pass.set_vertex_buffer(0, buffer.slice(..));

@@ -78,3 +78,33 @@ impl Gpu {
         }
     }
 }
+
+// keep frequently rewritten vertex data off the immutable scene buffers
+#[derive(Default)]
+pub(super) struct Vertices(Option<wgpu::Buffer>);
+
+impl Vertices {
+    pub fn reserve(&mut self, gpu: &Gpu, label: &'static str, bytes: u64) -> &wgpu::Buffer {
+        let size = bytes.max(1024).next_power_of_two();
+        // a single very detailed cut should not pin a large allocation on smaller layers
+        if let Some(buffer) = &self.0
+            && (buffer.size() < bytes || buffer.size() > (4 * size).max(4 << 20))
+        {
+            self.0 = None;
+        }
+        self.0.get_or_insert_with(|| {
+            gpu.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some(label),
+                size,
+                usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            })
+        })
+    }
+
+    pub fn replace(&mut self, gpu: &Gpu, label: &'static str, bytes: &[u8]) -> &wgpu::Buffer {
+        let buffer = self.reserve(gpu, label, bytes.len() as u64);
+        gpu.queue.write_buffer(buffer, 0, bytes);
+        buffer
+    }
+}

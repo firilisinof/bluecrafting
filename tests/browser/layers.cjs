@@ -10,6 +10,7 @@ test(async({dir,pageFor})=>{
     const column=['stone','copper_block','lapis_block','diamond_block','emerald_block']
     const names=['stone','block of copper','block of lapis lazuli','block of diamond','block of emerald']
     save(folder,{min:[0,-64,0],max:[66,319,4],block:(x,y,z)=>{
+        if(x===65&&z===1&&y===3)return 'blue_stained_glass'
         if(x>=62&&x<=66&&z>=0&&z<=4)return column[(y+65)%5]
         if(x<=4&&y>=0&&y<6&&z<=4){
             if(y===0)return 'gold_block'
@@ -118,8 +119,11 @@ test(async({dir,pageFor})=>{
         await label.waitFor({state:'hidden'})
         await pick(6,null)
         await pick(2,null)
+        // alternating solid and translucent ranges in two spatial chunks share the active plane
         await pick(12,'water')
+        await pick(65,'blue stained glass',1)
         await set(5)
+        await pick(65,names[4],1)
         await pick(6,'block of coal')
         await set(6)
         await pick(2,'bricks')
@@ -127,6 +131,15 @@ test(async({dir,pageFor})=>{
         await set(33)
         await look(0,-400)
         await pick(64,names[32%5])
+        await set(4)
+        await pick(65,'blue stained glass',3)
+        await pick(12,'water')
+        await set(3)
+        await pick(65,names[2],3)
+        await set(4)
+        await pick(65,'blue stained glass',3)
+        await set(33)
+        console.log('Translucent and solid ranges from both sides in separate chunks passed')
         console.log('Room, stair, fence, water, decoration, empty level, grid and hidden underside passed')
         const box=await slider.boundingBox()
         const sx=box.x+5.5,ex=box.x+box.width-5.5,sy=box.y+box.height/2

@@ -6,7 +6,10 @@ use std::collections::HashMap;
 use web_sys::HtmlCanvasElement;
 use wgpu::{util::DeviceExt, *};
 
-use crate::{Batch, Camera, Cut, Grid, Lower, MAX_FACES, Models, gpu::Gpu};
+use crate::{
+    Batch, Camera, Cut, Grid, Lower, MAX_FACES, Models,
+    gpu::{Gpu, Vertices},
+};
 use blueprint::ATLAS_WIDTH;
 
 #[derive(Clone, Copy)]
@@ -33,14 +36,23 @@ pub struct SceneGpu {
     depth: Texture,
     ids: Texture,
     chunks: Vec<Chunk>,
+    plane: Vertices,
+    outline: Vertices,
     anchors: HashMap<u32, u32>,
     pub faces: usize,
     pub theme: Theme,
     pub simplified: bool,
 }
 
+// all chunks on the cut share a single buffer, including separately sorted glass
+struct Plane {
+    buffer: Buffer,
+    next: u64,
+}
+
 struct Chunk {
     buffer: Buffer,
+    offset: u64,
     start: [u32; 3],
     count: u32,
     layers: Vec<u32>,
@@ -336,6 +348,8 @@ impl SceneGpu {
             depth,
             ids,
             chunks: vec![],
+            plane: Vertices::default(),
+            outline: Vertices::default(),
             anchors: resources.extras.iter().map(|d| (d.key, d.anchor)).collect(),
             faces: 0,
             theme,
@@ -353,7 +367,7 @@ impl SceneGpu {
     }
 
     pub fn upload(&mut self, batch: Batch) -> Result<(), String> {
-        self.add(batch, false)
+        self.add(batch, None)
     }
 
     pub fn refresh(
@@ -370,7 +384,7 @@ impl SceneGpu {
             .retain(|c| !c.slice && !dirty.contains(&c.start));
         self.faces = self.chunks.iter().map(|c| c.count as usize).sum();
         for &start in dirty {
-            self.add(grid.build(start)?, false)?;
+            self.add(grid.build(start)?, None)?;
         }
         self.chunks.sort_by_key(|c| !c.blend.is_empty());
         Ok(())
@@ -388,15 +402,29 @@ impl SceneGpu {
                 vec![]
             };
             self.chunks.retain(|c| !c.slice);
-            for b in batches {
-                self.add(b, true)?
+            let faces: usize = batches
+                .iter()
+                .map(|b| b.faces.len() + b.translucent.len())
+                .sum();
+            if faces != 0 {
+                let bytes = (faces * size_of::<crate::Instance>()) as u64;
+                let mut plane = Plane {
+                    buffer: self.plane.reserve(&self.gpu, "active plane", bytes).clone(),
+                    next: 0,
+                };
+                for batch in batches {
+                    self.add(batch, Some(&mut plane))?;
+                }
+                debug_assert_eq!(plane.next, bytes);
+            } else if cut.is_none() {
+                self.plane = Vertices::default();
             }
         }
         self.cut = cut;
         Ok(())
     }
 
-    fn add(&mut self, batch: Batch, slice: bool) -> Result<(), String> {
+    fn add(&mut self, batch: Batch, mut plane: Option<&mut Plane>) -> Result<(), String> {
         for (blend, instances, layers) in [
             (false, batch.faces, batch.layers),
             (true, batch.translucent, batch.translucent_layers),
@@ -404,25 +432,36 @@ impl SceneGpu {
             if instances.is_empty() {
                 continue;
             }
-            if !slice {
+            let bytes = bytemuck::cast_slice(&instances);
+            let (buffer, offset) = if let Some(plane) = &mut plane {
+                let offset = plane.next;
+                plane.next += bytes.len() as u64;
+                // translucent faces are uploaded once ordered for the current camera
+                if !blend {
+                    self.gpu.queue.write_buffer(&plane.buffer, offset, bytes);
+                }
+                (plane.buffer.clone(), offset)
+            } else {
                 self.faces += instances.len();
-            }
-            if self.faces > MAX_FACES {
-                return Err("Too much detail for one preview. Select a smaller area.".into());
-            }
-            let buffer = self
-                .gpu
-                .device
-                .create_buffer_init(&util::BufferInitDescriptor {
-                    label: Some("exposed block faces"),
-                    contents: bytemuck::cast_slice(&instances),
-                    usage: BufferUsages::VERTEX | BufferUsages::COPY_DST,
-                });
+                if self.faces > MAX_FACES {
+                    return Err("Too much detail for one preview. Select a smaller area.".into());
+                }
+                let buffer = self
+                    .gpu
+                    .device
+                    .create_buffer_init(&util::BufferInitDescriptor {
+                        label: Some("exposed block faces"),
+                        contents: bytes,
+                        usage: BufferUsages::VERTEX | BufferUsages::COPY_DST,
+                    });
+                (buffer, 0)
+            };
             self.chunks.push(Chunk {
                 buffer,
+                offset,
                 start: batch.start,
                 layers,
-                slice,
+                slice: plane.is_some(),
                 count: instances.len() as u32,
                 order: None,
                 blend: if blend { instances } else { Vec::new() },
@@ -455,9 +494,11 @@ impl SceneGpu {
                 };
                 sort_key([cell % w, cell / w / d, cell / w % d])
             });
-            self.gpu
-                .queue
-                .write_buffer(&chunk.buffer, 0, bytemuck::cast_slice(&chunk.blend));
+            self.gpu.queue.write_buffer(
+                &chunk.buffer,
+                chunk.offset,
+                bytemuck::cast_slice(&chunk.blend),
+            );
         }
         if reorder {
             self.chunks
@@ -582,7 +623,7 @@ impl SceneGpu {
                 if range.is_empty() {
                     continue;
                 }
-                pass.set_vertex_buffer(0, chunk.buffer.slice(..));
+                pass.set_vertex_buffer(0, chunk.buffer.slice(chunk.offset..));
                 pass.draw(0..4, range);
             }
         }
@@ -656,14 +697,9 @@ impl SceneGpu {
             }
         }
         if !lines.is_empty() {
-            let buffer = self
-                .gpu
-                .device
-                .create_buffer_init(&util::BufferInitDescriptor {
-                    label: Some("outline segments"),
-                    contents: bytemuck::cast_slice(&lines),
-                    usage: BufferUsages::VERTEX,
-                });
+            let buffer =
+                self.outline
+                    .replace(&self.gpu, "outline segments", bytemuck::cast_slice(&lines));
             let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
                 color_attachments: &[color(&output, LoadOp::Load)],
                 ..Default::default()

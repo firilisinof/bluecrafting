@@ -220,6 +220,8 @@ test(async({dir,pageFor})=>{
                 await page.evaluate(async()=>{await window.lastQueue.onSubmittedWorkDone();await new Promise(r=>requestAnimationFrame(r))})
                 const interactions=await page.evaluate(cuts)
                 for(const [kind,t] of Object.entries(interactions)){
+                    // all solid layers fit the capacity of layer 1
+                    if(name==='controlled')assert.equal(t.buffers,0,'unexpected layer buffer allocation')
                     console.log(name,kind,'submit ms',stats(t.submit),'new vertex buffers',t.buffers,'bytes',t.bytes)
                     console.log(name,kind,'gpu done ms',stats(t.complete),'next frame ms',stats(t.present),'over 100 ms',t.present.filter(x=>x>=100).length)
                 }
