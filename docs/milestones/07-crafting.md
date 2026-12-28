@@ -1,6 +1,6 @@
 # M07 Raw materials and crafting
 
-**Status** Planned
+**Status** Ready
 
 **Depends on** [M06](06-extraction.md)
 

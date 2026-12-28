@@ -1,6 +1,6 @@
 # M06 Assisted extraction and correction tools
 
-**Status** In progress
+**Status** Done
 
 **Depends on** [M05](05-library.md)
 
@@ -161,3 +161,10 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 - A repeat run timed out during test setup when a cached client and a rejected GPU request hid the canvas before the browser test saw it. The game data helper now waits for the editor canvas to attach. Each caller still waits for the required visible state, including Retry preview in this case.
 - Detection-device passed three consecutive times in Chrome 159, each including cold and warm cache runs. Detection-retry, terrain and draft passed again.
 - Next, submit the post-review changes and results to Opus 5.6.
+
+### M06 · 2026-12-28 · Complete
+
+- Claude Opus 5.6 at high effort returned **GREEN FLAG M06** on `ef5fac6..6af90cb`. It reviewed the code, tests, log, 46 full-size screenshots and six contact sheets. The second review of `6af90cb..9ad51cc` checked all four optional changes and 15 full-size screenshots. It confirmed the fixes and returned **GREEN FLAG M06** again. No open review findings or visual exceptions.
+- Formatting, 64 workspace tests, the separate client model audit, native and WebAssembly Clippy and the diff check passed. All 42 browser scripts passed before the review. Added the graphics recovery case and repeated the affected browser checks afterward. Chrome 159 on Apple Metal repeated the academy test at `9ad51cc` with the same 61 corrections, matching 9,527,516 decisions and 252 item totals offline. All 87 source hashes matched.
+- Detection is a starting point. The separate academy sample still needed three additions and 36 removals. Check the foundation and connected ground before saving.
+- Next, read recipes from local game data in M07.1.
