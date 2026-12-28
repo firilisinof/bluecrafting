@@ -540,6 +540,23 @@ fn history_random_walks_match_snapshot_model_across_suggestion_updates() {
     }
 }
 
+fn oracle_family(name: &str) -> &str {
+    match name {
+        "minecraft:stone_bricks"
+        | "minecraft:stone_brick_stairs"
+        | "minecraft:stone_brick_slab" => "stone_bricks",
+        "minecraft:oak_planks" | "minecraft:oak_stairs" => "oak",
+        other => other,
+    }
+}
+
+fn oracle_solid(name: &str) -> bool {
+    !matches!(
+        name,
+        "minecraft:air" | "minecraft:short_grass" | "minecraft:water"
+    )
+}
+
 fn naive_wand(work: &Work<'_>, seed: u32, wand: Wand) -> (BTreeSet<u32>, bool) {
     let b = work.volume.bounds;
     let start = &work.volume.palette[work.cells[seed as usize] as usize];
@@ -554,11 +571,8 @@ fn naive_wand(work: &Work<'_>, seed: u32, wand: Wand) -> (BTreeSet<u32>, bool) {
         match wand.mode {
             Match::Material => s.name == start.name,
             Match::State => s == start,
-            Match::Family => {
-                // use wand with limit 1 on a 2-block probe? no, check same mode via single-step
-                true
-            }
-            Match::Solid => true,
+            Match::Family => oracle_family(&s.name) == oracle_family(&start.name),
+            Match::Solid => oracle_solid(&s.name),
         }
     };
     let mut visited = BTreeSet::from([seed]);
@@ -657,19 +671,17 @@ fn wand_matches_bfs_oracle_and_is_symmetric_on_connected_components() {
                 assert!(work.revealed || s.included(k));
             }
 
-            // exact oracle comparison for Material and State modes
-            if matches!(mode, Match::Material | Match::State) {
-                let (expected, exp_trunc) = naive_wand(&work, start, wand);
-                assert_eq!(
-                    keys, expected,
-                    "seed={seed} case={case} mode={mode:?} dirs={directions:?}"
-                );
-                assert_eq!(
-                    found.truncated(),
-                    exp_trunc,
-                    "seed={seed} case={case} limit={limit}"
-                );
-            }
+            // exact oracle comparison across all four wand modes
+            let (expected, exp_trunc) = naive_wand(&work, start, wand);
+            assert_eq!(
+                keys, expected,
+                "seed={seed} case={case} mode={mode:?} dirs={directions:?}"
+            );
+            assert_eq!(
+                found.truncated(),
+                exp_trunc,
+                "seed={seed} case={case} limit={limit}"
+            );
 
             // for symmetric directions without truncation, every member finds the same component
             if symmetric && !found.truncated() {
