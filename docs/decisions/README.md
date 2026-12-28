@@ -123,6 +123,8 @@ The product owner found both too naive in 1.0. They need to be more precise and 
 
 Package the app with Tauri and support installing it with Homebrew and with Nix. The product owner chose all three on 2026-12-28. This changes how the player launches the app. [D01](#d01-run-entirely-on-the-players-mac) still applies, so everything runs on the player's Mac and works offline after setup. `./run.sh` stays for development.
 
+For this milestone, prepare and verify both packages locally. Public distribution, signing and notarization are separate release steps.
+
 ## D22. License under MIT
 
 The code uses the [MIT license](../../LICENSE) since 2026-12-28. The Barlow font and the code adapted from Deepslate keep their own notices. Check the license of each new dependency, icon, font or data file before adding it.
