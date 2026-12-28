@@ -182,7 +182,7 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 - The [route test](../../apps/server/src/worlds/tests.rs) now requires `[3, 6]` for both outlines. The grass at Y 3 supplies the lower fifth of supported surfaces and the plank walls end at Y 6. An ungenerated chunk returns HTTP 422 with instructions for manual entry.
 - Dropping the request before the next tile stops a scan of readable terrain. A missing chunk on a live request still reports a read error. In separate runs, the new test failed when the chunk progress check always succeeded and when the error handler treated all requests as disconnected.
 - All 22 tests in `cargo test --locked -p bluecrafting-server` and the server Clippy check passed.
-- The production report measured 8,519 of 9,164 lines overall and 1,333 of 1,462 server lines on macOS. Raised the minimums to 92.7% and 91.1%, allowing for the previously measured Linux difference in extraction. Confirm the new floors on the next push.
+- The production report measured 8,519 of 9,164 lines overall and 1,333 of 1,462 server lines on macOS. Raised the minimums to 92.7% and 91.1%, allowing for the previously measured Linux difference in extraction. Both floors passed on `e1d1a55`.
 
 ### M13.5 / 2026-12-28 / Lid depth and mattress sides
 
@@ -242,7 +242,7 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 - Added Saves, Restore, Crop, Wand and Materials to the [push workflow](../../.github/workflows/checks.yml). The [browser runtime](../../tests/browser/runtime.cjs) can generate a Java 1.21 archive in each test's temporary directory. It contains 50 original JSON and PNG entries, with checkerboards and simple shapes. No test assertions or time limits changed. Local runs still use the real client by default.
 - In a local Rust check, opened the five synthetic saves and loaded their crops and models. No block or item picture was missing. The saved frame and diamond had their own entries, all four retained items matched and all six Harbor Gate layers summed to the expected inventory. Checked the workflow syntax and the [inventory of 64 browser scripts](../verification.md#automated-github-checks).
 - On a clean local copy without private inputs, the five new checks and the three original ones passed in 34 s on Metal and 41 s on SwiftShader. The browser reported the software adapter after forcing it on this Mac.
-- Added Focus and Keyboard after both passed unchanged with the same archive on both adapters. Together they took another 14 s on each. These times cover only the browser scripts. Hosted build times are pending.
+- Added Focus and Keyboard after both passed unchanged with the same archive on both adapters. Together they took another 14 s on each. These times cover only the browser scripts. The first hosted run below covers the original eight scripts.
 
 ### M13.6 / 2026-12-28 / Private browser waits
 
@@ -262,4 +262,11 @@ Each mistake applied separately to a clean copy. All five failed locally at the 
 | Browser | Expected success for oversized bounds | `crop.cjs` reported HTTP 422 against 200 with the generated client on SwiftShader |
 | Coverage | Removed the idle client eviction test | Server coverage fell to 90.22%, below the unchanged 91.10% floor |
 
-The clean macOS report after the preview and recipe tests covered 8,553 of 9,172 production lines (93.25%) and 1,333 of 1,462 server lines (91.18%). Check the Linux result before raising the combined floor.
+The clean macOS report after the preview and recipe tests covered 8,553 of 9,172 production lines (93.25%) and 1,333 of 1,462 server lines (91.18%).
+
+### M13.4 and M13.6 / 2026-12-28 / First hosted run with the generated client
+
+- Both jobs passed on `e1d1a55`. Linux reported 93.1% over 9,183 production lines, including 91.2% over 1,462 server lines. The table rounds to one decimal place. Raised the total minimum from 92.7% to 93.0% and kept the server at 91.1% so each threshold holds before rounding.
+- macOS counted the same 9,183 lines, with 8,564 covered. Checking that report at 93.0% and 91.1% passed. Raising the limits to the displayed 93.3% and 91.2% failed at 93.26% and 91.18%.
+- Rust took 201 s and the browser job took 194 s. All eight scripts finished in 65 s. The five with the generated client took 39 s. Chromium 151 on hosted macOS found no default adapter and used SwiftShader with `--enable-unsafe-webgpu`.
+- A review of both logs found no private paths, names, email addresses or private world details. The separate failure trials still need the same review.
