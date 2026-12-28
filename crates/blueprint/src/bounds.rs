@@ -123,6 +123,21 @@ mod tests {
                 .size(),
             [1; 3]
         );
+        // Keep the crop small so neither size limit can hide a border error.
+        for (edge, valid) in [
+            (-WORLD_LIMIT - 1, false),
+            (-WORLD_LIMIT, true),
+            (WORLD_LIMIT, true),
+            (WORLD_LIMIT + 1, false),
+        ] {
+            for corner in [[edge, 0], [0, edge]] {
+                let cell = Bounds::from_corners(corner, corner, 0, 0);
+                assert_eq!(cell.validate().is_ok(), valid, "{corner:?}");
+                if valid {
+                    assert_eq!(cell.section(0), cell);
+                }
+            }
+        }
     }
 
     #[test]

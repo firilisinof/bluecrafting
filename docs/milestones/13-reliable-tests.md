@@ -300,6 +300,22 @@ Review of all 15 job logs found no personal paths, names, email addresses, token
 - On the Ubuntu push run for `1054b7a`, all four [runner tests](../../tests/test_mutations.py) passed without skips. The child inherited the limit, reserved 1 MiB and got `ENOMEM` at 8 GiB. The parent recovered its previous limits.
 - The [height scan unit test](../../crates/extraction/src/terrain/heights.rs) checks an empty level and all 130 columns after marking four across three words. In a separate copy, replacing `has` with `true` failed the empty level check in the library tests, before the integration tests traverse a basement. Restoring it passed all seven library tests. The same test passed on the original helpers in isolation and failed on all 19 proposed changes to `mark` and `has`. All 121 extraction tests and native Clippy passed on macOS.
 
+### M13.5 / 2026-12-28 / Blueprint at the world border
+
+- The [first hosted run](https://github.com/firilisinof/bluecrafting/actions/runs/52336865999) completed the blueprint job on `97c414f`. Of 450 changes, 420 failed a test, one timed out, 13 passed and 16 failed to compile. That gives 421 of 434 viable changes (97.0%), or 420 of 433 (97.0%) with the timeout left out. Test failures alone accounted for 96.8% of all viable changes.
+- A huge crop spanning both borders can fail a size check even if a border check is broken. The [bounds test](../../crates/blueprint/src/bounds.rs) now checks single cells at the inclusive limits on each axis and one block beyond. The only section of each valid cell must be that cell.
+- On `6af1570` with these examples, the single bounds test caught the three surviving validation changes and the change to `Bounds::section` that had timed out. Requiring both borders to be crossed admitted a cell beyond the negative limit. Changing `>` to `==` or `>=` rejected a cell at the positive limit. Dividing a section coordinate by 16 instead of multiplying it reversed the bounds of a distant cell. All 29 blueprint tests and native Clippy passed on macOS.
+
+The other ten changes still count as missed. The three [encoder](../../crates/blueprint/src/volume.rs) changes affect spare capacity and can affect allocation cost. None changes the bytes saved. Here `n` is the number of palette indices stored in a section.
+
+| Change | Why the result stays the same |
+| --- | --- |
+| OR to XOR in [selection](../../crates/blueprint/src/selection.rs) at `MANUAL`, `apply_suggestions`, `included`, both joins in `set_suggestion` and the join in `set_override` | Each pair of masks is disjoint. Class uses bits 0 and 1, outside uses bit 2 and the manual decisions use bits 3 and 4. Each of the six joins gives the same byte. |
+| Delete the `[0]` case in `Volume::expand` | The general uniform case writes zeros to a slice already filled with zeros. Each row is visited once. |
+| Reserve `4n` bytes per section in `Volume::encode` | A uniform section still requests four bytes. Larger sections overestimate. At 64 million indices the hint requests at most 256 million bytes. |
+| Reserve `4 + n` bytes per section | A uniform section requests one extra byte. With more than two indices the buffer can grow during the same two-byte writes. |
+| Reserve `2 + 2 / n` bytes per section | Validation requires at least one index per section. The division is defined and the buffer can grow as needed. |
+
 ### M13.5 / 2026-12-28 / Stone under a separate room
 
 - A [height test](../../crates/extraction/tests/heights.rs) failed on a synthetic basement with a disconnected room. A single stone under that room made Bottom one block too low. The height scan counted stone supports across the entire level.
