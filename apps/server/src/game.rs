@@ -12,7 +12,7 @@ use std::{
 
 use anyhow::{Context, Result, ensure};
 use axum::{
-    Json, Router,
+    Extension, Json, Router,
     extract::{Path as Route, State},
     http::StatusCode,
     response::{IntoResponse, Response},
@@ -25,7 +25,7 @@ use tempfile::NamedTempFile;
 use tokio::task::spawn_blocking;
 use uuid::Uuid;
 
-use crate::worlds::{Input, pick};
+use crate::worlds::{Input, Inputs};
 
 struct Attempt {
     id: String,
@@ -154,8 +154,12 @@ impl Client {
         }
     }
 
-    fn import(&self, attempt: &Attempt) -> Result<Option<(GameData, NamedTempFile)>> {
-        let Some(path) = pick(Input::Client(self.version), &attempt.cancelled)? else {
+    fn import(
+        &self,
+        attempt: &Attempt,
+        inputs: &Inputs,
+    ) -> Result<Option<(GameData, NamedTempFile)>> {
+        let Some(path) = inputs.pick(Input::Client(self.version), &attempt.cancelled)? else {
             return Ok(None);
         };
         let report = |percent| -> Result<()> {
@@ -224,6 +228,7 @@ async fn cancel(
 
 async fn start(
     State(game): State<Game>,
+    Extension(inputs): Extension<Arc<Inputs>>,
     Route(version): Route<JavaVersion>,
 ) -> Result<String, (StatusCode, &'static str)> {
     let client = game
@@ -252,7 +257,7 @@ async fn start(
     tokio::spawn(async move {
         let worker = client.clone();
         let control = attempt.clone();
-        let task = spawn_blocking(move || worker.import(&control));
+        let task = spawn_blocking(move || worker.import(&control, &inputs));
         let Ok(result) = tokio::time::timeout(Duration::from_secs(300), task).await else {
             client.stop(
                 &attempt.id,

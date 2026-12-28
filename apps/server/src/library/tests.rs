@@ -384,3 +384,65 @@ async fn saving_and_reopening_preserves_each_game_version() {
         assert_eq!(library.open(&saved.id).await.unwrap(), (saved, draft));
     }
 }
+
+#[tokio::test]
+async fn format_load_rejects_mismatched_id_and_size() {
+    let dir = tempdir().unwrap();
+    let draft = sample();
+    let size = draft
+        .selection
+        .occupied(&draft.volume)
+        .unwrap()
+        .bounds
+        .size();
+    let saved = Saved {
+        id: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".into(),
+        token: "0123456789abcdef0123456789abcdef".into(),
+        name: "Pier".into(),
+        size,
+    };
+    let checksum = format::write(dir.path(), &draft, &saved).unwrap();
+    let file = format::path(dir.path(), &saved.token).unwrap();
+    assert!(format::load(&file, checksum, &saved).is_ok());
+
+    let wrong_id = Saved {
+        id: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb".into(),
+        ..saved.clone()
+    };
+    assert!(format::load(&file, checksum, &wrong_id).is_err());
+
+    let wrong_size = Saved {
+        size: [size[0] + 1, size[1], size[2]],
+        ..saved
+    };
+    assert!(format::load(&file, checksum, &wrong_size).is_err());
+}
+
+#[tokio::test]
+async fn concurrent_saves_with_same_token_commit_at_most_once() {
+    let dir = tempdir().unwrap();
+    let pool = crate::open_database(dir.path()).await.unwrap();
+    let lib_a = Library::new(pool.clone(), dir.path());
+    let lib_b = Library::new(pool, dir.path());
+    let mut current = lib_a.save(sample(), "Race", None, None).await.unwrap();
+
+    // race two independent Library handles sharing the same database and token
+    for round in 0..16 {
+        let prev = current.clone();
+        let name_a = format!("A {round}");
+        let name_b = format!("B {round}");
+        let (a, b) = tokio::join!(
+            lib_a.save(sample(), &name_a, Some(&prev), None),
+            lib_b.save(sample(), &name_b, Some(&prev), None),
+        );
+        match (a, b) {
+            (Ok(won), Err(err)) | (Err(err), Ok(won)) => {
+                assert_eq!(err, STALE);
+                current = won;
+            }
+            (Ok(_), Ok(_)) => panic!("both concurrent saves committed on round {round}"),
+            (Err(ea), Err(eb)) => panic!("both concurrent saves failed: {ea:?} {eb:?}"),
+        }
+        assert_eq!(lib_a.open(&current.id).await.unwrap().0, current);
+    }
+}

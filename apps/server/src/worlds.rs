@@ -3,7 +3,6 @@ mod heights;
 
 use std::{
     collections::HashMap,
-    env,
     path::PathBuf,
     process::{Command, Stdio},
     sync::{
@@ -15,7 +14,7 @@ use std::{
 
 use anyhow::{Context, Result, ensure};
 use axum::{
-    Json, Router,
+    Extension, Json, Router,
     extract::{Path, State},
     http::StatusCode,
     response::{IntoResponse, Response},
@@ -56,49 +55,57 @@ impl Job {
     }
 }
 
+// paths are fixed at launch, never supplied by a browser request
+#[derive(Default)]
+pub struct Inputs {
+    pub world: Option<PathBuf>,
+    pub jar: Option<PathBuf>,
+}
+
 pub enum Input {
     World,
     Client(JavaVersion),
 }
 
-// only a native pick or an explicit launch-time input can grant access to a path
-pub fn pick(input: Input, cancel: &AtomicBool) -> Result<Option<PathBuf>> {
-    let variable = match input {
-        Input::World => "BLUECRAFTING_WORLD",
-        Input::Client(_) => "BLUECRAFTING_JAR",
-    };
-    if let Some(path) = env::var_os(variable) {
-        return Ok(Some(PathBuf::from(path)));
-    }
-    let picker = option_env!("BLUECRAFTING_PICKER")
-        .context("Choose a local file on macOS, or set a launch-time input")?;
-    let mut command = Command::new(picker);
-    match input {
-        Input::World => command.arg("world"),
-        Input::Client(version) => command.args(["jar", version.id()]),
-    };
-    let mut child = command
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .context("Cannot start the macOS file chooser")?;
-    while child.try_wait()?.is_none() {
-        if cancel.load(Ordering::Relaxed) {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Ok(None);
+impl Inputs {
+    pub fn pick(&self, input: Input, cancel: &AtomicBool) -> Result<Option<PathBuf>> {
+        let path = match input {
+            Input::World => &self.world,
+            Input::Client(_) => &self.jar,
+        };
+        if path.is_some() {
+            return Ok(path.clone());
         }
-        std::thread::sleep(Duration::from_millis(40));
+        let picker = option_env!("BLUECRAFTING_PICKER")
+            .context("Choose a local file on macOS, or set a launch-time input")?;
+        let mut command = Command::new(picker);
+        match input {
+            Input::World => command.arg("world"),
+            Input::Client(version) => command.args(["jar", version.id()]),
+        };
+        let mut child = command
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .context("Cannot start the macOS file chooser")?;
+        while child.try_wait()?.is_none() {
+            if cancel.load(Ordering::Relaxed) {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Ok(None);
+            }
+            std::thread::sleep(Duration::from_millis(40));
+        }
+        let output = child.wait_with_output()?;
+        ensure!(
+            output.status.success(),
+            "Could not open the macOS file chooser. Check permissions and try again. {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let path = String::from_utf8(output.stdout)?;
+        let path = path.strip_suffix('\n').unwrap_or(&path);
+        Ok((!path.is_empty()).then(|| PathBuf::from(path)))
     }
-    let output = child.wait_with_output()?;
-    ensure!(
-        output.status.success(),
-        "Could not open the macOS file chooser. Check permissions and try again. {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let path = String::from_utf8(output.stdout)?;
-    let path = path.strip_suffix('\n').unwrap_or(&path);
-    Ok((!path.is_empty()).then(|| PathBuf::from(path)))
 }
 
 pub fn router() -> Router {
@@ -161,15 +168,21 @@ fn register(
     Ok((id, job))
 }
 
-async fn start(State(jobs): State<Jobs>) -> Result<String, (StatusCode, &'static str)> {
+async fn start(
+    State(jobs): State<Jobs>,
+    Extension(inputs): Extension<Arc<Inputs>>,
+) -> Result<String, (StatusCode, &'static str)> {
     let (id, job) = register(&jobs, Opening::Picking, crops::Workspace::default())?;
     tokio::spawn(async move {
         let worker = job.clone();
-        let result = spawn_blocking(move || match pick(Input::World, &worker.cancelled)? {
-            Some(path) => worker.import(path),
-            None => Ok(Opening::Cancelled),
-        })
-        .await;
+        let result =
+            spawn_blocking(
+                move || match inputs.pick(Input::World, &worker.cancelled)? {
+                    Some(path) => worker.import(path),
+                    None => Ok(Opening::Cancelled),
+                },
+            )
+            .await;
         *job.status.lock().unwrap() = match result {
             Ok(Ok(status)) => status,
             Ok(Err(e)) => Opening::Failed(format!("{e:#}")),
@@ -250,3 +263,6 @@ async fn refresh(
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     Ok(StatusCode::NO_CONTENT)
 }
+
+#[cfg(test)]
+mod tests;

@@ -44,7 +44,16 @@ async fn main() -> ExitCode {
 async fn run() -> Result<()> {
     let dir =
         env::var_os("BLUECRAFTING_DATA_DIR").map_or_else(|| PathBuf::from("data"), PathBuf::from);
-    let app = app(open_database(&dir).await?, Path::new("target/web"), &dir)?;
+    let inputs = worlds::Inputs {
+        world: env::var_os("BLUECRAFTING_WORLD").map(PathBuf::from),
+        jar: env::var_os("BLUECRAFTING_JAR").map(PathBuf::from),
+    };
+    let app = app(
+        open_database(&dir).await?,
+        Path::new("target/web"),
+        &dir,
+        inputs,
+    )?;
     let listener = TcpListener::bind(ADDRESS)
         .await
         .with_context(|| format!("Cannot bind {ADDRESS}"))?;
@@ -76,7 +85,7 @@ async fn open_database(dir: &Path) -> Result<SqlitePool> {
     Ok(pool)
 }
 
-fn app(pool: SqlitePool, assets: &Path, dir: &Path) -> Result<Router> {
+fn app(pool: SqlitePool, assets: &Path, dir: &Path, inputs: worlds::Inputs) -> Result<Router> {
     let game = game::Game::new(dir);
     let library = library::Library::new(pool.clone(), dir);
     let mut router = Router::new()
@@ -100,6 +109,7 @@ fn app(pool: SqlitePool, assets: &Path, dir: &Path) -> Result<Router> {
         .merge(worlds::router())
         .merge(game.routes())
         .merge(library::routes())
+        .layer(axum::Extension(std::sync::Arc::new(inputs)))
         .layer(axum::Extension(game))
         .layer(axum::Extension(library))
         .merge(theme())
@@ -231,7 +241,7 @@ mod tests {
         for name in ASSETS {
             fs::write(dir.join(name), "fixture").unwrap();
         }
-        app(pool, dir, dir).unwrap()
+        app(pool, dir, dir, Default::default()).unwrap()
     }
 
     fn get_local(uri: &str) -> Request {
@@ -275,7 +285,7 @@ mod tests {
     async fn local_routes_read_the_live_database_and_limit_file_access() {
         let temp = tempfile::tempdir().unwrap();
         let pool = open_database(temp.path()).await.unwrap();
-        assert!(app(pool.clone(), temp.path(), temp.path()).is_err());
+        assert!(app(pool.clone(), temp.path(), temp.path(), Default::default()).is_err());
         let router = test_app(pool.clone(), temp.path());
 
         let index = router.clone().oneshot(get_local("/")).await.unwrap();

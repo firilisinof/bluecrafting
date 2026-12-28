@@ -58,7 +58,7 @@ jobs:
         run: cargo test --locked --workspace
 
       - name: Check production line coverage
-        run: python3 tests/coverage.py --min-total 78.5 --min-server 39.8
+        run: python3 tests/coverage.py --min-total 87.0 --min-server 90.0
 
   browser:
     name: Synthetic browser checks (macOS)

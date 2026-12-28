@@ -143,3 +143,10 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
   - `renderer` (0.03 s): caught all 3 of 3 `mesh::touched` seam mutations (3/3 + default), including the one-cell neighbor chunk check.
   - `minecraft` (0.50 s + 0.03 s): caught `nbt::limited` exact cap and nested sign `translate` slot mutations.
   - `apps/server` (2.17 s): caught both `library::format` checksum removal and leaked revision-file cleanup (3/3 + default).
+
+### M13.4 / 2026-12-28 / Server HTTP route coverage
+
+- Sent requests through the [server router](../../apps/server/src/worlds/tests.rs) with synthetic worlds and client archives. Covered world import, tiles, region refresh, rectangle and polygon height suggestions, the four-world limit, client mismatch recovery, cold cache reload, corruption, icons, crops, models, materials, terrain, footprint validation and saving. Checked thumbnails, renames, copies, deletions and reopening without the original world or client.
+- Each router owns its launch paths. Tests can run concurrently without changing the environment of other threads. Moving the world or replacing a synthetic client exercises missing files and retries. The native picker still opens when no path was supplied.
+- The [library tests](../../apps/server/src/library/tests.rs) reject a mismatched build ID or occupied size and try to save the same revision from two library handles. Removing `AND token=?9` made that test fail.
+- All 21 server tests passed. Raised the [coverage minimum](../../.github/workflows/checks.yml) to 87.0% overall and 90.0% for the server. Next, check stale revisions across the crop routes and confirm coverage on the merged build.
