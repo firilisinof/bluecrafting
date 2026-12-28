@@ -111,6 +111,7 @@ enum Import {
 
 #[derive(Clone, Copy)]
 struct Ui {
+    pictures: scene::ItemPictures,
     page: RwSignal<Page>,
     job: RwSignal<Option<String>>,
     pending: RwSignal<Option<String>>,
@@ -268,6 +269,7 @@ fn OpenWorld(ui: Ui, #[prop(optional)] focus: bool) -> impl IntoView {
 #[component]
 fn App() -> impl IntoView {
     let ui = Ui {
+        pictures: scene::ItemPictures::new(),
         page: RwSignal::new(Page::Library),
         job: RwSignal::new(None),
         pending: RwSignal::new(None),

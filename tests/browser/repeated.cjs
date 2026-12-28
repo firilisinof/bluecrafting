@@ -15,6 +15,8 @@ const {processMemory}=require('./memory.cjs')
 
 const rounds=Number(process.env.ROUNDS||36)
 const editing=process.env.EDIT==='1'
+const tabs=process.env.TABS==='1'
+assert.ok(!tabs||!editing,'Choose either TABS or EDIT')
 assert.ok(Number.isInteger(rounds)&&rounds>0)
 
 async function scrub(page){
@@ -37,6 +39,16 @@ async function icons(page,n){
     },n)
 }
 
+async function materials(page){
+    await button(page,'Materials').click()
+    if(await tab(page).getAttribute('aria-selected')==='true')await tab(page,'Blocks').click()
+    await icons(page,252)
+    await tab(page).click()
+    await icons(page,93)
+    assert.match(await page.getByRole('tabpanel').innerText(),/173,374/)
+    await page.keyboard.press('Escape')
+}
+
 async function editingCycle(page,saved){
     await edit(page,saved.name)
     const before=await count(page)
@@ -53,12 +65,7 @@ async function editingCycle(page,saved){
     const revision=await store(page)
     assert.equal(revision.id,saved.id)
     assert.notEqual(revision.token,saved.token)
-    await button(page,'Materials').click()
-    await icons(page,252)
-    await tab(page).click()
-    await icons(page,93)
-    assert.match(await page.getByRole('tabpanel').innerText(),/173,374/)
-    await page.keyboard.press('Escape')
+    await materials(page)
     await scrub(page)
     return revision
 }
@@ -82,23 +89,32 @@ test(async({dir,pageFor})=>{
         const page=await pageFor()
         const cdp=await page.context().browser().newBrowserCDPSession()
         const dev=await page.context().newCDPSession(page)
-        let saved,world
-        if(editing){
+        let saved,world,requests=0,warm
+        page.on('request',req=>{if(req.url().endsWith('/game/icons'))requests++})
+        if(editing||tabs){
             await enter(page,min,max)
             await ready3d(page)
             saved=await store(page)
-            await button(page,'Library').click()
+            if(editing)await button(page,'Library').click()
         }else{
             await button(page,'Open a world').click()
             await ready(page)
             await outline(page,min,max)
             world=await page.locator('main').getAttribute('data-world')
         }
-        console.log(editing?'Library edit, detect, remove, undo, save, 252 items, 93 resources and 10 cuts':'Full crop from map, pick and 10 cuts')
+        console.log(tabs?'Same guide, both tabs repeatedly':editing?'Library edit, detect, remove, undo, save, 252 items, 93 resources and 10 cuts':'Full crop from map, pick and 10 cuts')
         for(let i=1;i<=rounds;i++){
             const start=performance.now()
-            if(editing)saved=await editingCycle(page,saved)
+            if(tabs)await materials(page)
+            else if(editing)saved=await editingCycle(page,saved)
             else await cropCycle(page)
+            if(tabs||editing){
+                if(i===1){
+                    assert.ok(requests>0)
+                    warm=requests
+                }
+                assert.equal(requests,warm,'already loaded pictures were requested again')
+            }
             await frames(page)
             const elapsed=Math.round(performance.now()-start)
             await dev.send('HeapProfiler.collectGarbage')
@@ -110,6 +126,7 @@ test(async({dir,pageFor})=>{
             })
             const rss=await processMemory(cdp,server)
             console.log(JSON.stringify({i,elapsed,nodes,jsEventListeners,usedSize,backingStorageSize,wasm,rss}))
+            if(tabs)continue
             if(editing){
                 await button(page,'Library').click()
                 await button(page,saved.name).waitFor()

@@ -15,6 +15,33 @@ struct Picture {
     dark: bool,
 }
 
+// item pictures are independent of the chosen volume and camera
+#[derive(Clone, Copy)]
+pub(crate) struct ItemPictures {
+    session: StoredValue<Option<String>>,
+    images: RwSignal<BTreeMap<String, Picture>>,
+}
+
+impl ItemPictures {
+    pub(crate) fn new() -> Self {
+        Self {
+            session: StoredValue::new(None),
+            images: RwSignal::new(BTreeMap::new()),
+        }
+    }
+
+    pub(super) fn select(self, session: Option<String>) {
+        // keep a large collection available for its active guide only
+        let oversized = self
+            .images
+            .with_untracked(|icons| icons.values().map(|p| p.url.len()).sum::<usize>() > 8 << 20);
+        if oversized || session.is_none() || session != self.session.get_value() {
+            self.images.set(BTreeMap::new());
+            self.session.set_value(session);
+        }
+    }
+}
+
 impl Picture {
     fn new(rgba: &[u8]) -> Result<Self, String> {
         // keep near-black items legible on the dark panel without recoloring their textures
@@ -57,6 +84,15 @@ struct List {
 }
 
 impl List {
+    fn picture<T>(self, id: &str, read: impl FnOnce(&Picture) -> T) -> Option<T> {
+        // subscribe only while waiting for the first image, which is immutable for this guide
+        let value = self.icons.with_untracked(|icons| icons.get(id).map(read));
+        if value.is_none() {
+            self.icons.track();
+        }
+        value
+    }
+
     fn visible(self) -> bool {
         self.scene.viewer.get()
             && self.scene.ready.get()
@@ -227,7 +263,7 @@ pub(super) fn Panel(scene: Scene) -> impl IntoView {
         epoch: StoredValue::new(0),
         picture_epoch: StoredValue::new(0),
         result: RwSignal::new(None),
-        icons: RwSignal::new(BTreeMap::new()),
+        icons: scene.pictures.images,
         picture_error: RwSignal::new(None),
         retry: RwSignal::new(0),
         busy: RwSignal::new(false),
@@ -320,14 +356,8 @@ pub(super) fn Panel(scene: Scene) -> impl IntoView {
 fn row(list: List, id: &str, name: &str, total: Option<u64>) -> impl IntoView + use<> {
     let id = id.to_string();
     let key = id.clone();
-    let dark = move || {
-        list.icons
-            .with(|icons| icons.get(&key).is_some_and(|p| p.dark))
-    };
-    let src = move || {
-        list.icons
-            .with(|icons| icons.get(&id).map(|p| p.url.clone()))
-    };
+    let dark = move || list.picture(&key, |p| p.dark).unwrap_or_default();
+    let src = move || list.picture(&id, |p| p.url.clone());
     view! {
         <li>
             <img alt="" width="30" height="30" src=src class:dark=dark/>

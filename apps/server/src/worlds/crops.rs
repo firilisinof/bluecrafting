@@ -195,6 +195,7 @@ async fn models(
 ) -> Result<Response, StatusCode> {
     let job = lookup(&jobs, &id)?;
     let data = game.data().ok_or(StatusCode::CONFLICT)?;
+    let session = data.session.simple().to_string();
     let volume = {
         let current = job.crop.lock().unwrap();
         if current.revision != revision {
@@ -222,7 +223,7 @@ async fn models(
     .await
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     Ok(match result {
-        Ok(data) => data.into_response(),
+        Ok(data) => ([("x-blueprints-assets", session)], data).into_response(),
         Err(reason) => (StatusCode::UNPROCESSABLE_ENTITY, format!("{reason:#}")).into_response(),
     })
 }

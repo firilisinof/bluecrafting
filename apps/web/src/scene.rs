@@ -3,6 +3,7 @@ mod inspection;
 mod materials;
 mod section;
 use inspection::{InspectTools, Readout};
+pub(crate) use materials::ItemPictures;
 
 use std::sync::Arc;
 
@@ -57,6 +58,7 @@ struct Scene {
     lower: RwSignal<Lower>,
     options: RwSignal<bool>,
     materials: RwSignal<bool>,
+    pictures: ItemPictures,
     presented: RwSignal<Option<u32>>,
     simplified: RwSignal<bool>,
     grid: StoredValue<Option<Grid>>,
@@ -171,8 +173,9 @@ impl Scene {
     async fn prepare(self, canvas: web_sys::HtmlCanvasElement) -> Result<(), String> {
         let project = self.project.get_value();
         let path = format!("{}/models", project.path);
-        let bytes = crate::send(gloo_net::http::Request::get(&path))
-            .await?
+        let response = crate::send(gloo_net::http::Request::get(&path)).await?;
+        let session = response.headers().get("x-blueprints-assets");
+        let bytes = response
             .binary()
             .await
             .map_err(|_| "Could not read the block models.")?;
@@ -180,6 +183,7 @@ impl Scene {
             return Ok(());
         }
         let models = Models::decode(&bytes, &project.volume)?;
+        self.pictures.select(session);
         drop(bytes);
         let total = project.volume.nonempty_count();
         self.edits.total.set(total);
@@ -382,6 +386,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         lower: RwSignal::new(Lower::Dimmed),
         options: RwSignal::new(false),
         materials: RwSignal::new(false),
+        pictures: ui.pictures,
         presented: RwSignal::new(None),
         grid: StoredValue::new(None),
         simplified: RwSignal::new(false),

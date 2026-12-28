@@ -32,6 +32,7 @@ struct Attempt {
 }
 
 pub struct Assets {
+    pub session: Uuid,
     pub client: GameData,
     recipes: OnceLock<Graph>,
 }
@@ -39,6 +40,7 @@ pub struct Assets {
 impl Assets {
     fn new(client: GameData) -> Arc<Self> {
         Arc::new(Self {
+            session: Uuid::new_v4(),
             client,
             recipes: OnceLock::new(),
         })
