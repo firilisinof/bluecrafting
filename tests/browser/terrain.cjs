@@ -4,6 +4,7 @@ const {test,button,ready,game,serve,origin}=require('./runtime.cjs')
 const {outline,save}=require('./fixture.cjs')
 const {post,totals}=require('./counts.cjs')
 const {shot,frames}=require('./saves.cjs')
+const {layer}=require('./harbor.cjs')
 
 const min=[-8,-3,-8],max=[7,12,7]
 const key=(x,y,z)=>x+8+16*(z+8+16*(y+3))
@@ -51,13 +52,38 @@ async function rerun(page){
 
 module.exports={basement,min,max,key,enter,preview,decisions,reports,rerun,ready3d}
 
+async function checkPlaneRelease(page){
+    const allocations=()=>page.evaluate(()=>window.planeCount)
+    await button(page,'Preview').click()
+    await button(page,'Layers').click()
+    await layer(page,3)
+    const count=await allocations()
+    assert.ok(count>0)
+    await button(page,'← Back').click()
+    await page.locator('canvas:not([data-layer])').waitFor()
+    await button(page,'Preview').click()
+    await page.locator('canvas[data-layer="3"]').waitFor()
+    assert.equal(await allocations(),count+1,'returning to revealed terrain should release the active plane')
+    await button(page,'Complete model').click()
+    await page.locator('canvas:not([data-layer])').waitFor()
+    await button(page,'← Back').click()
+    console.log('Reopening layer 3 allocated a fresh plane after Back to the editor with Terrain shown')
+}
+
 if(require.main===module)test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     basement(folder)
     const all={stone:1884,stone_bricks:120,stone_brick_stairs:6}
     const expected={...all,stone:127}
     await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
-        const page=await pageFor()
+        const page=await pageFor(p=>p.addInitScript(()=>{
+            const create=GPUDevice.prototype.createBuffer
+            window.planeCount=0
+            GPUDevice.prototype.createBuffer=function(desc){
+                if(desc.label==='active plane')window.planeCount++
+                return create.call(this,desc)
+            }
+        }))
         const crop=await enter(page,min,max,'default',true)
         await ready3d(page)
         await frames(page)
@@ -75,6 +101,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
         await button(page,'Terrain').click()
         await frames(page)
         await shot(page,'terrain-revealed')
+        await checkPlaneRelease(page)
         assert.deepEqual(await preview(page,crop),proposed)
         await button(page,'Terrain').click()
         await button(page,'Terrain options').click()

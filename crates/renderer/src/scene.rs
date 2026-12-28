@@ -391,6 +391,10 @@ impl SceneGpu {
     }
 
     pub fn set_cut(&mut self, grid: &Grid, cut: Option<Cut>) -> Result<(), String> {
+        // refresh can clear the cut while keeping its buffer for the next layer
+        if cut.is_none() {
+            self.plane = Vertices::default();
+        }
         if self.cut == cut {
             return Ok(());
         }
@@ -416,8 +420,6 @@ impl SceneGpu {
                     self.add(batch, Some(&mut plane))?;
                 }
                 debug_assert_eq!(plane.next, bytes);
-            } else if cut.is_none() {
-                self.plane = Vertices::default();
             }
         }
         self.cut = cut;
