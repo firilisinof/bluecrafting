@@ -252,7 +252,7 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 
 ### M13.6 / 2026-12-28 / Deliberate failures
 
-Each mistake applied separately to a clean copy. All five failed locally at the intended step. The GitHub trials and inspection of their logs are still open.
+Applied each mistake separately to a clean copy. All five failed locally at the intended step.
 
 | Check | Deliberate change | Local result |
 | --- | --- | --- |
@@ -264,12 +264,24 @@ Each mistake applied separately to a clean copy. All five failed locally at the 
 
 The clean macOS report after the preview and recipe tests covered 8,553 of 9,172 production lines (93.25%) and 1,333 of 1,462 server lines (91.18%).
 
+On GitHub each temporary branch contained one mistake in a single commit on `c2d8077`. In each case the intended step failed and the other job for that push passed.
+
+| Branch | Failed step | What the log showed |
+| --- | --- | --- |
+| `check-failures-fmt` | Check formatting | Diff for `TILE` at `crates/blueprint/src/lib.rs:16` |
+| `check-failures-clippy` | Clippy native workspace | `clippy::identity_op` in `blueprint` |
+| `check-failures-rust` | Run Rust test suite | `validation.rs:84` reported 64,000,000 against 64,000,001 |
+| `check-failures-browser` | Run self-contained synthetic browser checks | `crop.cjs:46` reported HTTP 422 against 200 |
+| `check-failures-coverage` | Check production line coverage | Overall 92.97% below 93.00% and server 90.22% below 91.10% |
+
+Review of all 15 job logs found no personal paths, names, email addresses, tokens or private world details. The jobs uploaded no artifacts. All five trial branches were deleted. A check of the remote showed only `main`.
+
 ### M13.4 and M13.6 / 2026-12-28 / First hosted run with the generated client
 
 - Both jobs passed on `e1d1a55`. Linux reported 93.1% over 9,183 production lines, including 91.2% over 1,462 server lines. The table rounds to one decimal place. Raised the total minimum from 92.7% to 93.0% and kept the server at 91.1% so each threshold holds before rounding.
 - macOS counted the same 9,183 lines, with 8,564 covered. Checking that report at 93.0% and 91.1% passed. Raising the limits to the displayed 93.3% and 91.2% failed at 93.26% and 91.18%.
 - Rust took 201 s and the browser job took 194 s. All eight scripts finished in 65 s. The five with the generated client took 39 s. Chromium 151 on hosted macOS found no default adapter and used SwiftShader with `--enable-unsafe-webgpu`.
-- A review of both logs found no private paths, names, email addresses or private world details. The separate failure trials still need the same review.
+- A review of both logs found no private paths, names, email addresses or private world details. The [failure trials](#m136--2026-12-28--deliberate-failures) received the same review.
 
 ### M13.5 / 2026-12-28 / Scheduled measurements
 
@@ -299,6 +311,12 @@ The clean macOS report after the preview and recipe tests covered 8,553 of 9,172
 - The [browser runtime](../../tests/browser/runtime.cjs) reported `browserType.launch: Timeout 180000ms exceeded`. Chrome started and registered with macOS but never opened its debugging pipe. The server and page had yet to start. There was no crash report. In a separate diagnostic check, all 150 starts in groups of six finished within 1.3 s. The cause remains unknown.
 - A launch now times out after 30 s. The error names the script and preserves the original error. A local stub simulated a launch timeout, a missing executable, success and a subsequent page timeout. Each made exactly one launch attempt. Only the launch timeout gained a new message.
 - As a second check, a process accepted the launch and never opened a debugging connection. Harvest reported its name and the original timeout after 30 s. The process exited after 60 s including cleanup. Confirmed one start and no remaining process. A separate run with Chrome passed. All 69 scripts passed syntax checks. The 74 response waits and page time limits stayed unchanged.
+
+### M13.6 / 2026-12-28 / Rehearsal with the new launch limit
+
+- On a clean `97c414f`, the same workspace command passed 20 times in 204 s on macOS with two build jobs. Checked all logs by name and status. Each ran the same 278 regular tests across 33 groups and skipped the same five client audits. All 5,560 results passed on the first attempt.
+- In a separate local check of the nightly workflow, ran all eight property commands with five fresh seeds. All 44 tests passed for each seed. The macOS coverage run counted 8,672 of 9,242 production lines (93.83%) and 1,333 of 1,462 server lines (91.18%).
+- The full check passed formatting, both Clippy targets, 64 browser scripts and Java World on each of the 19 releases. Roundtrip and Walkthrough passed. The browser scripts lacked a mixed-material floor, which exposed a Wand regression in a separate check. The counted series of both suites will run on the final build after [M12](12-mac-app.md).
 
 ### M13.5 / 2026-12-28 / Platforms and domes
 
