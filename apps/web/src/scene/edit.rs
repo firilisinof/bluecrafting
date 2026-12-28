@@ -343,7 +343,7 @@ pub(super) fn Controls(scene: Scene) -> impl IntoView {
             <detect::Terrain scene/>
             <controls::Toolbar scene/>
             <small class="nothing" hidden=move||e.count.get()!=0||e.tools.pending()||e.tools.error.get().is_some()||e.total.get()==0||e.detection.progress.get().is_some()||e.error.with(Option::is_some)>"Nothing selected. Use Add or Undo to restore blocks."</small>
-            <div role="alert" class="edit-error row" hidden=move||e.error.with(Option::is_none)>
+            <div role="alert" class="edit-error row" hidden=move||e.error.with(Option::is_none)||e.tools.menu.get()||e.detection.menu.get()>
                 <span>{move||e.error.get()}</span>
                 <button hidden=move||!e.conflict.get() on:click=move |_|scene.finish(Finish::Copy)>"Save a copy"</button>
                 <button on:click=move |_|e.error.set(None)>"Dismiss"</button>

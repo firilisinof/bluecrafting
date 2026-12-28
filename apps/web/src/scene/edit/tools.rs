@@ -161,8 +161,15 @@ impl Scene {
         self.edits.detection.menu.set(false);
         if decision != Some(false) && !self.edits.terrain.get_untracked() {
             // retain the exact preview even when Add reveals its surroundings
+            let first = self
+                .picked
+                .get_untracked()
+                .filter(|_| t.first.get_untracked().is_some());
             self.edits.terrain.set(true);
             self.change_view(true);
+            if first.is_some() {
+                self.select(first);
+            }
         }
     }
 

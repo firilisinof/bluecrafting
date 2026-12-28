@@ -25,6 +25,8 @@ pub fn family(state: &State) -> &str {
         "_trapdoor",
         "_fence",
         "_button",
+        "_wall_hanging_sign",
+        "_wall_sign",
         "_hanging_sign",
         "_sign",
     ] {
@@ -187,6 +189,9 @@ mod tests {
         }
         for (a, b) in [
             ("bamboo_stairs", "bamboo_planks"),
+            ("oak_wall_sign", "oak_planks"),
+            ("oak_wall_hanging_sign", "oak_hanging_sign"),
+            ("dark_oak_wall_sign", "dark_oak_log"),
             ("stripped_warped_stem", "warped_fence"),
         ] {
             assert_eq!(family(&block(a)), family(&block(b)));

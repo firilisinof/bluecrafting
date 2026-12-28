@@ -149,3 +149,9 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 - Opus 5.6 gave a green flag on 6af90cb with four optional suggestions. Reproduced the missed terrain request when the first 3D graphics device was denied. Remember the initial choice until a preview starts successfully. Repeat an interrupted automatic pass after device loss. Do not start it on a manual crop, after Skip or after a completed pass.
 - In Chrome 159 the new detection-device test first timed out waiting for the missing request. After the fix it rejected the first device and lost the next one during the pass. The second retry restored the expected 127 uncertain positions. Cleared suggestions and a manual start both stayed manual. Detection-retry, draft, terrain and edges also passed.
 - Next, apply the three remaining review suggestions and return the changes for review.
+
+### M06.3 · 2026-12-28 · Check the remaining review suggestions
+
+- Reproduced three more findings from the first review. Wall signs and hanging wall signs now match their wood family. Tested oak and dark oak against their plank, log and hanging forms. Changing Box to Add had cleared the first corner highlight. The label and outline now stay on the same stone at X -3, Y 0, Z 2 when Add reveals the surrounding blocks.
+- The server error panel used to overlap Brush options. Checked both a stopped server and an expired crop at 761, 820 and 849 pixels wide. All six cases left a gap and an unobstructed Dismiss button. Checked the screenshots and passed Box, disconnect, Wand, Brush and conflict in Chrome 159. Formatting, workspace tests, both Clippy checks and the diff check passed.
+- Next, verify the fixes together and request a second M06 review.

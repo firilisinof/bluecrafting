@@ -535,6 +535,8 @@ progress::-webkit-progress-value { background:var(--chalk); }
     .edit-tools { gap:4px; }
     .edit-tools button { padding:6px 7px; gap:5px; }
     .edit-tools .group { margin-left:6px; }
+    .filter-label { max-width:136px; }
+    .scene:has(.tool-choices:not([hidden])) :is(.edit-error,.tool-error) { max-width:calc(100% - 336px); }
 }
 @media(min-width:761px) and (max-width:849px) {
     .edit-tools { left:164px; transform:none; }
