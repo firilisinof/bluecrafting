@@ -29,7 +29,7 @@ fn game() -> GameData {
       skeleton_skull horn_coral_fan redstone string wheat_seeds carrot cocoa_beans glow_berries melon_seeds kelp seagrass twisting_vines
       snow pink_petals sea_pickle turtle_egg vine glow_lichen sculk_vein white_candle cake flower_pot dandelion
       sunflower large_fern small_dripleaf pitcher_plant cauldron powder_snow_bucket dirt stone_bricks stone_brick_stairs
-      item_frame glow_item_frame armor_stand diamond diamond_helmet painting".split_whitespace() {
+      item_frame glow_item_frame armor_stand diamond diamond_helmet painting rabbit_foot written_book".split_whitespace() {
         zip.start_file(format!("assets/minecraft/models/item/{id}.json"),SimpleFileOptions::default()).unwrap();
     }
     zip.finish().unwrap();
@@ -301,6 +301,40 @@ fn orientations_hidden_interiors_and_multiple_decorations() {
     let v = volume(&["stone_bricks"; 70], 35);
     assert_eq!(report(&v, &g, None).items[0].total, 70);
     assert_eq!(report(&v, &g, Some(1)).items[0].total, 35);
+}
+
+#[test]
+fn a_drop_in_a_frame_has_a_known_cost_even_without_a_recipe() {
+    let g = game();
+    let mut v = volume(&["air", "air"], 1);
+    for (y, name) in [(0, "rabbit_foot"), (1, "written_book")] {
+        v.decorations.push(Decoration {
+            id: name.into(),
+            kind: "minecraft:item_frame".into(),
+            position: [0.5, y as f64 + 0.5, 0.5],
+            anchor: [0, y, 0],
+            rotation: [0.; 2],
+            details: BTreeMap::from([("Item".into(), format!(r#"{{"id":"minecraft:{name}"}}"#))]),
+        });
+    }
+    v.validate().unwrap();
+    // no frame recipe in this fixture. only the drop has a fixed cost
+    for layer in [None, Some(0), Some(1)] {
+        let r = report(&v, &g, layer);
+        let resources: BTreeMap<_, _> = r
+            .resources
+            .iter()
+            .map(|row| (row.id.as_str(), row.total))
+            .collect();
+        let mut expected = BTreeMap::from([("item_frame", None)]);
+        if layer != Some(1) {
+            expected.insert("rabbit_foot", Some(1));
+        }
+        if layer != Some(0) {
+            expected.insert("written_book", None);
+        }
+        assert_eq!(resources, expected);
+    }
 }
 
 #[test]

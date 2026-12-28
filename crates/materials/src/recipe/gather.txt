@@ -31,7 +31,7 @@ sweet_berries glow_berries apple melon_slice pumpkin nether_wart torchflower_see
 sculk sculk_catalyst sculk_sensor sculk_shrieker sculk_vein
 
 white_wool string leather slime_ball ink_sac glow_ink_sac bone blaze_rod breeze_rod
-armadillo_scute turtle_scute honeycomb rabbit_hide spider_eye gunpowder rotten_flesh
+armadillo_scute turtle_scute honeycomb rabbit_hide rabbit_foot spider_eye gunpowder rotten_flesh
 ghast_tear phantom_membrane magma_cream feather ender_pearl shulker_shell nautilus_shell
 nether_star dragon_breath egg beef chicken cod mutton porkchop pufferfish rabbit salmon tropical_fish
 zombie_head skeleton_skull wither_skeleton_skull creeper_head dragon_head piglin_head

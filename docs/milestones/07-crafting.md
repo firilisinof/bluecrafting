@@ -60,3 +60,9 @@ Starting with no stock, nine stone brick stairs require 20 stone. Adding two bri
 - Removed the Chiseled Stone Bricks model and all recipes for it in a temporary data copy. Saw a crossed placeholder and one accessible `?` for the whole build and layer 6. The mark disappeared on layer 5. All known totals stayed unchanged. Of 245 distinct raw or unresolved rows in the registry check, only the two worn anvils had unknown quantities. All pictures passed the size checks at 64 and 30 px.
 - Checked grouped quantities on a saved smithy, including 2,196 raw copper, 1,106 cobblestone and 92 spruce logs. The test originally read grouped strings as numbers. Corrected it to check the actual displayed strings. The reopened offline academy matched all 93 names, pictures and formatted totals at 820 px. Exposed scrollbars in the test browser and gave long lists a visible thumb with room beside the numbers. Checked the panel at 820 × 610 and 1,440 × 900. Formatting, all 74 workspace tests, native and WebAssembly Clippy and the diff check passed.
 - Next, finish the visual and regression checks and request the M07 review.
+
+### M07.2 · 2026-12-28 · Check gathering beyond the block registry
+
+- Compared the local item models and language entries with the gathering rules and conversion outputs. A rabbit's foot belongs to the rabbit loot table in the Java 1.21 archive. The block registry audit missed it because it can appear in a frame without being a placeable block.
+- A new two-layer placement test first reported an unknown amount for the foot. Added the gathering rule. The combined and separate lists now charge one on its layer and keep the written book on the other layer unknown. The archive audit found 359 gathering rules and 850 conversions, with no cycles, missing ingredients or invalid IDs. All 75 workspace tests, formatting, native and WebAssembly Clippy and the diff check passed.
+- Next, verify the full suite at this revision and request the M07 review.
