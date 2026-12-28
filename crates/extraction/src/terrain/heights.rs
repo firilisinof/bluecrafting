@@ -61,6 +61,14 @@ fn has(bits: &[u64], column: usize) -> bool {
     !bits.is_empty() && bits[column / 64] & (1 << (column % 64)) != 0
 }
 
+fn take(bits: &mut [u64], column: usize) -> bool {
+    let marked = has(bits, column);
+    if marked {
+        bits[column / 64] &= !(1 << (column % 64));
+    }
+    marked
+}
+
 impl Level {
     fn follow(&mut self, width: usize, plane: usize, above: &[usize]) -> Vec<usize> {
         let mut next = Vec::new();
@@ -68,9 +76,8 @@ impl Level {
             return next;
         }
         // step down by one block, then follow that wall or floor sideways
-        let mut take = |column: usize, next: &mut Vec<usize>| {
-            if has(&self.built, column) {
-                self.built[column / 64] &= !(1 << (column % 64));
+        let mut push = |column: usize, next: &mut Vec<usize>| {
+            if take(&mut self.built, column) {
                 next.push(column);
             }
         };
@@ -82,18 +89,18 @@ impl Level {
                 next[i - above.len()]
             };
             i += 1;
-            take(at, &mut next);
+            push(at, &mut next);
             if !at.is_multiple_of(width) {
-                take(at - 1, &mut next);
+                push(at - 1, &mut next);
             }
             if at % width + 1 < width {
-                take(at + 1, &mut next);
+                push(at + 1, &mut next);
             }
             if at >= width {
-                take(at - width, &mut next);
+                push(at - width, &mut next);
             }
             if at + width < plane {
-                take(at + width, &mut next);
+                push(at + width, &mut next);
             }
         }
         next
@@ -263,12 +270,13 @@ pub fn suggest_heights(
 
 #[cfg(test)]
 mod tests {
-    use super::{has, mark};
+    use super::{has, mark, take};
 
     #[test]
     fn a_height_scan_keeps_marked_columns_distinct_across_word_boundaries() {
         let mut bits = Vec::new();
         assert!(!has(&bits, 0));
+        assert!(!take(&mut bits, 0));
         let columns = [1, 63, 64, 129];
         for column in columns {
             mark(&mut bits, column, 130);
@@ -279,6 +287,14 @@ mod tests {
                 columns.contains(&column),
                 "column {column}"
             );
+        }
+        for column in 0..130 {
+            assert_eq!(
+                take(&mut bits, column),
+                columns.contains(&column),
+                "column {column}"
+            );
+            assert!(!take(&mut bits, column), "repeated column {column}");
         }
     }
 }

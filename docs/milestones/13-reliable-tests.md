@@ -429,6 +429,13 @@ All eight equivalent changes still count as missed.
 - Two changes survived. Skipping the special case for amethyst buds still maps all three Java bud sizes to `Other` through [`Kind::Cover`](../../crates/extraction/src/terrain/kind.rs). Changing the footing check from `bottom > first` to `bottom >= first` adds a check on the lowest occupied level. A footing there would need rock one level lower, contradicting the choice of `first`. Both changes count as missed.
 - All 124 extraction tests and native Clippy passed on macOS.
 
+### M13.5 / 2026-12-28 / Visit a column only once
+
+- The [height scan](../../crates/extraction/src/terrain/heights.rs) clears a column before it joins the queue. Leaving that bit set lets the same column join again without limit. Moved the existing check and clear into `take`. The unit test takes each of 130 columns twice. Only the four marked columns can succeed, each on its first visit.
+- Ran only that unit test against all nine proposed changes to `take`. Both constant return values and all seven changes to the bit operation failed the test before the traversal ran. No test timed out.
+- All 134 extraction tests passed on `993a85f` and again with the change, with identical test names. Native Clippy passed. In an isolated comparison of the two walks, tried every pair of occupied column sets on adjacent levels for 1 × 6, 6 × 1, 2 × 3, 3 × 2 and 3 × 3 footprints. All 278,528 cases gave the same visit order and remaining bits. The visited sets also matched a separate check that repeatedly added columns touching the set by a side or directly below.
+- Compiled both walks in isolation with `rustc -O` on Apple silicon. The assembly instructions were identical. Only a source line number in the data changed.
+
 ### M13.5 / 2026-12-28 / Model packet size
 
 - The [encoder and decoder](../../crates/blueprint/src/models.rs) now use the same checked byte count. One face stores six groups of four 32-bit floats, or 96 bytes. The existing limit of 500,000 faces allows 48,000,000 bytes. A 1,024 by 4,096 atlas at four bytes per pixel adds 16,777,216. The largest valid body is 64,777,216 bytes. The header has its own limit. Blocks in a crop can share a face template.
