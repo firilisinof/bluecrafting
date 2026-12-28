@@ -1,4 +1,5 @@
 use super::*;
+use futures_channel::oneshot;
 
 const TILE: u32 = 64;
 
@@ -56,7 +57,7 @@ impl SceneGpu {
                 contents: bytemuck::cast_slice(&data),
                 usage: BufferUsages::UNIFORM,
             });
-        let group = bind_models(&self.gpu, &self.pipeline, &frame, models)?;
+        let (group, _) = bind_models(&self.gpu, &self.pipeline, &frame, models, 1)?;
         let faces: Vec<_> = (0..models.faces.len() as u32).map(|i| [0, i]).collect();
         let instances = self
             .gpu

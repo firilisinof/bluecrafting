@@ -97,3 +97,9 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 
 - With eight connected matches, a limit of eight completed with no warning flag. Seven left a match out and set the flag. Separate plant bamboo from planks and keep melon and pumpkin stems separate from their fruit. Bamboo stairs still join planks. The plant test and all three tool tests passed.
 - Next, preview selected faces and report truncation in the editor.
+
+### M06.3 · 2026-12-28 · Read a visible surface
+
+- Added a one-bit preview mask to the existing WebGPU surface pass and shared the depth-tested ID read between individual clicks and strokes. A stroke can retain the original visible surface without reading the full canvas for each point.
+- Chrome 159 compiled the shader with no diagnostics. WebAssembly Clippy, sections, saves and materials passed. The two existing patterns stayed distinct with the mask off. The viewer, six layers, inventory pictures and saved preview still used the original textures.
+- Next, test live mask feedback, rapid drags and cancellation through the toolbar.

@@ -1,6 +1,7 @@
 mod images;
+mod picks;
+pub use picks::PickMap;
 
-use futures_channel::oneshot;
 use std::collections::HashMap;
 use web_sys::HtmlCanvasElement;
 use wgpu::{util::DeviceExt, *};
@@ -21,6 +22,8 @@ pub struct SceneGpu {
     pipeline: RenderPipeline,
     group: BindGroup,
     frame: Buffer,
+    marks: Buffer,
+    preview: bool,
     lines: RenderPipeline,
     line_group: BindGroup,
     paper: RenderPipeline,
@@ -193,7 +196,8 @@ fn bind_models(
     pipeline: &RenderPipeline,
     frame: &Buffer,
     resources: &Models,
-) -> Result<BindGroup, String> {
+    positions: usize,
+) -> Result<(BindGroup, Buffer), String> {
     let device = &gpu.device;
     let templates = resources.faces.as_slice();
     let content = if templates.is_empty() {
@@ -235,6 +239,12 @@ fn bind_models(
         },
         size,
     );
+    let marks = device.create_buffer(&BufferDescriptor {
+        label: Some("pending selection"),
+        size: (positions.max(1).div_ceil(32) * 4) as u64,
+        usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
     let texture = atlas.create_view(&Default::default());
     let entries = [
         BindGroupEntry {
@@ -249,19 +259,24 @@ fn bind_models(
             binding: 2,
             resource: BindingResource::TextureView(&texture),
         },
+        BindGroupEntry {
+            binding: 3,
+            resource: marks.as_entire_binding(),
+        },
     ];
     let group = device.create_bind_group(&BindGroupDescriptor {
         label: Some("model and camera"),
         layout: &pipeline.get_bind_group_layout(0),
         entries: &entries,
     });
-    Ok(group)
+    Ok((group, marks))
 }
 
 impl SceneGpu {
     pub async fn open(
         canvas: HtmlCanvasElement,
         resources: &Models,
+        positions: usize,
         theme: Theme,
         loss: impl Fn(String) + Send + 'static,
     ) -> Result<Self, String> {
@@ -278,7 +293,7 @@ impl SceneGpu {
             usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let group = bind_models(&gpu, &pipeline, &frame, resources)?;
+        let (group, marks) = bind_models(&gpu, &pipeline, &frame, resources, positions)?;
         let entries = [BindGroupEntry {
             binding: 0,
             resource: frame.as_entire_binding(),
@@ -305,6 +320,8 @@ impl SceneGpu {
             pipeline,
             group,
             frame,
+            marks,
+            preview: false,
             lines,
             line_group,
             paper,
@@ -318,6 +335,15 @@ impl SceneGpu {
             theme,
             simplified: false,
         })
+    }
+
+    pub fn preview(&mut self, words: Option<&[u32]>) {
+        self.preview = words.is_some();
+        if let Some(words) = words {
+            self.gpu
+                .queue
+                .write_buffer(&self.marks, 0, bytemuck::cast_slice(words));
+        }
     }
 
     pub fn upload(&mut self, batch: Batch) -> Result<(), String> {
@@ -483,7 +509,7 @@ impl SceneGpu {
                 f32::from(live.is_some() && self.simplified),
                 // negative for editor marks, positive for dimmed context in the viewer
                 if boundary {
-                    -1.
+                    -1. - f32::from(self.preview)
                 } else {
                     f32::from(cut.is_some_and(|c| c.lower == Lower::Dimmed))
                 },
@@ -609,55 +635,5 @@ impl SceneGpu {
             pass.draw(0..4, 0..lines.len() as u32);
         }
         encoder
-    }
-
-    // use exactly the front-most fragment, including texture holes and layer cuts
-    pub fn pick(
-        &self,
-        [x, y]: [f32; 2],
-    ) -> impl Future<Output = Result<Option<u32>, String>> + use<> {
-        let read = self.gpu.device.create_buffer(&BufferDescriptor {
-            label: Some("pick one block"),
-            size: 4,
-            usage: BufferUsages::COPY_DST | BufferUsages::MAP_READ,
-            mapped_at_creation: false,
-        });
-        let mut encoder = self.gpu.device.create_command_encoder(&Default::default());
-        let pixel = |pos: f32, limit: u32| ((pos * limit as f32) as u32).min(limit - 1);
-        encoder.copy_texture_to_buffer(
-            TexelCopyTextureInfo {
-                texture: &self.ids,
-                mip_level: 0,
-                aspect: TextureAspect::All,
-                origin: Origin3d {
-                    x: pixel(x, self.ids.width()),
-                    y: pixel(y, self.ids.height()),
-                    z: 0,
-                },
-            },
-            TexelCopyBufferInfo {
-                buffer: &read,
-                layout: TexelCopyBufferLayout::default(),
-            },
-            Extent3d {
-                width: 1,
-                height: 1,
-                depth_or_array_layers: 1,
-            },
-        );
-        self.gpu.queue.submit([encoder.finish()]);
-        let (sender, receiver) = oneshot::channel();
-        read.slice(..).map_async(MapMode::Read, move |r| {
-            let _ = sender.send(r);
-        });
-        async move {
-            let error = "Could not inspect this block. Try again.";
-            receiver.await.map_err(|_| error)?.map_err(|_| error)?;
-            let bytes = read.slice(..).get_mapped_range().map_err(|_| error)?;
-            let id = u32::from_le_bytes(bytes[..4].try_into().unwrap());
-            drop(bytes);
-            read.unmap();
-            Ok(id.checked_sub(1))
-        }
     }
 }

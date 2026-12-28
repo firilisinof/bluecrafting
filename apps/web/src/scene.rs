@@ -245,11 +245,17 @@ impl Scene {
         self.gpu.set_value(None);
         let failure = self.failure;
         let colors = theme(&canvas);
-        let mut gpu = SceneGpu::open(canvas, &grid.models, colors, move |msg| {
-            if generation.try_get_value() == Some(id) {
-                failure.try_set(Some(msg));
-            }
-        })
+        let mut gpu = SceneGpu::open(
+            canvas,
+            &grid.models,
+            grid.selection.bytes().len(),
+            colors,
+            move |msg| {
+                if generation.try_get_value() == Some(id) {
+                    failure.try_set(Some(msg));
+                }
+            },
+        )
         .await?;
         if self.camera.is_disposed() {
             return Err("Preview closed.".into());

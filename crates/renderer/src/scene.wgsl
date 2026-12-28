@@ -13,6 +13,7 @@ struct Face {
 @group(0) @binding(1) var<storage,read> faces: array<Face>;
 
 @group(0) @binding(2) var atlas:texture_2d<f32>;
+@group(0) @binding(3) var<storage,read> marks:array<u32>;
 
 fn project(p:vec3f)->vec4f {
     let v=vec4f(p-camera.pivot.xyz,1.);
@@ -55,7 +56,11 @@ fn surface(@builtin(vertex_index) i:u32,@location(0) item:vec2u)->Surface {
     let inner=mix(vec2f(0.001),vec2f(0.999),uv);
     let tex=f.uv.xy+f.uv.zw*inner.x+f.style.xy*inner.y;
     let flatColor=vec3f(f.base.w,f.along.w,f.rise.w);
-    return Surface(project(p+cell),uv,flatColor*f.style.z,key+1u,tex,vec4f(f.color.rgb*f.style.z,f.color.w),f.style.w,lower,f.style.z,(item.y>>29u)&3u);
+    var mark=(item.y>>29u)&3u;
+    if camera.screen.w < -1.5 && (marks[key/32u] & (1u<<(key%32u)))!=0u {
+        mark|=4u;
+    }
+    return Surface(project(p+cell),uv,flatColor*f.style.z,key+1u,tex,vec4f(f.color.rgb*f.style.z,f.color.w),f.style.w,lower,f.style.z,mark);
 }
 
 struct Pixel {
@@ -104,6 +109,14 @@ fn paint(s:Surface)->Pixel {
         let phase=abs(fract((s.clip.x-s.clip.y)/8.)-0.5);
         let hatch=mix(vec3f(1.,0.88,0.45),camera.ink.rgb,smoothstep(0.10,0.18,phase));
         color=mix(color,hatch,legible*edge*(1.-smoothstep(0.18,0.31,phase))*0.95);
+    }
+    if (s.mark & 4u)!=0u {
+        // a light rim and a dark inner edge stay distinct on pale and dark textures
+        let d=min(dist.x,dist.y);
+        let rim=mix(camera.accent.rgb,camera.ink.rgb,smoothstep(1.35,2.1,d));
+        let opacity=1.-smoothstep(2.4,3.2,d);
+        color=mix(color,rim,opacity*0.94);
+        alpha=max(alpha,opacity);
     }
     return Pixel(vec4f(color,alpha),s.block);
 }
