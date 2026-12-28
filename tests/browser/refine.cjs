@@ -23,7 +23,65 @@ async function clearControls(page){
     assert.deepEqual(hidden,[])
 }
 
+async function roof(dir,pageFor){
+    const folder=join(dir,'roof')
+    const min=[-7,-3,-7],max=[7,8,7]
+    const course=z=>8-Math.ceil(Math.abs(z)/2)
+    save(folder,{min,max,name:'Market hall',block:(x,y,z)=>{
+        if(Math.abs(x)>6||Math.abs(z)>6)return
+        if(y===course(z)){
+            if(Math.abs(x)===6&&z%2){
+                return 'spruce_stairs[facing='+(z>0?'north':'south')+',half=bottom,shape=straight,waterlogged=false]'
+            }
+            return 'spruce_slab[type='+(z%2?'top':'bottom')+',waterlogged=false]'
+        }
+        if(y===3&&z===5&&Math.abs(x)===4)return 'lantern[hanging=false,waterlogged=false]'
+        if(Math.abs(x)>5||Math.abs(z)>4||y>=course(z))return
+        if(y===-2)return 'stone_bricks'
+        if(y< -1)return
+        if(Math.abs(x)===5&&Math.abs(z)===4)return 'stripped_oak_log[axis=y]'
+        if(Math.abs(x)===5){
+            if(Math.abs(z)===2&&y>=1&&y<=2)return 'glass'
+            return y===4?'oak_planks':'sandstone'
+        }
+        if(Math.abs(z)===4){
+            if(Math.abs(x)<=1&&y<3)return
+            if(Math.abs(x)===3&&y>=0&&y<3)return 'glass'
+            return y===4?'oak_planks':'sandstone'
+        }
+    }})
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'hall')},async()=>{
+        const page=await pageFor()
+        const crop=await enter(page,min,max,false)
+        const initial=await preview(page,crop)
+        const expected=Buffer.from(initial.bytes)
+        for(let z=0;z<=6;z++)for(let x=-6;x<=6;x++){
+            expected[x+7+15*(z+7+15*(course(z)+3))]|=8
+        }
+        await button(page,'Wand').click()
+        await frames(page)
+        const b=await page.locator('canvas').boundingBox()
+        const scale=(b.height-164)/(12*Math.cos(.54)+30*Math.SQRT1_2*Math.sin(.54))
+        // center of the upper face at (0, 6, 3) in the initial camera
+        await page.mouse.click(b.x+b.width/2-3*Math.SQRT1_2*scale,
+            b.y+b.height/2+(3*Math.SQRT1_2*Math.sin(.54)-4*Math.cos(.54))*scale)
+        await check(page,91)
+        await page.mouse.move(0,0)
+        await frames(page)
+        await shot(page,'parts-roof')
+        await apply(page)
+        assert.ok((await preview(page,crop)).bytes.equals(expected))
+        await frames(page)
+        await shot(page,'parts-roof-removed')
+        await button(page,'Undo').click()
+        assert.deepEqual(await preview(page,crop),initial)
+        await page.close()
+        console.log('Mixed slab and stair roof selected 91 tiles from the eaves to the ridge')
+    })
+}
+
 test(async({dir,pageFor})=>{
+    await roof(dir,pageFor)
     const folder=join(dir,'gate')
     gateway(folder)
     await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{

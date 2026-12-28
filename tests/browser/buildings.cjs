@@ -69,25 +69,32 @@ async function causeway(page){
     await page.close()
 }
 
-test(async({dir,pageFor})=>{
+async function automatic(page,min,max){
+    await button(page,'Open a world').click()
+    await ready(page)
+    await outline(page,min,max,{heights:'auto',detect:'default'})
+    await page.locator('button[type=submit].primary:not(:disabled)').waitFor()
+    assert.equal(await page.getByLabel('Bottom',{exact:true}).inputValue(),String(min[1]))
+    assert.equal(await page.getByLabel('Top',{exact:true}).inputValue(),String(max[1]))
+    const [data]=await Promise.all([
+        page.waitForResponse(r=>r.url().endsWith('/data')),
+        page.waitForResponse(r=>r.url().endsWith('/terrain/1/result')),
+        button(page,'Continue').click().then(()=>game(page)),
+    ])
+    const crop=data.url().replace(/\/data$/,'')
+    const bytes=await data.body()
+    assert.deepEqual(JSON.parse(bytes.subarray(4,4+bytes.readUInt32LE())).bounds,{min,max})
+    await ready3d(page)
+    return {crop,bytes}
+}
+
+module.exports={automatic}
+
+if(require.main===module)test(async({dir,pageFor})=>{
     await serve({BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         for(const [name,min,max,included,uncertain,layers] of cases){
             const page=await pageFor()
-            await button(page,'Open a world').click()
-            await ready(page)
-            await outline(page,min,max,{heights:'auto',detect:'default'})
-            await page.locator('button[type=submit].primary:not(:disabled)').waitFor()
-            assert.equal(await page.getByLabel('Bottom',{exact:true}).inputValue(),String(min[1]))
-            assert.equal(await page.getByLabel('Top',{exact:true}).inputValue(),String(max[1]))
-            const [data]=await Promise.all([
-                page.waitForResponse(r=>r.url().endsWith('/data')),
-                page.waitForResponse(r=>r.url().endsWith('/terrain/1/result')),
-                button(page,'Continue').click().then(()=>game(page)),
-            ])
-            const crop=data.url().replace(/\/data$/,'')
-            const bytes=await data.body()
-            assert.deepEqual(JSON.parse(bytes.subarray(4,4+bytes.readUInt32LE())).bounds,{min,max})
-            await ready3d(page)
+            const {crop}=await automatic(page,min,max)
             assert.equal(await count(page),included)
             const initial=await preview(page,crop)
             assert.equal(initial.bytes.filter(n=>n===3).length,uncertain)

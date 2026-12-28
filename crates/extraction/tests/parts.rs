@@ -1,3 +1,5 @@
+#[path = "parts/roofs.rs"]
+mod roofs;
 mod support;
 
 use blueprint::{Bounds, Class, Position, Selection, Volume};

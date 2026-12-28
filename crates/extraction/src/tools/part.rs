@@ -1,3 +1,5 @@
+mod roof;
+
 use std::collections::{BTreeSet, VecDeque};
 
 use blueprint::{Position, State};
@@ -48,6 +50,8 @@ struct Block {
     accepted: bool,
     related: bool,
     post: bool,
+    grille: bool,
+    tile: roof::Tile,
 }
 
 struct Faces<'a> {
@@ -70,10 +74,14 @@ impl Faces<'_> {
     fn exposed(&self, p: Position, normal: Position) -> bool {
         self.at(p).is_some_and(|b| {
             b.accepted
+                && (normal[1] != 0 || !b.grille || b.related)
                 && self
                     .patch
                     .map_or(b.shape != Surface::Soil, |shape| b.shape == shape)
-        }) && self.at(add(p, normal)).is_none()
+        }) && self.at(add(p, normal)).is_none_or(|cover| {
+            // narrow openwork in front of a wall need not split the panel
+            normal[1] == 0 && cover.grille
+        })
     }
 
     // allow a step of relief in ground and rock, but keep dressed walls planar
@@ -105,6 +113,7 @@ struct Plane {
     normal: Position,
     u: Position,
     v: Position,
+    pitch: Option<roof::Pitch>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -115,8 +124,20 @@ enum Span {
 }
 
 impl Plane {
-    fn directions(self) -> [Position; 4] {
-        [self.u, neg(self.u), self.v, neg(self.v)]
+    fn directions(self, p: Position) -> [Position; 4] {
+        let [a, b] = match self.pitch {
+            Some(pitch) => [pitch.step(p, self.u, 1), pitch.step(p, self.u, -1)],
+            None => [self.u, neg(self.u)],
+        };
+        [a, b, self.v, neg(self.v)]
+    }
+
+    fn meets(self, faces: &Faces, p: Position) -> bool {
+        if self.pitch.is_some() {
+            faces.roof(p, self.normal).is_some()
+        } else {
+            faces.exposed(p, self.normal)
+        }
     }
 
     // count the connected face and its filled squares in an 11 by 11 window
@@ -128,6 +149,9 @@ impl Plane {
         seen[SIDE / 2][SIDE / 2] = true;
         let mut count = 0;
         let mut squares = 0;
+        let mut fitted = 0;
+        let mut fractional = false;
+        let mut rows = [false; SIDE];
         let mut along_u = true;
         let mut along_v = true;
         let mut low = start[1];
@@ -138,16 +162,23 @@ impl Plane {
             along_v &= a == SIDE / 2;
             low = low.min(p[1]);
             high = high.max(p[1]);
+            if let Some(pitch) = self.pitch {
+                rows[a] = true;
+                let tile = faces.roof(p, self.normal).unwrap();
+                fractional |= tile.height < 4;
+                fitted += usize::from(pitch.fits(p, self.u, tile));
+            }
+            let [forward, back, ..] = self.directions(p);
             for (step, da, db) in [
-                (self.u, 1, 0),
-                (neg(self.u), -1, 0),
+                (forward, 1, 0),
+                (back, -1, 0),
                 (self.v, 0, 1),
                 (neg(self.v), 0, -1),
             ] {
                 let i = a.wrapping_add_signed(da);
                 let j = b.wrapping_add_signed(db);
                 let next = add(p, step);
-                if i < SIDE && j < SIDE && !seen[i][j] && faces.exposed(next, self.normal) {
+                if i < SIDE && j < SIDE && !seen[i][j] && self.meets(faces, next) {
                     seen[i][j] = true;
                     queue.push_back((next, i, j));
                 }
@@ -160,7 +191,14 @@ impl Plane {
                 }
             }
         }
-        if self.normal == Y && self.u[1] != 0 && (high - low < 2 || squares == 0) {
+        if self.pitch.is_some()
+            && (high == low
+                || high - low < 2 && !fractional
+                || self.normal != Y && high - low < 4
+                || squares < 2
+                || rows.iter().filter(|&&b| b).count() < 3
+                || fitted * 2 < count)
+        {
             return (0, Span::Small);
         }
         let span = if squares >= 3 {
@@ -170,13 +208,14 @@ impl Plane {
         } else {
             Span::Small
         };
-        (count + 4 * squares, span)
+        (count + 4 * squares + fitted, span)
     }
 
     // a one-block fringe belongs to a face, but cannot bridge it to another wing
     fn supported(self, faces: &Faces, p: Position) -> bool {
-        let here = |q| faces.exposed(q, self.normal);
-        [self.u, neg(self.u)].into_iter().any(|a| {
+        let here = |q| self.meets(faces, q);
+        let [forward, back, ..] = self.directions(p);
+        [forward, back].into_iter().any(|a| {
             here(add(p, a))
                 && [self.v, neg(self.v)]
                     .into_iter()
@@ -200,7 +239,7 @@ impl Plane {
                     _ => {}
                 }
             }
-            for step in self.directions() {
+            for step in self.directions(p) {
                 if !relief
                     && let Span::Beam(axis) = span
                     && step != axis
@@ -213,7 +252,7 @@ impl Plane {
                     let q = add(p, delta);
                     if !allowed(delta, wand)
                         || (relief && q[axis].abs_diff(start[axis]) > 1)
-                        || !faces.exposed(q, self.normal)
+                        || !self.meets(faces, q)
                     {
                         continue;
                     }
@@ -319,16 +358,22 @@ pub(super) fn select(work: &Work, seed: u32, wand: Wand, hit: Option<Position>) 
     let palette = v
         .palette
         .iter()
-        .map(|s| Block {
-            shape: surface(s),
-            accepted: work.accepts(&s.name),
-            related: family(s) == group,
-            post: s.id().ends_with("_wall")
-                || s.id().ends_with("_fence")
-                || matches!(
-                    s.id(),
-                    "iron_bars" | "lightning_rod" | "chain" | "iron_chain"
-                ),
+        .map(|s| {
+            let set = family(s);
+            Block {
+                grille: s.id().ends_with("_fence_gate")
+                    || s.id().ends_with("_trapdoor") && s.property("open") == "true",
+                tile: roof::Tile::new(s, set, group),
+                shape: surface(s),
+                accepted: work.accepts(&s.name),
+                related: set == group,
+                post: s.id().ends_with("_wall")
+                    || s.id().ends_with("_fence")
+                    || matches!(
+                        s.id(),
+                        "iron_bars" | "lightning_rod" | "chain" | "iron_chain"
+                    ),
+            }
         })
         .collect();
     let mut faces = Faces {
@@ -337,17 +382,24 @@ pub(super) fn select(work: &Work, seed: u32, wand: Wand, hit: Option<Position>) 
         patch: None,
     };
     faces.patch = faces.patch_at(start, surface(state));
+    let shaped = state.id().ends_with("_slab") || state.id().ends_with("_stairs");
     let mut best = None;
     let mut strength = (false, 0);
     let mut span = Span::Small;
     let mut consider = |plane: Plane| {
-        if !faces.exposed(start, plane.normal) {
+        if !plane.meets(&faces, start) {
             return;
         }
         let (score, shape) = plane.score(&faces, start);
         // a real face pick disambiguates corners, unless only a tiny edge is exposed
-        let riser = plane.normal == Y && plane.u[1] == 1 && hit == Some(add(neg(plane.u), Y));
-        let rank = ((hit == Some(plane.normal) || riser) && score >= 5, score);
+        let riser =
+            plane.pitch.is_some() && hit == Some(if plane.normal == Y { neg(plane.u) } else { Y });
+        // the exposed end of a slab or stair is part of the same pitched panel
+        let end = shaped && plane.pitch.is_some() && shape == Span::Panel && hit != Some(neg(Y));
+        let rank = (
+            (hit == Some(plane.normal) || riser || end) && score >= 5,
+            score,
+        );
         if rank > strength {
             best = Some(plane);
             strength = rank;
@@ -356,17 +408,39 @@ pub(super) fn select(work: &Work, seed: u32, wand: Wand, hit: Option<Position>) 
     };
     for (n, u, v) in [(Y, X, Z), (X, Y, Z), (Z, X, Y)] {
         for normal in [n, neg(n)] {
-            consider(Plane { normal, u, v });
+            consider(Plane {
+                normal,
+                u,
+                v,
+                pitch: None,
+            });
         }
     }
     if faces.patch.is_none() {
+        if let Some(cap) = roof::dome(&faces, start, wand) {
+            return cap;
+        }
         for (along, v) in [(X, Z), (Z, X)] {
-            for up in [along, neg(along)] {
-                consider(Plane {
-                    normal: Y,
-                    u: add(up, Y),
-                    v,
-                });
+            for u in [along, neg(along)] {
+                for (rise, phase) in [(1, 0), (1, 1), (2, 0), (4, 0)] {
+                    let pitch = Some(roof::Pitch::new(start, u, Y, rise, phase));
+                    consider(Plane {
+                        normal: Y,
+                        u,
+                        v,
+                        pitch,
+                    });
+                }
+                // a steep roof can have two exposed blocks in each column
+                // trace their ends vertically with a half step into the slope
+                for phase in [0, 1] {
+                    consider(Plane {
+                        normal: neg(u),
+                        u: Y,
+                        v,
+                        pitch: Some(roof::Pitch::new(start, Y, u, 1, phase)),
+                    });
+                }
             }
         }
         if let Some(cap) = pinnacle(&faces, start, span == Span::Panel, wand) {

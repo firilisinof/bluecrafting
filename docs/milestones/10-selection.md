@@ -235,3 +235,20 @@ Named and pushed `1669bfe` before opening the five new sites. Checked the six de
 - The [controlled sites](../../crates/extraction/tests/buildings/landscape.rs) now guard these results. The detector and labels stay frozen. All four private reserved crops gave the same bytes in Chrome 159 and in the native run. Repeating detection and reopening without the game inputs preserved the selections and material totals.
 
 Next is to check the wand on slab roofs, mixed stairs and the dome.
+
+### M10.4 / 2026-12-28 / Slabs, steep roofs, domes and wall details
+
+The first wand recognized a full block of rise per column. On an ordinary half pitch it selected strips, sometimes taking loose pieces under the eaves. Checked the [same initial views](../../tests/browser/parts.cjs) in Chrome 159 at 1440 × 900, with both suggested heights and all wand defaults. The counts give selected blocks.
+
+| Part | Screen clicks | First wand | Revised wand |
+| --- | --- | ---: | ---: |
+| Lodge, south slope | (720, 430), (770, 470), (700, 400) | 42, 34, 42 | 77 each |
+| Lodge, north slope | (820, 400) | 32 | 80 |
+| Lodge, right wall panel | (735, 530) | 4 | 14 |
+| Lodge, gable | (828, 503) | 58 | 60 |
+| Round tower dome | (700, 360), (745, 398), (655, 397) | 2, 9, 10 | 92 each |
+
+- Read the roof courses from the original volumes. The south slope has 46 slabs, 29 stairs and two unlit campfires used between the slabs. The north has 53, 22 and five respectively. Left the ridge timber, trapdoors, porch and loose pieces beneath the eaves alone. The dome has 37 brick blocks, 43 slabs and 12 stairs. Kept its opening and all four tiles under leaves. The panel now reaches the base behind two fence gates. The gable follows the backing masonry and leaves out the gate at the corner.
+- Compared every edited position. Undo returned the original decisions and totals after each click. In a separate native check, picked each of the 249 tiles with the top and each of the four horizontal normals supplied. All 1,245 selections matched their respective labels. The five original academy clicks stayed at 32, 18, 45, 168 and 150.
+- The [geometry tests](../../crates/extraction/tests/parts/roofs.rs) exercise four directions, mixed slabs and stairs, steep roofs with and without vertical risers, a dome with an opening, hidden blocks, filters, limits and a section. A raised plinth initially made a flat floor act like a dome. Checking for an intermediate height separated the two. The [browser example](../../tests/browser/refine.cjs) matched all 91 roof blocks up to the shared ridge. Reviewed the outline and result. The opposite slope, lights and walls stay intact.
+- Irregular pitches, adjoining surfaces and domes with unrelated materials can still need Add pick or Subtract pick. Next are the full regression and performance checks and independent milestone review.
