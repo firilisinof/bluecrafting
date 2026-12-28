@@ -1,5 +1,6 @@
 mod mapping;
 mod parts;
+pub mod recipe;
 
 use std::collections::BTreeMap;
 

@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Next task** [M07.1, Read Java recipes](milestones/07-crafting.md#tasks). Read the vanilla Java 1.21 recipes and detect cycles and missing conversions.
+**Next task** [M07.2, Choose defaults](milestones/07-crafting.md#tasks). Choose one default for each output and document interchangeable ingredients and ties.
 
 Start with the [agent guide](README.md). M00 established the runtime and tested graphics and terrain assumptions. The product owner approved the [interface](specifications/user-interface.md) on 2026-12-27. Use those layouts and [decisions D10 onward](decisions/README.md#d10-inspect-layers-in-3d-only) for implementation. The watchtower grid was a graphics experiment. Each milestone below needs evidence from the running app.
 
@@ -13,7 +13,7 @@ Start with the [agent guide](README.md). M00 established the runtime and tested 
 | [M04 Building materials](milestones/04-materials.md) | Done | M03 | Inspect by name, measure and open Materials for a layer or the whole build |
 | [M05 Library](milestones/05-library.md) | Done | M04 | Save to the viewer, rename, check occupied dimensions and edit without the world |
 | [M06 Assisted extraction](milestones/06-extraction.md) | Done | M05 | Review uncertain blocks, reveal terrain, correct the proposal and undo edits |
-| [M07 Raw materials and crafting](milestones/07-crafting.md) | Ready | M06 | Switch to Raw resources for the same scope and read totals from default recipes |
+| [M07 Raw materials and crafting](milestones/07-crafting.md) | In progress | M06 | Switch to Raw resources for the same scope and read totals from default recipes |
 | [M08 Performance and full workflow](milestones/08-performance.md) | Planned | M07 | Run the four approved walkthroughs offline and measure performance at academy scale |
 
 ## Verification across milestones
