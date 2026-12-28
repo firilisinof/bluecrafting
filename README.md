@@ -87,6 +87,10 @@ The app is written in Rust. Leptos draws the interface, wgpu draws the blocks an
 
 ## Credits
 
-The pictures show [Raya Lucaria Academy](https://www.planetminecraft.com/project/raya-lucaria-academy-inspired-build/), a world built by Ryuunin. The lettering is [Barlow](https://github.com/jpt/barlow), under the [SIL Open Font License](apps/web/theme/OFL.txt).
+The pictures show [Raya Lucaria Academy](https://www.planetminecraft.com/project/raya-lucaria-academy-inspired-build/), a world built by Ryuunin. The lettering is [Barlow](https://github.com/jpt/barlow), under the [SIL Open Font License](apps/web/theme/OFL.txt). Parts of the block model code are adapted from [Deepslate](https://github.com/misode/deepslate), under its own [MIT license](crates/minecraft/DEEPSLATE-LICENSE).
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. This repository contains no game files.
+
+## License
+
+[MIT](LICENSE). The font and the Deepslate code keep the licenses above.
