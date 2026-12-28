@@ -75,7 +75,7 @@ The [user guide](docs/guide.md) covers every tool, [keyboard controls](docs/guid
 
 ## Build from source
 
-For development, install the Xcode command line tools (`xcode-select --install`) and Rust stable with Cargo and rustup. The Mac build also uses Python 3.9 or newer.
+You can build and open the full Mac app without Nix. Install the Xcode command line tools (`xcode-select --install`) and Rust stable with Cargo and rustup. The Mac build also uses Python 3.9 or newer.
 
 ```sh
 git clone https://github.com/firilisinof/bluecrafting.git

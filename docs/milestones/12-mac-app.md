@@ -95,7 +95,7 @@ M12.2, 2026-12-28. Extracted the [server library](../../apps/server/src/lib.rs) 
 
 ### Copy an existing library
 
-M12.2, 2026-12-28. Added [Import library](../architecture.md#library-import) to the empty and populated Mac library. Cancel keeps the current search. A successful import lists the counts and clears the search. Repeating the operation keeps the current builds, even if they have changed. The development launcher has no import route. The server now distinguishes a busy lock from a permissions error. Missing app files lead to app-specific recovery instructions.
+M12.2, 2026-12-28. Choose **File → Import Library…** in the Mac library. An empty library also has an [Import library](../architecture.md#library-import) button. Cancel keeps the current search. A successful import lists the counts and clears the search. Repeating the operation keeps the current builds, even if they have changed. The development launcher has no import route. The server now distinguishes a busy lock from a permissions error. Missing app files lead to app-specific recovery instructions.
 
 - In an isolated test, the released 1.0 server saved the generated Harbor Gate guide. Its WAL held 140,112 bytes. The new server refused the active source with HTTP 409, including when the old server had no application lock. After killing the old process, the importer recovered the committed guide, thumbnail and game cache. The build opened in 3D without another file. Repeat import added zero cards. Every source file kept the same SHA-256 digest.
 - The [nine import tests](../../apps/server/src/library/import/tests.rs) covered live and interrupted writers, a short copy, full storage during file and SQLite writes, interrupted publication, links, damaged files, missing caches, a bad thumbnail, renames, repeated imports and cancellation. The cache and blueprint checks use generated inputs. Both Clippy targets and 301 Rust tests passed. Coverage reached 94.1% of 9,732 production lines and 93.0% on the server.
@@ -178,4 +178,10 @@ The first column measures an established page connection seen by `lsof` on the u
 
 M12.5, 2026-12-28. All 312 Rust tests, formatting and Clippy on the native and Wasm targets passed. The [development build](../../run.sh) and 52 Chrome 159 scripts passed. The [Java world test](../../tests/browser/java-world.cjs) then passed on all 19 stable releases. Used Harbor Gate for 1.21 and the 18 newer real saves from M09. Folder and ZIP imports matched. Found no missing models in 3,145 sampled states and 805 decorations. Reopened each guide offline and compared volumes, selection, items, raw resources and notices. This repeat omitted the 12 scripts that require the private academy.
 
-Next, review M12 against the local packaging scope.
+### Review follow-up
+
+M12.2, 2026-12-28. The independent review of `3109a12..9d211f2` approved the local packaging scope. It found two cases to check during recovery and quit, eight older screenshots of the library, and a gap in the bundled Rust notices.
+
+- Changing drawing modes could hide work from the Mac quit check. The [polygon test](../../tests/browser/polygon.cjs) failed with zero draft markers after placing a single point and switching back to rectangle mode. The check now covers both outlines. The test passed in both directions and confirmed that removing the last point or clearing the rectangle removes the warning. The keyboard walkthrough passed too.
+
+Next, verify library import recovery, update the screenshots and package notices, then repeat the review and the 12 private academy checks on the final build.
