@@ -1,6 +1,6 @@
 # M09 Newer Minecraft versions
 
-**Status** In progress
+**Status** Done
 
 **Depends on** [M08](archive/08-performance.md)
 
@@ -15,7 +15,7 @@ Open worlds saved by Java versions after 1.21 with the same accuracy as 1.21 wor
 - [x] **M09.1** List the Java releases after 1.21 from the official version manifest. For each one record the data version and what changed in the save folder, chunks, block and item lists, models and recipes. Write the supported set and any version left out, with the reason, in the [world import specification](../specifications/world-import.md).
 - [x] **M09.2** Read worlds from the supported versions, as a folder and as a ZIP. Refuse any other version with a message that names it.
 - [x] **M09.3** Use game data from the version of the world. Ask for the matching client JAR by its exact name, cache each version separately and store the version in the saved build. Builds saved in 1.0 must open unchanged.
-- [ ] **M09.4** Cover the new blocks everywhere they appear, which means models, map colors, names, item mapping, recipes, terrain kinds and wand families. Extend the [recipe audit](archive/07-crafting.md#evidence) and the model audit to each version.
+- [x] **M09.4** Cover the new blocks everywhere they appear, which means models, map colors, names, item mapping, recipes, terrain kinds and wand families. Extend the [recipe audit](archive/07-crafting.md#evidence) and the model audit to each version.
 
 ## Acceptance criteria
 
@@ -139,3 +139,11 @@ A real save from each supported release line opens, previews, counts, saves and 
 - Compared 19 inventory sheets and 22 synthetic model views. Reviewed all ten distinct images against the [visual checks](../specifications/user-interface.md#visual-review). Verified readable signs, bed halves, four copper golem poses, chest oxidation, connected ice, aligned stand heads, tridents, spyglasses and spears. Copper poses remain static approximations. The checks use locally rendered pictures and keep the original assets out of the repository.
 - Repeated all 19 client audits, folder and ZIP previews and offline restarts. Formatting, both Clippy targets, all 116 regular Rust tests and all 59 browser runs passed. All 87 source hashes matched. The comparison build from 1.0.0 kept every decision, 252 item rows, 93 resource rows and all notices. All 280 layer changes took at most 35.1 ms. The two camera paths averaged 59.98 and 60 FPS.
 - Next is the M09 review. All four original findings have supporting evidence. Keep M09 open for that decision.
+
+### Final review
+
+On 2026-12-28 Claude Opus 5.6 reviewed the changes through `b225b44` at high effort and gave M09 the green flag. It closed all four findings after checking the implementation, tests, verification logs and the ten new images. The first review covered the other 17 images. The reviewer used the recorded test results. It did not repeat the runs.
+
+The [19 supported releases](../specifications/world-import.md#supported-java-releases) all passed with original game data. Eight patch saves cover a small house and one decoration each. The broader examples come from the academy and RestWorld. A damaged texture cache can still omit individual decoration details. The [rendering limits](../specifications/rendering.md#changes-after-java-121) include wings on armor stands.
+
+Removed the temporary server installations and their license files after verification. The local test inputs stay outside Git. Next is [M10.3](10-selection.md#tasks), comparing the terrain detectors.

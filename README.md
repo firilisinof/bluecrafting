@@ -70,7 +70,7 @@ The [user guide](docs/guide.md) covers every tool, saving and backups.
 
 ## Limits
 
-- The 1.0 release reads Java 1.21. This checkout also reads saves through 26.4.1. [Verification of newer blocks and recipes](docs/milestones/09-minecraft-versions.md#evidence) is in progress.
+- The 1.0 release reads Java 1.21. This checkout supports [all 19 stable Java releases from 1.21 through 26.4.1](docs/specifications/world-import.md#supported-java-releases). Each passed [real save and client checks](docs/milestones/09-minecraft-versions.md#final-review).
 - Terrain detection is a suggestion. Check foundations, steps and cliffs before you save.
 - Some items have no single recipe, so raw resource totals can be incomplete. The app marks them when that happens.
 
