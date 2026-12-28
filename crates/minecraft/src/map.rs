@@ -1,7 +1,7 @@
 use anyhow::{Result, ensure};
-use blueprint::{EMPTY, TILE, TILE_AREA, UNGENERATED, WORLD_LIMIT, color};
+use blueprint::{EMPTY, TILE, TILE_AREA, UNGENERATED, WORLD_LIMIT};
 
-use crate::{Chunk, Source};
+use crate::{Chunk, Source, colors::map_color};
 
 impl Source {
     // one RGBA plane, followed by little-endian i16 surface elevations
@@ -77,7 +77,7 @@ fn surface(chunk: &Chunk, offset: usize, heights: &mut [i16], pixels: &mut [u8])
                 if state.air() || matches!(state.id(), "light" | "barrier" | "structure_void") {
                     None
                 } else {
-                    Some(color(state.id()))
+                    Some(map_color(state.id()))
                 }
             })
             .collect();

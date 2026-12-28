@@ -2,6 +2,7 @@
 
 pub mod assets;
 mod chunk;
+mod colors;
 mod crop;
 mod map;
 mod nbt;

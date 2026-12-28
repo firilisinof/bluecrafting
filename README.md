@@ -42,7 +42,7 @@ Click **Open a world**. Choose a folder or ZIP containing `level.dat` beside `re
 
 ### Choose the game files
 
-The map works without installed game files. On the first 3D preview, click **Choose its file** and select the Java 1.21 client JAR. A standard macOS launcher location is `~/Library/Application Support/minecraft/versions/1.21/1.21.jar`. Use Command-Shift-G in the picker to enter a path.
+The map works without installed game files. It uses approximate material colors and shades the surface by height. On the first 3D preview, click **Choose its file** and select the Java 1.21 client JAR. A standard macOS launcher location is `~/Library/Application Support/minecraft/versions/1.21/1.21.jar`. Use Command-Shift-G in the picker to enter a path.
 
 The app reads the version from the archive and stores the game data it needs under `data/cache/`. It never launches the JAR. After setup you can reopen previews offline without the original JAR.
 

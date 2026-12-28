@@ -1,8 +1,8 @@
 const assert=require('node:assert/strict')
 const {join}=require('node:path')
-const {test,button,serve}=require('./runtime.cjs')
-const {save}=require('./fixture.cjs')
-const {enter,ready3d}=require('./terrain.cjs')
+const {test,button,serve,ready,game,sample}=require('./runtime.cjs')
+const {save,outline}=require('./fixture.cjs')
+const {ready3d}=require('./terrain.cjs')
 const {store,shot,frames}=require('./saves.cjs')
 const {tab}=require('./raw.cjs')
 
@@ -46,7 +46,23 @@ test(async({dir,pageFor})=>{
     await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         await page.setViewportSize({width:1440,height:900})
-        await enter(page,min,max,false)
+        await button(page,'Open a world').click()
+        await ready(page)
+        const zoom=6
+        await outline(page,min,max,{zoom})
+        await frames(page)
+        // the map must distinguish the weathered roof, oxidized ridge and brick chimney before loading textures
+        const box=await page.locator('canvas[aria-label="World map"]').boundingBox()
+        const scale=3*(4/3)**zoom
+        const at=(x,z)=>sample(page,Math.round(box.x+box.width/2+(x-11)*scale),Math.round(box.y+box.height/2+(z-8)*scale))
+        const roof=await at(11,11),ridge=await at(11,8),chimney=await at(4,6)
+        console.log('Map roof, ridge and chimney before choosing a JAR',roof,ridge,chimney)
+        assert.ok(roof[1]>roof[0]+25&&roof[1]>roof[2]+20)
+        assert.ok(ridge[2]>ridge[0]+35&&ridge[1]>ridge[0]+45)
+        assert.ok(chimney[0]>chimney[1]+50)
+        await shot(page,'smithy-map')
+        await button(page,'Continue').click()
+        await game(page)
         await ready3d(page)
         await store(page)
         await button(page,'Materials').click()
