@@ -302,6 +302,8 @@ mod tests {
             sections: vec![(0..30).map(|k| u16::from(k == 1 || k == 3)).collect()],
         };
         let mut s = Selection::new(&v);
+        assert_eq!(v.nonempty_count(), 3);
+        assert_eq!(v.nonempty_count(), s.occupied(&v).unwrap().count);
         assert_eq!(s.occupied(&v).unwrap().bounds.size(), [4, 2, 3]);
         s.set_override(v.decoration_key(0), Some(false));
         assert_eq!(s.occupied(&v).unwrap().bounds.size(), [3, 1, 1]);

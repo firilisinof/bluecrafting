@@ -12,7 +12,7 @@ extraction = { path = "../../crates/extraction" }
 blueprint = { path = "../../crates/blueprint" }
 png = "0.18.1"
 base64 = "0.22"
-web-sys = { version = "0.3", features = ["Window", "HtmlCanvasElement", "DomRect", "WheelEvent", "MouseEvent","PointerEvent", "EventTarget", "CssStyleDeclaration"] }
+web-sys = { version = "0.3", features = ["Window", "Performance", "HtmlCanvasElement", "DomRect", "WheelEvent", "MouseEvent", "PointerEvent", "EventTarget", "CssStyleDeclaration"] }
 gloo-timers = { version = "0.4", features = ["futures"] }
 serde = "1"
 gloo-net = { version = "0.8", default-features = false, features = ["http", "json"] }

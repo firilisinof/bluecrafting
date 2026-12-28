@@ -122,15 +122,31 @@ impl Volume {
         Ok(())
     }
 
+    // count the original crop before applying any selection, without expanding uniform sections
+    pub fn nonempty_count(&self) -> u32 {
+        let solid = self.palette.iter().map(|s| !s.air()).collect::<Vec<_>>();
+        let mut count = self.decorations.iter().filter(|d| !d.attached()).count() as u32;
+        for (i, section) in self.sections.iter().enumerate() {
+            if let [slot] = section.as_slice() {
+                if solid[*slot as usize] {
+                    count += self.bounds.section(i as u32).volume();
+                }
+            } else {
+                count += section.iter().filter(|&&slot| solid[slot as usize]).count() as u32;
+            }
+        }
+        count
+    }
+
     // transient local working set for random access during meshing, picking and editing
     pub fn expand(&self) -> Vec<u16> {
         let mut out = vec![0; self.bounds.volume() as usize];
         self.visit_rows(|key, width, row| {
             let slice = &mut out[key as usize..][..width];
-            if row.len() == 1 {
-                slice.fill(row[0])
-            } else {
-                slice.copy_from_slice(row)
+            match row {
+                [0] => {}
+                [slot] => slice.fill(*slot),
+                _ => slice.copy_from_slice(row),
             }
         });
         out

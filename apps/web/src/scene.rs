@@ -181,13 +181,9 @@ impl Scene {
         }
         let models = Models::decode(&bytes, &project.volume)?;
         drop(bytes);
-        let mut grid = Grid::new(&project.volume, models);
-        let total = grid
-            .selection
-            .occupied(&project.volume)
-            .map_or(0, |o| o.count);
+        let total = project.volume.nonempty_count();
         self.edits.total.set(total);
-        if project.saved().is_some()
+        let selection = if project.saved().is_some()
             || matches!(&project.source, crate::Source::Map(w) if w.draft.as_ref().is_some_and(|d| !d.polygon.is_empty()))
         {
             let bytes = crate::send(gloo_net::http::Request::get(&format!(
@@ -201,20 +197,21 @@ impl Scene {
             if self.viewer.is_disposed() {
                 return Ok(());
             }
-            grid.selection = blueprint::Selection::decode(bytes, &project.volume)?;
-            self.edits.count.set(
-                grid.selection
-                    .occupied(&project.volume)
-                    .map_or(0, |o| o.count),
-            );
+            let selection = blueprint::Selection::decode(bytes, &project.volume)?;
+            self.edits
+                .count
+                .set(selection.occupied(&project.volume).map_or(0, |o| o.count));
+            self.edits.detection.assessed.set(selection.assessed());
+            selection
         } else {
             self.edits.count.set(total);
-        }
+            blueprint::Selection::new(&project.volume)
+        };
+        let mut grid = Grid::new(&project.volume, models, selection);
         if total > 0 && self.edits.count.get_untracked() == 0 {
             self.edits.terrain.set(true);
             grid.reveal = true;
         }
-        self.edits.detection.assessed.set(grid.selection.assessed());
         self.edits.detection.requested.set_value(total>0 && matches!(
             &project.source, crate::Source::Map(w) if w.draft.as_ref().is_some_and(|d| d.detect)
         ));
@@ -271,11 +268,20 @@ impl Scene {
         }
         let batches = grid.batches();
         let total = batches.len();
+        // empty chunks are cheap. yield by elapsed time to leave room for input and painting
+        let clock = window().performance();
+        let now = || {
+            clock
+                .as_ref()
+                .map_or_else(web_sys::js_sys::Date::now, web_sys::Performance::now)
+        };
+        let mut start = now();
         for (i, pos) in batches.into_iter().enumerate() {
             gpu.upload(grid.build(pos)?)?;
-            if i % 6 == 5 {
+            if i + 1 < total && now() - start >= 8. {
                 self.progress.set(((i + 1) * 99 / total) as u8);
                 TimeoutFuture::new(0).await;
+                start = now();
                 if self.camera.is_disposed() {
                     return Err("Preview closed.".into());
                 }
@@ -508,9 +514,10 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     });
     let point = |e: &PointerEvent| [e.offset_x() as f32, e.offset_y() as f32];
     let down = move |e: PointerEvent| {
+        let detecting = edits.detection.progress.get_untracked().is_some();
         if !e.is_primary()
             || !scene.ready.get_untracked()
-            || edits.busy.get_untracked()
+            || (edits.busy.get_untracked() && !detecting)
             || tools.working.get_untracked()
         {
             return;
@@ -523,7 +530,8 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         }
         let p = point(&e);
         let tool = untrack(editing);
-        let click = e.button() == 0 && !e.shift_key();
+        // a drag started during detection stays camera-only even if the result arrives
+        let click = !detecting && e.button() == 0 && !e.shift_key();
         drag.set(Some(Drag {
             start: p,
             last: p,

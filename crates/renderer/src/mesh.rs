@@ -47,7 +47,7 @@ pub struct Batch {
 }
 
 impl Grid {
-    pub fn new(volume: &Volume, models: Models) -> Self {
+    pub fn new(volume: &Volume, models: Models, selection: Selection) -> Self {
         let [w, h, d] = volume.bounds.size();
         let mut details = vec![vec![]; h as usize];
         for (i, detail) in models.extras.iter().enumerate() {
@@ -56,7 +56,7 @@ impl Grid {
         Self {
             bounds: volume.bounds,
             cells: volume.expand(),
-            selection: Selection::new(volume),
+            selection,
             reveal: false,
             details,
             models,
@@ -388,7 +388,8 @@ mod tests {
                 .collect(),
             ..Default::default()
         };
-        let mut grid = Grid::new(&volume, models);
+        assert_eq!(volume.nonempty_count(), bounds.volume());
+        let mut grid = Grid::new(&volume, models, Selection::new(&volume));
         let batches = grid.batches();
         assert_eq!(batches.len(), 4);
         let faces: usize = batches
