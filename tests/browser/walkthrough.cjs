@@ -4,7 +4,7 @@ const {join}=require('node:path')
 const {test,button,serve,origin,ready,game}=require('./runtime.cjs')
 const {outline}=require('./fixture.cjs')
 const {dragToLayer}=require('./harbor.cjs')
-const {min,max,index,key}=require('./academy.cjs')
+const {min,max,index,key,focus,drag}=require('./academy.cjs')
 const {section}=require('./sections.cjs')
 const {frames,store}=require('./saves.cjs')
 const {preview,rerun,ready3d,decisions}=require('./terrain.cjs')
@@ -67,47 +67,6 @@ async function importZip(page){
     return {path:response.url().replace(/\/data$/,''),volume}
 }
 
-async function drag(page,x,y,dx,dy,button='left'){
-    await page.mouse.move(x,y)
-    await page.mouse.down({button})
-    await page.mouse.move(x+dx,y+dy,{steps:6})
-    await page.mouse.up({button})
-    await frames(page)
-}
-
-// align to a known block with the same Fit, orbit, pan and wheel gestures as a player
-async function focus(page,point,top=false){
-    const options=button(page,'View options')
-    if(!await button(page,'Fit').isVisible())await options.click()
-    await button(page,'Fit').click()
-    if(await options.getAttribute('aria-expanded')==='true')await options.click()
-    await frames(page)
-    const b=await page.locator('canvas').boundingBox()
-    const cx=b.x+b.width/2,cy=b.y+b.height/2
-    const width=391*Math.SQRT1_2
-    const scale=Math.min((b.width-100)/width,(b.height-164)/(250*Math.cos(.54)+width*Math.sin(.54)))
-    await drag(page,cx,cy,87,top?125:-60)
-    const yaw=Math.PI/4-87*.009,pitch=top?1.568:0
-    const project=(x,y,z)=>{
-        const a=x-669,h=y-194.5,c=z-1196.5
-        return [scale*(a*Math.cos(yaw)-c*Math.sin(yaw)),
-            scale*((a*Math.sin(yaw)+c*Math.cos(yaw))*Math.sin(pitch)-h*Math.cos(pitch))]
-    }
-    const [dx,dy]=project(...point).map(n=>-Math.round(n))
-    await page.keyboard.down('Shift')
-    await drag(page,cx,cy,dx,dy)
-    await page.keyboard.up('Shift')
-    await page.mouse.move(cx,cy)
-    for(let i=0;i<3;i++){
-        await page.mouse.wheel(0,-360)
-        await frames(page)
-    }
-    return (x,y,z)=>{
-        const [u,v]=project(x,y,z)
-        return [cx+(dx+u)*Math.exp(2.7),cy+(dy+v)*Math.exp(2.7)]
-    }
-}
-
 async function inspectStair(page){
     await section(page,'Z',stair[2])
     const target=await focus(page,stair)
@@ -154,6 +113,8 @@ async function correct(page,path){
     await label.filter({hasText:/grass block · X 695 · Y 133 · Z 1199 · Excluded/i}).waitFor({timeout:2000})
 
     await button(page,'Wand').click()
+    await button(page,'Wand options').click()
+    await page.getByLabel('Match',{exact:true}).selectOption('material')
     await page.mouse.click(...cliff)
     await check(page,6)
     await apply(page)
@@ -230,7 +191,7 @@ async function awkward(page){
     await button(page,'Layers').click()
     // occupied layers span Y 70 through 318, the crop still retains Y 319
     await dragToLayer(page,layer,249)
-    const target=await focus(page,stair,true)
+    const target=await focus(page,stair,{ry:125})
     await page.mouse.click(...target(...stair))
     const label=page.locator('.pick-label')
     const visible=async()=>{

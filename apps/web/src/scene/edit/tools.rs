@@ -1,7 +1,7 @@
 use blueprint::{Bounds, Position};
-use extraction::tools::{Targets, Wand, Work};
+use extraction::tools::{Combine, Targets, Wand, Work};
 use leptos::prelude::*;
-use renderer::Lower;
+use renderer::{Hit, Lower};
 
 use super::{Scene, stroke::Stroke};
 
@@ -28,6 +28,7 @@ pub struct Tools {
     pub decision: RwSignal<Option<bool>>,
     pub menu: RwSignal<bool>,
     pub wand: RwSignal<Wand>,
+    pub combine: RwSignal<Option<Combine>>,
     pub filter: RwSignal<String>,
     pub corners: [RwSignal<String>; 2],
     pub first: RwSignal<Option<Position>>,
@@ -60,6 +61,7 @@ impl Tools {
             decision: RwSignal::new(Some(false)),
             menu: RwSignal::new(false),
             wand: RwSignal::new(Wand::default()),
+            combine: RwSignal::new(None),
             filter: RwSignal::new(String::new()),
             corners: [bounds.min, bounds.max].map(|p| RwSignal::new(coordinate(p))),
             first: RwSignal::new(None),
@@ -123,6 +125,7 @@ impl Scene {
         t.stroke.set_value(None);
         t.drag_corner.set_value(None);
         t.preview.set(None);
+        t.combine.set(None);
         t.error.set(None);
         if t.first.get_untracked().is_some() {
             t.first.set(None);
@@ -175,7 +178,12 @@ impl Scene {
 
     pub(super) fn stage(self, outcome: Result<Targets, &'static str>) {
         let t = self.edits.tools;
-        self.discard_targets();
+        if t.active.get_untracked() == Some(Tool::Wand) {
+            t.menu.set(false);
+            t.error.set(None);
+        } else {
+            self.discard_targets();
+        }
         match outcome {
             Ok(targets) => {
                 t.menu.set(false);
@@ -185,6 +193,38 @@ impl Scene {
             }
             Err(error) => t.error.set(Some(error)),
         }
+    }
+
+    pub(super) fn resize_preview(self, grow: bool) {
+        let t = self.edits.tools;
+        let change = t.preview.with_untracked(|current| {
+            let targets = current.as_ref()?;
+            Some(self.work(|work| {
+                if grow {
+                    work.grow(targets, t.wand.get_untracked())
+                } else {
+                    work.shrink(targets)
+                }
+            }))
+        });
+        if let Some(result) = change {
+            self.stage(result);
+        }
+    }
+
+    fn pick_part(self, key: u32, normal: Position) {
+        let t = self.edits.tools;
+        let wand = t.wand.get_untracked();
+        let outcome = self
+            .work(|w| w.wand_face(key, wand, Some(normal)))
+            .and_then(|pick| {
+                t.preview
+                    .with_untracked(|current| match (current, t.combine.get_untracked()) {
+                        (Some(initial), Some(op)) => initial.combine(&pick, op, wand.limit),
+                        _ => Ok(pick),
+                    })
+            });
+        self.stage(outcome);
     }
 
     pub(super) fn accept(self) {
@@ -219,17 +259,22 @@ impl Scene {
         self.stage(self.work(|w| w.rectangle(a, b)));
     }
 
-    pub(in crate::scene) fn edit_key(self, key: Option<u32>) {
+    pub(in crate::scene) fn edit_key(self, hit: Option<Hit>) {
         let t = self.edits.tools;
         let Some(tool) = t.active.get_untracked() else {
             return;
         };
-        let Some(key) = key else {
-            self.discard_targets();
+        let Some(Hit { key, normal }) = hit else {
+            if tool == Tool::Wand && t.preview.with_untracked(Option::is_some) {
+                t.error
+                    .set(Some("Pick a visible block to adjust the preview."));
+            } else {
+                self.discard_targets();
+            }
             return;
         };
         match tool {
-            Tool::Wand => self.stage(self.work(|work| work.wand(key, t.wand.get_untracked()))),
+            Tool::Wand => self.pick_part(key, normal),
             Tool::Box => {
                 let Some(point) = self.project.with_value(|p| p.volume.anchor(key)) else {
                     return;

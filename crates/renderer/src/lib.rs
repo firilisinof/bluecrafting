@@ -19,4 +19,4 @@ pub use mesh::{Batch, Cut, Grid, Instance, Lower, MAX_FACES};
 #[cfg(target_arch = "wasm32")]
 mod scene;
 #[cfg(target_arch = "wasm32")]
-pub use scene::{PickMap, SceneGpu, Theme};
+pub use scene::{Hit, PickMap, SceneGpu, Theme};

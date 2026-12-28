@@ -128,7 +128,7 @@ impl Navigation {
                 return self.clear();
             }
             let key = match hit {
-                Ok(key) => key.and_then(|key| scene.anchor_cell(key)),
+                Ok(hit) => hit.and_then(|h| scene.anchor_cell(h.key)),
                 Err(error) => {
                     self.clear();
                     scene.failure.set(Some(error));

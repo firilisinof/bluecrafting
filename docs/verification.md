@@ -116,12 +116,14 @@ node tests/browser/sections.cjs
 node tests/browser/distance.cjs
 node tests/browser/polygon.cjs
 node tests/browser/wand.cjs
+node tests/browser/refine.cjs
 node tests/browser/brush.cjs
 node tests/browser/box.cjs
 node tests/browser/restore.cjs
 node tests/browser/buildings.cjs
 node tests/browser/bridge.cjs
 node tests/browser/academy.cjs
+node tests/browser/parts.cjs
 node tests/browser/walkthrough.cjs
 node tests/browser/loading.cjs
 cargo build --locked -p materials --example check_plan

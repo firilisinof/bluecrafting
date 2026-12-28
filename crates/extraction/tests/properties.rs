@@ -570,6 +570,8 @@ fn naive_wand(work: &Work<'_>, seed: u32, wand: Wand) -> (BTreeSet<u32>, bool) {
             return false;
         }
         match wand.mode {
+            Match::Part => unreachable!("surface selection has its own geometry tests"),
+            Match::Block => k == seed,
             Match::Material => s.name == start.name,
             Match::State => s == start,
             Match::Family => oracle_family(&s.name) == oracle_family(&start.name),
@@ -608,7 +610,13 @@ fn naive_wand(work: &Work<'_>, seed: u32, wand: Wand) -> (BTreeSet<u32>, bool) {
 #[test]
 fn wand_matches_bfs_oracle_and_is_symmetric_on_connected_components() {
     let (mut rng, seed) = Rng::seeded(13);
-    let modes = [Match::Material, Match::State, Match::Family, Match::Solid];
+    let modes = [
+        Match::Material,
+        Match::State,
+        Match::Family,
+        Match::Solid,
+        Match::Block,
+    ];
     let filters = [
         "",
         "minecraft:stone_bricks",

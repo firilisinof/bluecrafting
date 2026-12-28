@@ -62,16 +62,22 @@ The current section bounds the tools. Without a section they can reach the compl
 
 Brush follows the original visible surface until release. A fast drag samples intermediate pixels. Passing over the same block twice changes it only once. Box uses two picked corners, a drag between blocks or two signed X, Y, Z addresses. Include both endpoints, the interior and free decorations by anchor. Ignore air.
 
-Wand starts at a clicked block and follows connected faces. Toggle any of the six directions. The default limit is 4,096 blocks, adjustable from 1 to 1,000,000. Stop at the first extra match and warn that more blocks match. Only a connected match within the current bounds can trigger the warning. [Axiom’s Magic Select](https://axiomdocs.moulberry.com/tools/selection/magicselect.html) illustrates connected selection.
+Wand starts at a clicked block. Building part is the default. The other connected modes follow shared block faces. Toggle any of the six directions. The default limit is 4,096 blocks, adjustable from 1 to 1,000,000. Stop at the first extra match and warn that more blocks match. Only a connected match within the current bounds can trigger the warning. [Axiom’s Magic Select](https://axiomdocs.moulberry.com/tools/selection/magicselect.html) illustrates connected selection.
 
 | Wand mode | Match |
 | --- | --- |
+| Building part | An exposed face, slope, pillar, spire or patch of ground, including changes in material |
+| One block | Only the clicked block |
 | Same material | Same block ID across orientations and other states |
 | Same state | Same ID and every property |
 | Material family | Related blocks such as stone bricks, stairs, slabs and walls |
 | Any solid block | Connected solid blocks across materials |
 
 Partial structural blocks and glass count as solid. Fluids, many plants and small attachments such as torches do not. Families are sets of related building materials. Some decorative or natural blocks only match their own ID.
+
+The renderer returns the block and the side under the cursor in one read. Building part compares the exposed surfaces within five blocks of the pick. Favor the clicked side when it has enough support. Count filled squares to distinguish a broad face from a ledge. Follow a sloping roof one step up or down for each block across. Stop a wide panel at a narrow connection to the next panel and a beam where it enters a wider surface. A compact tapered spire may meet along edges and end in posts. On soil and bare rock allow one block of relief from the starting plane. On a plant or fluid use Same material. Sections and hidden exclusions bound each search.
+
+Grow adds face neighbors in the enabled directions, subject to visibility, section and material filter. Shrink removes an outer ring, ignoring axes with no neighbors on either side so thin panels survive. Add pick and Subtract pick combine the next picks with this preview until toggled off. Changing the options affects new picks. An empty result, a miss or an expansion beyond the limit leaves the last preview available. Cancel discards it. Changing the active section or tool also discards it.
 
 A stroke or accepted preview is one undoable edit. Preserve the previous override for each affected position. Recompute membership from the current suggestion when restoring an unset override. Keep up to 256 operations or 32 MiB of change records, dropping the oldest whole operations first. Saving preserves decisions. History lasts for the editing session.
 

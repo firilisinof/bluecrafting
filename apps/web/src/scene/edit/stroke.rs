@@ -16,7 +16,9 @@ impl Scene {
         let [w, h] = self.camera.get_untracked().viewport;
         let relative = |[x, y]: [f32; 2]| [x / w, y / h];
         if !t.working.get_untracked() {
-            self.discard_targets();
+            if t.active.get_untracked() != Some(Tool::Wand) {
+                self.discard_targets();
+            }
             if self.scheduled.get_value() {
                 self.draw();
             }
@@ -103,12 +105,16 @@ impl Scene {
         let Some(s) = t.stroke.try_update_value(Option::take).flatten() else {
             return;
         };
-        self.discard_targets();
+        if tool == Tool::Wand {
+            t.working.set(false);
+        } else {
+            self.discard_targets();
+        }
         self.select(None);
         let map = s.map.unwrap();
         match tool {
             Tool::Brush => self.paint(&s.targets),
-            Tool::Wand => self.edit_key(map.at(*s.path.last().unwrap())),
+            Tool::Wand => self.edit_key(map.hit(*s.path.last().unwrap())),
             Tool::Box => {
                 let corner = |pos| self.project.with_value(|p| p.volume.anchor(map.at(pos)?));
                 if let (Some(a), Some(b)) = (corner(s.path[0]), corner(*s.path.last().unwrap())) {

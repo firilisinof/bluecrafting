@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Status** Version 1.0 is released. [M09 passed](milestones/09-minecraft-versions.md#final-review) with all 19 Java releases. [M10.3](milestones/10-selection.md#evidence) reduced the two academy sections to six corrections. Next is the [M10.4 wand](milestones/10-selection.md#tasks).
+**Status** Version 1.0 is released. [M09 passed](milestones/09-minecraft-versions.md#final-review) with all 19 Java releases. [M10.3](milestones/10-selection.md#evidence) reduced the two academy sections to six corrections. The [M10.4 wand](milestones/10-selection.md#tasks) passed all five clicks. Next is a second detector evaluation on new labels before the M10 review.
 
 Start with the [agent guide](README.md). Take the milestones in this order. The approved [interface](specifications/user-interface.md) and the [decisions](decisions/README.md) still apply unless a newer decision replaces them.
 

@@ -1,4 +1,8 @@
 mod material;
+mod part;
+mod refine;
+
+pub use refine::Combine;
 
 use blueprint::{Bounds, Position, Selection, Volume};
 use material::{family, solid};
@@ -8,6 +12,8 @@ pub const MAX_LIMIT: u32 = 1_000_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Match {
+    Part,
+    Block,
     Material,
     State,
     Family,
@@ -25,7 +31,7 @@ pub struct Wand {
 impl Default for Wand {
     fn default() -> Self {
         Self {
-            mode: Match::Material,
+            mode: Match::Part,
             directions: [true; 6],
             limit: DEFAULT_LIMIT,
         }
@@ -33,7 +39,7 @@ impl Default for Wand {
 }
 
 // CPU traversal and the GPU preview share one bit per crop position
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Targets {
     words: Vec<u32>,
     count: u32,
@@ -182,6 +188,15 @@ impl Work<'_> {
     }
 
     pub fn wand(&self, seed: u32, wand: Wand) -> Result<Targets, &'static str> {
+        self.wand_face(seed, wand, None)
+    }
+
+    pub fn wand_face(
+        &self,
+        seed: u32,
+        wand: Wand,
+        normal: Option<Position>,
+    ) -> Result<Targets, &'static str> {
         if !(1..=MAX_LIMIT).contains(&wand.limit) {
             return Err("Use a block limit from 1 to 1,000,000.");
         }
@@ -196,6 +211,14 @@ impl Work<'_> {
         if !self.accepts(&start.name) {
             return Err("This block does not match the material filter.");
         }
+        if wand.mode == Match::Block {
+            let mut targets = Targets::new(self.volume);
+            targets.insert(seed);
+            return Ok(targets);
+        }
+        if wand.mode == Match::Part && solid(start) {
+            return Ok(part::select(self, seed, wand, normal));
+        }
         if wand.mode == Match::Solid && !solid(start) {
             return Err("Choose a solid block.");
         }
@@ -208,7 +231,9 @@ impl Work<'_> {
                 !s.air()
                     && self.accepts(&s.name)
                     && match wand.mode {
-                        Match::Material => s.name == start.name,
+                        // a plant or fluid has no structural face
+                        Match::Part | Match::Material => s.name == start.name,
+                        Match::Block => false,
                         Match::State => s == start,
                         Match::Family => family(s) == family(start),
                         Match::Solid => solid(s),

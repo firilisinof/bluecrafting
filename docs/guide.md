@@ -44,7 +44,8 @@ Zoom in to see short gold strokes along the edges of uncertain blocks. They stil
 
 Choose **Remove** to exclude blocks, or **Add** to bring them back. **Terrain** shows excluded blocks with red pencil marks. Add turns Terrain on. While a tool is active, right-drag to orbit and Shift-drag to pan. Zoom in and start a right-drag on a block to turn around it without painting.
 
-- **Wand** previews connected blocks. In **Wand options** choose which properties must match, the directions and the block limit. If more blocks match, increase the limit or keep the smaller selection.
+- **Wand** starts on the side you click. Try the face of a wall, a sloping roof, a floor or a patch of ground. Turn the model to check the white outline, especially at corners. In **Wand options** choose **One block** for a small correction, or match by material, state, family or solidity. You can restrict directions and raise the block limit.
+- **Grow** includes one ring of neighbors. **Shrink** peels away an edge. Turn on **Add pick** to combine parts or **Subtract pick** to take blocks out of the preview. Click the same button again to return to replacing the preview. You can change the match for the next pick. The **Add** or **Remove** button in the main toolbar decides what happens to the outlined blocks when you choose **Apply**.
 - **Brush** edits the visible blocks or decorations along a click or drag. Release to finish a stroke. Escape cancels it.
 - **Box** takes two corner clicks or a drag. In **Box options** you can enter the two X, Y, Z positions or use the full range. The selection includes blocks between the corners, even behind the surface.
 - Use the active tool's **Material filter** to limit changes to one block type. **Clear override** returns a block to its suggestion. With Wand or Box check the outline and count, then choose **Apply** or **Cancel**.

@@ -40,7 +40,7 @@ One material per click takes too much in plain stone and too little in a decorat
 - [x] **M10.1** Propose Bottom and Top from the ground and the blocks inside the outline. Leave underground terrain out and extend down when there is a built basement or foundation. Show the proposed heights in the existing fields so the player can change them. In the viewer, count layers from the first occupied layer to the last.
 - [x] **M10.2** Label more buildings before changing the detector. Cover at least the lodge, the round tower, a building on a slope, one with a basement and one made of natural stone. Label whole small buildings where possible. Keep some of them unseen until the detector is final.
 - [x] **M10.3** Replace the column rules with a detector that looks at the whole structure. Compare at least two approaches on the labels and record why one won. Reduce both the corrections and the share of uncertain blocks.
-- [ ] **M10.4** Make the wand select the part the player meant, such as a wall with its mixed materials, a roof, a floor or a patch of ground. Stop at the edges of that part. Let the player grow, shrink, add to and subtract from the selection before applying it. The default options must be useful on the clicks in the baseline.
+- [x] **M10.4** Make the wand select the part the player meant, such as a wall with its mixed materials, a roof, a floor or a patch of ground. Stop at the edges of that part. Let the player grow, shrink, add to and subtract from the selection before applying it. The default options must be useful on the clicks in the baseline.
 
 ## Acceptance criteria
 
@@ -156,4 +156,24 @@ Froze the detector at `fe6b293`. Checked all six detector files and the ten chec
 | Academy, untouched | 2,023,907 | 302,836 | 1,889,583 / 64,626 | 384 / 257 |
 | Academy, Y 70 to 319 | 294,772 | 282,360 | 181,141 / 60,865 | 250 / 249 |
 
-Next is M10.4. Compare the five wand clicks on the same academy crop and verify changes to a preview before applying it.
+### M10.4 / 2026-12-28 / Select and refine a part
+
+Compared the 1.0.0 app and the [new wand](../specifications/extraction.md#selection-tools) at the same five positions on the detected academy at Y 70 to 319. Used Remove and the untouched defaults. Both runs started from fresh outlines and libraries. Checked the picked coordinates, the white outline, the count and the applied decisions. Undid each edit before the next pick. The new search stayed below 4,096 every time.
+
+| Pick | 1.0 blocks | New blocks | What the preview encloses |
+| --- | ---: | ---: | --- |
+| Left hall wall | 4,096 at limit | 32 | Projecting ledge in stone, slabs, walls and stairs |
+| Hall roof corner | 4,096 at limit | 18 | Vertical stone rib down to the roof band |
+| Tall tower | 26 | 45 | 42 dark bricks, one wall, a fence and bars at the tip |
+| Right hall | 3 | 168 | Gable with 13 materials around the window |
+| Cliff | 264 | 151 | Surface patch of 115 basalt, 20 stone and 16 tuff |
+
+- The first prototype chose the broadest face at the roof corner. The outline was edge-on. The pick now carries the visible side, and a narrow pillar stops when it meets a wider panel. Reviewed both angles and kept private screenshots locally.
+- The [five-click replay](../../tests/browser/parts.cjs) checks the changed positions against the measured bounds and the full material breakdown. The saved cliff edit reopened offline with identical selection bytes and totals. The [academy walkthrough](../../tests/browser/walkthrough.cjs) also passed. It chooses Same material to repeat the original six-block grass edit.
+- The [preview test](../../tests/browser/refine.cjs) shrank a mixed wall from 12 to 2 blocks, grew it to 8, added a column to reach 11 and subtracted one block. The ten changes applied and reversed in one step. Missed clicks and limit errors kept the preview. Cancel left the original bytes intact. Verified keyboard activation and drag picks.
+- Reviewed the changed previews, options and errors against [D17](../specifications/user-interface.md#visual-review) at 820 × 610, 1280 × 840 and 1440 × 900. On smaller windows the adjustments move below the count and actions. Errors have a separate panel. Checked all 20 points, including focus, contrast and unobstructed controls. No exceptions.
+- Eight [geometry tests](../../crates/extraction/tests/parts.rs) cover corners, a spire, a narrow beam, a pitched roof, a field, mixed panels and edits. The four original traversals still match the independent search. All 157 workspace tests passed with five opt-in tests skipped. Formatting, both Clippy targets and shader diagnostics passed.
+
+Complex curves, large connected patches and flush adjoining walls can still need refinement. A named part is outside the scope of this tool.
+
+Next is a second detector evaluation before the milestone review. Specify new labels for piers, buried rooms and water. Keep the four opened cases as regressions and reserve new cases before changing the detector.

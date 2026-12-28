@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use extraction::tools::{MAX_LIMIT, Match, Targets};
+use extraction::tools::{Combine, MAX_LIMIT, Match, Targets};
 use leptos::prelude::*;
 
 use super::{
@@ -28,7 +28,7 @@ pub(super) fn Toolbar(scene: Scene) -> impl IntoView {
     view! {
         <div class="view-tools edit-tools panel row" role="toolbar" aria-label="Edit selection"
             data-history-bytes=move||e.history.with(|h|h.bytes()) data-count=move||e.count.get()>
-            {tool(Tool::Wand,"wand","Pick a block to preview connected blocks")}
+            {tool(Tool::Wand,"wand","Pick a wall, roof, floor or patch of ground")}
             {tool(Tool::Brush,"brush","Click or drag over visible blocks")}
             {tool(Tool::Box,"box","Pick two corners or drag between blocks")}
             <button class="group" aria-pressed=move||mode(true) disabled=busy on:click=move |_|scene.mode(Some(true))><Icon name="add"/>"Add"</button>
@@ -58,7 +58,8 @@ pub(super) fn Toolbar(scene: Scene) -> impl IntoView {
             <span>{move||t.first.get().map(|p|format!("From {} · Pick the other corner",coordinate(p)))}</span>
             <button on:click=move|_|scene.discard_targets()>"Cancel"</button>
         </div>
-        <div class="target-panel panel row" hidden=move||t.preview.with(Option::is_none)||t.menu.get()>
+        <div class="target-panel panel row" class:refining=move||t.active.get()==Some(Tool::Wand)
+            hidden=move||t.preview.with(Option::is_none)||t.menu.get()>
             <div role="status">
                 <span>{move||t.preview.with(|p|p.as_ref().map(|targets|{
                     let n=targets.count();
@@ -67,13 +68,35 @@ pub(super) fn Toolbar(scene: Scene) -> impl IntoView {
                 }))}</span>
                 <small class="limit" hidden=move||!t.preview.with(|p|p.as_ref().is_some_and(Targets::truncated))>"Limit reached. More blocks match."</small>
             </div>
-            <button on:click=move|_|scene.discard_targets()>"Cancel"</button>
-            <button class="primary" on:click=move|_|scene.accept()>"Apply"</button>
+            <div class="row refinement" role="group" aria-label="Adjust preview" hidden=move||t.active.get()!=Some(Tool::Wand)>
+                <button disabled=busy title="Include one ring of neighbors" on:click=move|_|scene.resize_preview(true)>"Grow"</button>
+                <button disabled=busy title="Peel away the outer edge" on:click=move|_|scene.resize_preview(false)>"Shrink"</button>
+                <PickMode scene operation=Combine::Add label="Add pick"/>
+                <PickMode scene operation=Combine::Subtract label="Subtract pick"/>
+            </div>
+            <button disabled=busy on:click=move|_|scene.discard_targets()>"Cancel"</button>
+            <button disabled=busy class="primary" on:click=move|_|scene.accept()>"Apply"</button>
         </div>
         <div role="alert" class="tool-error row" hidden=move||t.error.get().is_none()||t.menu.get()>
             <span>{move||t.error.get()}</span>
             <button on:click=move|_|t.error.set(None)>"Dismiss"</button>
         </div>
+    }
+}
+
+#[component]
+fn PickMode(scene: Scene, operation: Combine, label: &'static str) -> impl IntoView {
+    let t = scene.edits.tools;
+    let hint = match operation {
+        Combine::Add => "Keep this preview and add each new pick",
+        Combine::Subtract => "Take each new pick out of this preview",
+    };
+    view! {
+        <button aria-pressed=move||(t.combine.get()==Some(operation)).to_string()
+            disabled=move||t.working.get() title=hint on:click=move|_|{
+                t.error.set(None);
+                t.combine.update(|p| *p=(*p!=Some(operation)).then_some(operation));
+            }>{label}</button>
     }
 }
 
@@ -113,7 +136,7 @@ fn Options(scene: Scene, tool: Tool) -> impl IntoView {
             {(tool==Tool::Wand).then(||view!{<WandOptions scene/>})}
             <label>"Material filter"
                 <select aria-label="Material filter" on:change=move|e|{
-                    scene.discard_targets();
+                    if tool == Tool::Wand { t.error.set(None); } else { scene.discard_targets(); }
                     t.filter.set(event_target_value(&e));
                 }>
                     <option value="">"All materials"</option>
@@ -147,11 +170,14 @@ fn WandOptions(scene: Scene) -> impl IntoView {
     view! {
         <label>"Match"
             <select aria-label="Match" on:change=move|e|{
-                scene.discard_targets();
+                t.error.set(None);
                 t.wand.update(|w|w.mode=match event_target_value(&e).as_str(){
-                    "state"=>Match::State,"family"=>Match::Family,"solid"=>Match::Solid,_=>Match::Material
+                    "block"=>Match::Block, "material"=>Match::Material,
+                    "state"=>Match::State, "family"=>Match::Family, "solid"=>Match::Solid, _=>Match::Part
                 });
             }>
+                <option value="part" selected=select(Match::Part)>"Building part"</option>
+                <option value="block" selected=select(Match::Block)>"One block"</option>
                 <option value="material" selected=select(Match::Material)>"Same material"</option>
                 <option value="state" selected=select(Match::State)>"Same state"</option>
                 <option value="family" selected=select(Match::Family)>"Material family"</option>
@@ -162,7 +188,7 @@ fn WandOptions(scene: Scene) -> impl IntoView {
             {directions.into_iter().enumerate().map(|(i,(label,title))|view!{
                 <button title=title aria-pressed=move||t.wand.with(|w|w.directions[i]).to_string()
                     on:click=move|_|{
-                        scene.discard_targets();
+                        t.error.set(None);
                         t.wand.update(|w|w.directions[i] = !w.directions[i]);
                     }>{label}</button>
             }).collect_view()}
@@ -170,7 +196,7 @@ fn WandOptions(scene: Scene) -> impl IntoView {
         <label class="block-limit">"Block limit"
             <input aria-label="Block limit" type="number" min="1" max=MAX_LIMIT step="1"
                 value=t.wand.get_untracked().limit on:input=move|e|{
-                    scene.discard_targets();
+                    t.error.set(None);
                     let limit=event_target_value(&e).parse().unwrap_or(0);
                     t.wand.update(|w|w.limit=limit);
                     if !(1..=MAX_LIMIT).contains(&limit){ t.error.set(Some("Use a block limit from 1 to 1,000,000.")); }

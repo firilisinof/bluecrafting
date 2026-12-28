@@ -112,7 +112,48 @@ function holdout(at,bytes){
     return errors
 }
 
-module.exports={min,max,index,key,audit,holdout}
+async function drag(page,x,y,dx,dy,button='left'){
+    await page.mouse.move(x,y)
+    await page.mouse.down({button})
+    await page.mouse.move(x+dx,y+dy,{steps:6})
+    await page.mouse.up({button})
+    await frames(page)
+}
+
+// align to a known block with the same Fit, orbit, pan and wheel gestures as a player
+async function focus(page,point,{rx=87,ry=-60,zoom=3}={}){
+    const options=button(page,'View options')
+    if(!await button(page,'Fit').isVisible())await options.click()
+    await button(page,'Fit').click()
+    if(await options.getAttribute('aria-expanded')==='true')await options.click()
+    await frames(page)
+    const b=await page.locator('canvas').boundingBox()
+    const cx=b.x+b.width/2,cy=b.y+b.height/2
+    const width=391*Math.SQRT1_2
+    const scale=Math.min((b.width-100)/width,(b.height-164)/(250*Math.cos(.54)+width*Math.sin(.54)))
+    await drag(page,cx,cy,rx,ry)
+    const yaw=Math.PI/4-rx*.009,pitch=Math.min(1.568,.54+ry*.009)
+    const project=(x,y,z)=>{
+        const a=x-669,h=y-194.5,c=z-1196.5
+        return [scale*(a*Math.cos(yaw)-c*Math.sin(yaw)),
+            scale*((a*Math.sin(yaw)+c*Math.cos(yaw))*Math.sin(pitch)-h*Math.cos(pitch))]
+    }
+    const [dx,dy]=project(...point).map(n=>-Math.round(n))
+    await page.keyboard.down('Shift')
+    await drag(page,cx,cy,dx,dy)
+    await page.keyboard.up('Shift')
+    await page.mouse.move(cx,cy)
+    for(let i=0;i<zoom;i++){
+        await page.mouse.wheel(0,-360)
+        await frames(page)
+    }
+    return (x,y,z)=>{
+        const [u,v]=project(x,y,z)
+        return [cx+(dx+u)*Math.exp(.9*zoom),cy+(dy+v)*Math.exp(.9*zoom)]
+    }
+}
+
+module.exports={min,max,index,key,audit,holdout,drag,focus}
 
 async function correction(page,initial,errors){
     const lower=Buffer.from(initial.bytes)

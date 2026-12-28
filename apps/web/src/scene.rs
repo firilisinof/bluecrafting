@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use gloo_timers::future::TimeoutFuture;
 use leptos::{ev, html, prelude::*, task::spawn_local};
-use renderer::{Camera, Cut, Grid, Lower, Models, SceneGpu, Theme};
+use renderer::{Camera, Cut, Grid, Hit, Lower, Models, SceneGpu, Theme};
 
 use crate::{Icon, Project, Ui};
 
@@ -342,7 +342,7 @@ impl Scene {
         });
     }
 
-    fn pixel(self, point: [f32; 2]) -> Option<impl Future<Output = Result<Option<u32>, String>>> {
+    fn pixel(self, point: [f32; 2]) -> Option<impl Future<Output = Result<Option<Hit>, String>>> {
         if self.scheduled.get_value() {
             self.draw()
         }
@@ -378,8 +378,8 @@ impl Scene {
             }
             t.working.set(false);
             match result {
-                Ok(key) if editing => self.edit_key(key),
-                Ok(key) => self.select(key),
+                Ok(hit) if editing => self.edit_key(hit),
+                Ok(hit) => self.select(hit.map(|h| h.key)),
                 Err(reason) => self.failure.set(Some(reason)),
             }
         });

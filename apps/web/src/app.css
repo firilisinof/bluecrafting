@@ -533,8 +533,20 @@ progress::-webkit-progress-value { background:var(--chalk); }
 .directions button { min-width:36px; padding:6px; }
 .target-panel { top:80px; left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100% - 32px); padding-left:16px; }
 .target-panel [role=status] { display:grid; padding-right:8px; }
-#tool-options button:not([aria-pressed=true],.primary),.target-panel button:not(.primary) { background:var(--button); }
-#tool-options button:not([aria-pressed=true],.primary):hover,.target-panel button:not(.primary):hover { background:#3069bf; }
+#tool-options button:not([aria-pressed=true],.primary),.target-panel button:not([aria-pressed=true],.primary) { background:var(--button); }
+#tool-options button:not([aria-pressed=true],.primary):hover,.target-panel button:not([aria-pressed=true],.primary):hover { background:#3069bf; }
+.refinement { padding-right:8px; }
+.refining:not([hidden]) + .tool-error { top:152px; }
+@media(max-width:1120px) {
+    .target-panel.refining { display:grid; grid-template-columns:1fr auto auto; padding-left:9px; }
+    .refining [role=status] { padding-left:6px; }
+    .refinement { grid-row:2; grid-column:1 / -1; padding-right:0; }
+    .refinement button { flex:1 0 auto; }
+    .refining:not([hidden]) + .tool-error { top:202px; }
+}
+@media(max-width:760px) {
+    .refining:not([hidden]) + .tool-error { top:252px; }
+}
 .limit { color:var(--pencil); }
 @media(max-width:980px) {
     .edit-tools { gap:4px; }

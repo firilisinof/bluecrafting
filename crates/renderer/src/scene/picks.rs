@@ -1,6 +1,11 @@
 use super::*;
 use futures_channel::oneshot;
 
+pub struct Hit {
+    pub key: u32,
+    pub normal: [i32; 3],
+}
+
 // capture a single visible surface for the whole stroke, even if an edit will expose more blocks
 pub struct PickMap {
     width: u32,
@@ -10,13 +15,23 @@ pub struct PickMap {
 }
 
 impl PickMap {
-    pub fn at(&self, [x, y]: [f32; 2]) -> Option<u32> {
+    pub fn at(&self, point: [f32; 2]) -> Option<u32> {
+        self.hit(point).map(|h| h.key)
+    }
+
+    pub fn hit(&self, [x, y]: [f32; 2]) -> Option<Hit> {
         if !(0. ..1.).contains(&x) || !(0. ..1.).contains(&y) {
             return None;
         }
         let offset =
             (y * self.height as f32) as usize * self.stride + (x * self.width as f32) as usize * 4;
-        u32::from_le_bytes(self.bytes[offset..offset + 4].try_into().unwrap()).checked_sub(1)
+        let raw = u32::from_le_bytes(self.bytes[offset..offset + 4].try_into().unwrap());
+        // scene.wgsl reserves zero for the background. crop and decoration keys fit in 29 bits
+        let key = (raw & 0x1fff_ffff).checked_sub(1)?;
+        let side = (raw >> 29) as usize;
+        let mut normal = [0; 3];
+        *normal.get_mut(side / 2)? = if side.is_multiple_of(2) { -1 } else { 1 };
+        Some(Hit { key, normal })
     }
 
     // sample at framebuffer resolution so fast strokes cannot jump over small visible faces
@@ -49,7 +64,7 @@ impl SceneGpu {
     pub fn pick(
         &self,
         [x, y]: [f32; 2],
-    ) -> impl Future<Output = Result<Option<u32>, String>> + use<> {
+    ) -> impl Future<Output = Result<Option<Hit>, String>> + use<> {
         let pixel = |pos: f32, limit: u32| ((pos * limit as f32) as u32).min(limit - 1);
         let copy = self.read_ids(
             Origin3d {
@@ -60,7 +75,7 @@ impl SceneGpu {
             1,
             1,
         );
-        async move { Ok(copy.await?.at([0., 0.])) }
+        async move { Ok(copy.await?.hit([0., 0.])) }
     }
 
     fn read_ids(

@@ -56,7 +56,12 @@ fn surface(@builtin(vertex_index) i:u32,@location(0) item:vec2u)->Surface {
     let inner=mix(vec2f(0.001),vec2f(0.999),uv);
     let tex=f.uv.xy+f.uv.zw*inner.x+f.style.xy*inner.y;
     let flatColor=vec3f(f.base.w,f.along.w,f.rise.w);
-    return Surface(project(p+cell),uv,flatColor*f.style.z,key+1u,tex,vec4f(f.color.rgb*f.style.z,f.color.w),f.style.w,lower,f.style.z,(item.y>>29u)&3u);
+    // keep the facing side of the visible quad in the three high bits of the pick
+    let n=abs(cross(f.along.xyz,f.rise.xyz));
+    let axis=select(select(0u,1u,n.y>n.x),2u,n.z>max(n.x,n.y));
+    let side=axis*2u+u32(camera.back[axis]<0.);
+    let pick=(key+1u)|(side<<29u);
+    return Surface(project(p+cell),uv,flatColor*f.style.z,pick,tex,vec4f(f.color.rgb*f.style.z,f.color.w),f.style.w,lower,f.style.z,(item.y>>29u)&3u);
 }
 
 struct Pixel {
@@ -168,7 +173,7 @@ fn cover(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {
 
 fn selected(p:vec2i)->bool {
     if any(p<vec2i(0)) || any(p>=vec2i(textureDimensions(visible))) {return false;}
-    let id=textureLoad(visible,p,0).x;
+    let id=textureLoad(visible,p,0).x&0x1fffffffu;
     if id==0u {return false;}
     let k=id-1u;
     return (marks[k/32u] & (1u<<(k%32u)))!=0u;

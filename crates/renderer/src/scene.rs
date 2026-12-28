@@ -1,6 +1,6 @@
 mod images;
 mod picks;
-pub use picks::PickMap;
+pub use picks::{Hit, PickMap};
 
 use std::collections::HashMap;
 use web_sys::HtmlCanvasElement;
