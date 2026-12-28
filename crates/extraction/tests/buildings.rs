@@ -1,3 +1,5 @@
+#[path = "buildings/landscape.rs"]
+mod landscape;
 mod support;
 
 use Cell::*;
@@ -156,6 +158,19 @@ impl Site {
         Bounds::from_corners([-12, -10], [12, 10], self.bottom, 10)
     }
 
+    fn inventory(&self) -> (u32, u32) {
+        let b = self.bounds();
+        let (mut built, mut outside) = (0, 0);
+        for k in 0..b.volume() {
+            match (self.block)(b.point(k)) {
+                Build(_) => built += 1,
+                Outside(_) => outside += 1,
+                Air => {}
+            }
+        }
+        (built, outside)
+    }
+
     fn score(&self) -> (u32, u32, u32) {
         let bounds = self.bounds();
         let v = support::volume(bounds, |p| match (self.block)(p) {
@@ -194,16 +209,7 @@ fn label_inventory() {
     ];
     assert_eq!(expected.len(), CALIBRATION.len() + HOLDOUT.len());
     for (s, counts) in CALIBRATION.iter().chain(HOLDOUT).zip(expected) {
-        let b = s.bounds();
-        let (mut built, mut outside) = (0, 0);
-        for k in 0..b.volume() {
-            match (s.block)(b.point(k)) {
-                Build(_) => built += 1,
-                Outside(_) => outside += 1,
-                Air => {}
-            }
-        }
-        assert_eq!((built, outside), counts, "{}", s.name);
+        assert_eq!(s.inventory(), counts, "{}", s.name);
     }
 }
 

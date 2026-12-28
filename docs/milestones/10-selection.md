@@ -177,3 +177,31 @@ Compared the 1.0.0 app and the [new wand](../specifications/extraction.md#select
 Complex curves, large connected patches and flush adjoining walls can still need refinement. A named part is outside the scope of this tool.
 
 Next is a second detector evaluation before the milestone review. Specify new labels for piers, buried rooms and water. Keep the four opened cases as regressions and reserve new cases before changing the detector.
+
+### M10.3 / 2026-12-28 / Second evaluation plan
+
+The first evaluation found missed stone supports and extra terrain above and below a buried room. Open water beside a single outline edge also stayed in the build. Kept the first four reserved cases as regressions. Defined [new sites](../../crates/extraction/tests/buildings/landscape.rs) and ran only the calibration cases with the six detector files unchanged from `fe6b293`.
+
+| Calibration case | Construction | Surroundings | Missed | Extra |
+| --- | ---: | ---: | ---: | ---: |
+| Three-block stone wharf on submerged piers | 637 | 3,204 | 120 | 0 |
+| Two-block gallery with supports against rock | 476 | 2,940 | 16 | 26 |
+| Vault with a stone floor and earth over the roof | 385 | 4,198 | 0 | 234 |
+| Wooden landing on a winding inlet | 48 | 2,092 | 0 | 366 |
+| Pool, fountain and canal reaching the outline | 342 | 1,905 | 0 | 0 |
+
+Two private swamp crops provide water checks. The eastern path (X 645 to 675, Y 93 to 102, Z 898 to 932) kept all 288 water blocks. The western walk (X 575 to 602, Y 91 to 112, Z 915 to 942) kept 119 of 488. Guard the 55 and 45 spruce pieces respectively and all 127 blocks of dressed and decorative stonework on the eastern path.
+
+Reserve the following five cases until the next freeze. Apply the same limits of 2% missed and 5% extra per construction count, rounded down separately. Report both detectors on each. Do not tune from these results.
+
+| Reserved case | Construction | Surroundings | Maximum missed | Maximum extra |
+| --- | ---: | ---: | ---: | ---: |
+| Viaduct over a river | 326 | 3,264 | 6 | 16 |
+| Root cellar under a sloping field | 238 | 4,287 | 4 | 11 |
+| Jetty in a right-angle bend | 58 | 2,615 | 1 | 2 |
+| Ruined causeway and lamp | 72 | 1,618 | 1 | 3 |
+| Hillside shelter | 210 | 1,854 | 4 | 10 |
+
+Checked label counts only for the three controlled sites. The other two come from raw slices of the Java 1.21 save. Counted the gravel among the causeway masonry and the moss over the lamp. Left the dirt track outside. Included the shelter's stone footing but left isolated approach stones outside. Kept both volumes, both label sets and the labeling script checksummed locally. Neither detector has run on these five sites. The calibration and inventory tests and Clippy passed.
+
+Next is to evaluate support, overburden and bank geometry on the calibration cases. Before the milestone review, also check the wand on real slab roofs, mixed stairs and the round tower dome. The original 1:1 pitch test missed strips selected on shallower roofs.
