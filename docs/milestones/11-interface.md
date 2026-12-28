@@ -14,7 +14,7 @@ Make every screen feel finished. Keep the blueprint look, the approved layouts a
 
 - [x] **M11.1** Review every screen and state in a real browser with Playwright. Look at each screenshot, then test the main action, the keyboard path, reduced motion, console errors, failed requests, overflow, long names and missing data. List the defects as blocking or minor, with the screen, the window size and a screenshot. Finish the list before fixing anything.
 - [x] **M11.2** Remove the centered dot as a separator. It appears in the map hints and coordinates, the footprint label, the block label in the editor, the measurement, the section list, the tool messages and the world details. Separate the parts with layout, spacing or wording. Do not swap the dot for another symbol.
-- [ ] **M11.3** Fix the blocking defects, then the minor ones that a player would notice in normal use. Repeat the review on what changed. Stop after three rounds and record what remains.
+- [x] **M11.3** Fix the blocking defects, then the minor ones that a player would notice in normal use. Repeat the review on what changed. Stop after three rounds and record what remains.
 - [ ] **M11.4** Update the approved layouts in the specification, the [user guide](../guide.md) and the screenshots in the main README.
 
 Use windows of 820 × 610, 1,280 × 840, 1,440 × 900 and 1,920 × 1,080. Phones and tablets stay out of scope under [D01](../decisions/README.md#d01-run-entirely-on-the-players-mac).
@@ -110,7 +110,7 @@ U11 and U14. On narrow windows Terrain and the tool options now sit below the ce
 
 Checked six arrangements at 25 widths from 656 to 1,920 CSS pixels. The extra widths exposed another overlap between Measure and View options with wider labels. Materials and the viewer controls now move together to a second row. All 150 checks passed after the change. Reviewed 35 editor, crop and viewer pictures including the four required windows and zoom. Ten browser scenarios with the local client, the eight hosted checks with private inputs unset, 213 Rust tests, formatting and both Clippy checks passed.
 
-A separate full run on `ea71b8d` found one failure in 65 browser scripts. In [Furniture](../../tests/browser/furniture.cjs) Escape after a click brought up the keyboard crosshair over a bell. Track this as U21, blocking on the map, editor and viewer at 1,280 × 840. Next, reproduce and fix the input switch.
+A separate full run on `ea71b8d` found one failure in 63 browser scripts. In [Furniture](../../tests/browser/furniture.cjs) Escape after a click brought up the keyboard crosshair over a bell. Track this as U21, blocking on the map, editor and viewer at 1,280 × 840. Next, reproduce and fix the input switch.
 
 ### M11.3 Switching between mouse and keyboard, 2026-12-28
 
@@ -137,3 +137,31 @@ At 1,280 × 840 a scan of all four edges on Harbor Gate found 801 missing sample
 The second pass covered 1,039 desktop views. It found one more issue with U15. At close zoom, [Distance](../../tests/browser/distance.cjs) passed three times at a fixed size. Capturing the four windows between drawing and canceling a box left 40 of 524,300 pixels different in the same clip on both attempts. The camera rescaled and rounded its pan on every resize.
 
 The new [camera test](../../crates/renderer/src/camera.rs) reproduced the change in both axes. The camera now stores pan in projected blocks. Returning to the original size restores the exact projection. Distance passed with the four resizes and the original byte comparison. Reviewed all 16 captures. Six local and ten hosted browser scenarios passed, along with 214 Rust tests, formatting and both Clippy checks. Next, run the third and final review.
+
+### M11.3 Camera and layer timings, 2026-12-28
+
+Ran the [performance protocol](../verification.md#performance-protocol) on the release build of `9e1f9f0` with Chrome 159, Metal and an M1 Max. Layer picks and seams passed first. Other test jobs paused. Each row pools three turns of 175 frames and 420 loaded layer changes, including 120 jumps and 120 reversals. The layer time includes the frame after GPU completion. All 1,680 changes showed the correct layer within 100 ms.
+
+| Model and display | Frames per second | Frame p95 | Layer median | Layer p95 | Slowest layer |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 3,276,800 solid blocks, 1,280 × 840 at 1× | 60.03 | 18.3 ms | 33.3 ms | 34.7 ms | 35.4 ms |
+| Academy, 1,280 × 840 at 1× | 60.00 | 17.4 ms | 33.3 ms | 33.6 ms | 34.2 ms |
+| Academy, 1,280 × 840 at 2× | 60.00 | 17.3 ms | 33.3 ms | 33.5 ms | 35.3 ms |
+| Academy, 1,920 × 1,200 at 2× | 60.01 | 17.1 ms | 33.3 ms | 33.5 ms | 34.0 ms |
+
+The academy crop held 1,711,461 blocks and 16 decorations. The next commit, `2c66f69`, changed the height scan, its tests and documentation. The renderer is identical. The corrected scan still selected heights 95 through 107 on the lodge, 94 through 109 on the round tower and 62 through 318 on the academy.
+
+### M11.3 Third desktop review, 2026-12-28
+
+All 41 review scenarios passed on `2c66f69`. Checked 256 states at all four desktop sizes and 15 extra views at desktop zoom. The local comparison has 1,027 matching before and after views and 31 worked examples. The extra 12 captures cover the focused height, hovered Delete and resized stair. Also checked 35 keyboard pictures, both grid densities, two icon sheets and ten Playwright CLI captures of first launch and the map. Compared the lossless files with the second pass and inspected every difference.
+
+- All 20 [visual checks](../specifications/user-interface.md#visual-review) passed. The six Blueprint references retain their layouts and controls. The paper, square panels, original textures and active-layer grid stay in their assigned places. The two-row controls keep the tools centered on small desktops.
+- There was no page overflow, unreachable control or centered dot in the 1,039 views. Searching application and test sources for the literal and escaped forms found none. Fifty captures intentionally shortened long names in the top bar. The only covered controls were a thumbnail behind its own menu and the canvas beneath the loading screen.
+- The weakest text contrast on a solid fill was 4.78 to 1. Muted text on the brightest part of the actual paper measured 4.71 to 1. Checked the snow outline, keyboard focus, active tools and warnings. Checked 964 views with reduced motion and 75 at the default setting. Neither set had animated controls.
+- No unexpected console errors or failed requests remained. The browser reported the injected failures, canceled requests, deliberate disconnect and a pixel-read performance hint in the Materials test. A check for alerts by attribute found an element inside the hidden crop form. It had no rendered area or accessible alert.
+
+All listed issues, the mixed-input regression and the resize rounding issue are resolved.
+
+The release checks passed on the same revision. Formatting, both Clippy checks, three mutation scoring tests, 215 workspace tests and seven extra client checks passed. Ran 64 browser scripts with the session and repeated-use scripts in both modes, for 66 runs. Separately, all 19 Java releases passed the browser import test with a matching client and save. Each folder matched its ZIP. Reopening offline preserved the crop, selection, material lists and notices. No sampled model was missing. [The hosted checks](https://github.com/firilisinof/bluecrafting/actions/runs/52321961574) also passed. All 1,139 pairs in the local comparison opened without a network request.
+
+Next, update the layouts, guide and screenshots.
