@@ -9,7 +9,7 @@ const {chromium} = require('playwright-core')
 const origin = 'http://127.0.0.1:4317'
 
 async function serve(inputs, run) {
-    const server = spawn(process.env.SERVER || 'target/debug/blueprints-server', [], {
+    const server = spawn(process.env.SERVER || 'target/release/blueprints-server', [], {
         env: {...process.env, ...inputs},
         stdio: ['ignore','pipe','inherit'],
     })
@@ -32,8 +32,8 @@ async function test(run) {
     const browser = await chromium.launch({executablePath:process.env.CHROME,headless:true,ignoreDefaultArgs:['--hide-scrollbars']})
     const errors = []
     const remote = []
-    async function pageFor(configure) {
-        const page = await browser.newPage({viewport:{width:1280,height:840},deviceScaleFactor:1})
+    async function pageFor(configure,deviceScaleFactor=1,viewport={width:1280,height:840}) {
+        const page = await browser.newPage({viewport,deviceScaleFactor})
         page.setDefaultTimeout(30000)
         page.on('pageerror', e => errors.push(e.message))
         page.on('console', m => {

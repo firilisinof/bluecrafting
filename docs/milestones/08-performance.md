@@ -1,6 +1,6 @@
 # M08 Performance and full workflow
 
-**Status** Ready
+**Status** In progress
 
 **Depends on** [M07](07-crafting.md)
 
@@ -27,4 +27,9 @@ Run the [app checks](../verification.md#approved-workflows) including typed inpu
 
 ## Evidence
 
-None yet.
+### M08.3 · 2026-12-28 · Loading profile
+
+- Repeated the [M03 checks](03-rendering.md#evidence) at `39282f7` on the same M1 Max with 32 GiB, macOS 27.3 and Chrome 159.0.8154.113 using Metal 3. Used `layers.cjs` then `performance.cjs` with the original 1280 × 840 viewport, scale 1, fresh database and cache, detection off. The academy has 1,711,461 non-air blocks and 960,780 exposed faces. The solid case has 3,276,800 occupied positions and 133,120 faces. At 59.99 and 60.01 FPS the longest layer changes were 35.4 and 35.6 ms. At scale 2 the academy reached 60.01 FPS with one jump at 63.9 ms.
+- The development build took 675 / 1,438 / 1,340 ms for game setup, map and preview on the academy. The solid scene took 906 / 401 / 878 ms. These include the test driver's waits. Instrumented a second run inside Chrome. From click through GPU completion and the following frame the academy took 913 ms for the map and 982 ms for the preview. The solid scene took 149 and 366 ms. The latter includes 159 ms from requesting the crop to receiving the volume, 66 ms to the model request, 2 ms receiving models and 120 ms to the GPU submission.
+- Changed `./run.sh` to build both components with the release profile offline and keep integer overflow checks. The Wasm payload decreased from 40,385,234 to 7,066,154 bytes. Ran `./run.sh --build-only`, `layers.cjs` and the same two benchmarks. Academy map and preview times inside Chrome fell to 198 and 397 ms. The solid scene took 114 and 232 ms. At 1920 × 1200 and scale 2 the academy averaged 60.04 FPS with a slowest change of 35.9 ms.
+- Counted 1,295 new vertex buffers over 140 changes in the academy and 1,260 in the solid scene. Next, reduce buffer allocations and measure retained memory during repeated editing and inspection.

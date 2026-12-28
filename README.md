@@ -18,12 +18,12 @@ cargo fetch --locked
 ./run.sh
 ```
 
-The script builds the Leptos client, generates the browser bindings and starts Axum. Open [http://127.0.0.1:4317](http://127.0.0.1:4317) and stop the process with Ctrl+C. The listener binds to IPv4 loopback only.
+The script builds the optimized client and server offline, generates the browser bindings and starts Axum. Open [http://127.0.0.1:4317](http://127.0.0.1:4317) and stop the process with Ctrl+C. The listener binds to IPv4 loopback only.
 
-Local files live in `data/` by default. To use a fresh database and require offline builds, run the following from the repository root after setup.
+Local files live in `data/` by default. To use a temporary library, run the following from the repository root after setup.
 
 ```sh
-BLUEPRINTS_DATA_DIR="$(mktemp -d)" CARGO_NET_OFFLINE=true ./run.sh
+BLUEPRINTS_DATA_DIR="$(mktemp -d)" ./run.sh
 ```
 
 ## Open a Java 1.21 world

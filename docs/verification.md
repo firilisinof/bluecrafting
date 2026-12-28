@@ -32,7 +32,7 @@ Exercise every [recovery case](specifications/user-interface.md#recovery-in-the-
 
 ## Browser regression checks
 
-Build with `./run.sh`, then stop the server. The tests launch an isolated server on port 4317 with a temporary database and block external requests. Use Node with `playwright-core` on its module search path. Set `CHROME` to the Chrome executable and `BLUEPRINTS_WORLD` to a single Java 1.21 save (folder or ZIP). Set `BLUEPRINTS_JAR` to an unmodified local Java 1.21 client JAR for 3D cases. The game test uses Python 3 to generate a version mismatch and validate the cache.
+Build with `./run.sh --build-only` and stop any running instance. The tests launch an isolated server on port 4317 with a temporary database and block external requests. Use Node with `playwright-core` on its module search path. Set `CHROME` to the Chrome executable and `BLUEPRINTS_WORLD` to a single Java 1.21 save (folder or ZIP). Set `BLUEPRINTS_JAR` to an unmodified local Java 1.21 client JAR for 3D cases. The game test uses Python 3 to generate a version mismatch and validate the cache.
 
 ```sh
 node tests/browser/map.cjs
@@ -149,6 +149,8 @@ If the download is missing or incompatible, record that limitation against the r
 ## Performance protocol
 
 Run `node tests/browser/performance.cjs` with the same environment as the browser checks and the academy ZIP. It measures a complete turn in 175 four-pixel steps, varying the pitch sinusoidally by 34 pixels. It then steps 60 times from 35% of the height, jumps 40 times in strides of 71 and reverses between the extremes 40 times. The benchmark checks GPU submission, completion and the layer displayed by the next frame. Run `layers.cjs` first to check the picks on exposed faces.
+
+The standard viewport is 1280 × 840 at display scale 1. Repeat with `SCALE=2 ONLY=academy` and then with `LARGE=1 SCALE=2 ONLY=academy` for 1920 × 1200 at scale 2. Add `SAMPLES=1` to log individual timings for pooling across runs. Keep the M03 wall times, which include polling for controls. For a closer estimate of cold map and preview times, the test also measures in the page from the click to the frame after the GPU finishes drawing all visible tiles or the completed preview. Count WebGPU vertex buffer allocations separately from resident memory.
 
 Use the same desktop, browser, viewport, camera path, layer sequence and crop for baseline and follow-up measurements. Record browser and GPU details, build configuration, selected volume, occupied block count, peak memory and cache state. Use a separate synthetic scene with millions of occupied blocks to avoid assuming the academy's size.
 

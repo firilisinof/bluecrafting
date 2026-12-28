@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Next task** [M08.3, Profile large scenes](milestones/08-performance.md#tasks). Repeat the M03 camera and cut sequence, measure cold and warm runs and investigate expensive stages.
+**Next task** [M08.3, Profile large scenes](milestones/08-performance.md#tasks). Reduce temporary GPU allocations, then repeat the M03 measurements and check long editing sessions.
 
 Start with the [agent guide](README.md). M00 established the runtime and tested graphics and terrain assumptions. The product owner approved the [interface](specifications/user-interface.md) on 2026-12-27. Use those layouts and [decisions D10 onward](decisions/README.md#d10-inspect-layers-in-3d-only) for implementation. The watchtower grid was a graphics experiment. Each milestone below needs evidence from the running app.
 
@@ -14,7 +14,7 @@ Start with the [agent guide](README.md). M00 established the runtime and tested 
 | [M05 Library](milestones/05-library.md) | Done | M04 | Save to the viewer, rename, check occupied dimensions and edit without the world |
 | [M06 Assisted extraction](milestones/06-extraction.md) | Done | M05 | Review uncertain blocks, reveal terrain, correct the proposal and undo edits |
 | [M07 Raw materials and crafting](milestones/07-crafting.md) | Done | M06 | Switch to Raw resources for the same scope and read totals from default recipes |
-| [M08 Performance and full workflow](milestones/08-performance.md) | Ready | M07 | Run the four approved walkthroughs offline and measure performance at academy scale |
+| [M08 Performance and full workflow](milestones/08-performance.md) | In progress | M07 | Run the four approved walkthroughs offline and measure performance at academy scale |
 
 ## Verification across milestones
 
