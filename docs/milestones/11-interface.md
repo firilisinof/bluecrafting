@@ -1,6 +1,6 @@
 # M11 Interface polish
 
-**Status** Ready
+**Status** In progress
 
 **Depends on** [M10](10-selection.md)
 
@@ -12,7 +12,7 @@ Make every screen feel finished. Keep the blueprint look, the approved layouts a
 
 ## Tasks
 
-- [ ] **M11.1** Review every screen and state in a real browser with Playwright. Look at each screenshot, then test the main action, the keyboard path, reduced motion, console errors, failed requests, overflow, long names and missing data. List the defects as blocking or minor, with the screen, the window size and a screenshot. Finish the list before fixing anything.
+- [x] **M11.1** Review every screen and state in a real browser with Playwright. Look at each screenshot, then test the main action, the keyboard path, reduced motion, console errors, failed requests, overflow, long names and missing data. List the defects as blocking or minor, with the screen, the window size and a screenshot. Finish the list before fixing anything.
 - [ ] **M11.2** Remove the centered dot as a separator. It appears in the map hints and coordinates, the footprint label, the block label in the editor, the measurement, the section list, the tool messages and the world details. Separate the parts with layout, spacing or wording. Do not swap the dot for another symbol.
 - [ ] **M11.3** Fix the blocking defects, then the minor ones that a player would notice in normal use. Repeat the review on what changed. Stop after three rounds and record what remains.
 - [ ] **M11.4** Update the approved layouts in the specification, the [user guide](../guide.md) and the screenshots in the main README.
@@ -31,4 +31,31 @@ No blocking defect remains and the running app has no centered dot separators. E
 
 ## Evidence
 
-None yet.
+### M11.1 Desktop review before changes, 2026-12-28
+
+Reviewed `897fdba` with Playwright, Chrome 159 and Metal on Apple silicon. Compared the running app with the six Blueprint frames and the 20 visual checks. Looked at all 1,012 full-page screenshots from 253 named states at the four required sizes. Kept another 15 at effective widths of 656, 853 and 960 CSS pixels for desktop zoom. The local review folder holds the original captures, keyboard logs and measurements. The table gives one example filename per finding. “All” means all four required windows.
+
+Exercised first launch, multi-world choice, search, missing thumbnails and damaged cards, rename and delete, import and crop, editor tools, the actions in the four walkthroughs, materials, layer changes, missing models, retries, device loss, interrupted saves and conflicts. The 35 existing scenarios passed after taking the two live drags separately at each size. A window resize during a drag cancels the stroke. Six further scenarios covered keyboard paths, focus, contrast, racing requests, long names, wider translated labels and zoom. They exposed the failures below. Translations were temporary text replacements in the browser.
+
+| ID | Severity | Screen and window | Observed behavior | Before |
+| --- | --- | --- | --- | --- |
+| U01 | Blocking | Map, all | Tab visits Polygon, the coordinate field and zoom. It skips the canvas. A keyboard cannot draw either footprint. | `polygon-tab-820.png` |
+| U02 | Blocking | Editor, all | A keyboard can select a tool but cannot point the wand or brush, set a corner on the model or move the camera. | `box-tab-820.png` |
+| U03 | Blocking | Viewer, all | Tab skips the 3D preview. Inspect, Measure and orbit need a pointer. | `measure-start-1280.png` |
+| U04 | Blocking | Editor, all | Escape in Rename followed by Back before the next frame panics in the scheduled focus callback. Five errors in 32 fast runs and four in four forced within a frame. | `rename-back-1920.png` |
+| U05 | Blocking | Library and import, all | Cancel leaves focus on the document. An outstanding status request returns 404 after its job is released. Reproduced at all four widths by delaying the GET. | `cancel-focus-1440.png` |
+| U06 | Blocking | Editor and viewer, all | Escape inside Wand, Terrain or View options returns focus to the document. | `wand-escape-820.png` |
+| U07 | Blocking | Delete and discard, all | Tab after the last dialog button loses focus. Escape after Back can close Terrain options behind the discard dialog first. Canceling discard loses the trigger. | `menu-discard-1280.png` |
+| U08 | Blocking | Map, all | After a suggestion arrives, focusing an empty height field can leave “Finding heights” and a disabled Continue until blur. Clearing a value advertises Auto but leaves an invalid empty field. | `auto-cleared-820.png` |
+| U09 | Blocking | Map, all | The amber focus ring on Spawn measures 1.10 to 1 against snow. | `snow-focus-820.png` |
+| U10 | Blocking | Map, all | The first polygon edge and points measure 1.32 to 1 against snow. | `snow-draw-820.png` |
+| U11 | Blocking | Editor, 820 × 610 | The end of Redo falls outside the window with German labels. | `german-edit-820.png` |
+| U12 | Blocking | Map, editor and viewer, all | Centered dots separate unrelated text in six source files. A visible label or title contained one in 521 captures. The world picker already uses a slash between version and folder. | `measure-1440.png` |
+| U13 | Minor | Library, all | A single-line name has only 20 pixels of target height. The same action has a larger thumbnail. | `library-1280.png` |
+| U14 | Minor | Editor, 820 × 610 at 125% | Wand options cover part of the tool row and require scrolling to reach Clear override. | `zoom-limit-warning-656.png` |
+| U15 | Minor | Viewer, resized to 820 × 610 | At close zoom a picked stair can move almost entirely out of view, leaving a leader to the bottom edge. | `stair-below-820.png` |
+| U16 | Minor | Map and viewer, all | Tab jumps across the map before visiting the coordinate field and down to layer controls before the top Materials button. | `materials-tab-1280.png` |
+
+No page overflow or off-device requests. No animation ran in the 238 states checked at each width with reduced motion. Also exercised normal motion. Search, 100-character names, missing data, text wrapping, layer keys, material tabs, focus return from Materials and library menus passed. The brightest paper pixel was RGB 34, 85, 160. Minimum text contrast was 4.71 to 1 on paper and 4.78 to 1 on button hover. Field edges on paper reached 3.39 to 1. The snow checks above used the actual RGB 213, 212, 206 behind the controls.
+
+The other failed requests were expected failures exercised by the recovery tests, including malformed chunks, deliberately unavailable files, conflicting revisions and a stopped server. Height requests were also canceled on redraw. The test that samples material icon pixels logged one Canvas 2D readback warning. No other uncaught error appeared outside U04.
