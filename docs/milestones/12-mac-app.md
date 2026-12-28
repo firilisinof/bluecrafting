@@ -14,7 +14,7 @@ Install the app with Homebrew or Nix and open it like any other Mac app, without
 
 - [x] **M12.1** Test the riskiest part first. Tauri draws pages with the system web view, while 1.0 was only measured in Chrome. Show the academy in a small Tauri window and check WebGPU, picking, frame rate, layer changes and memory against the [1.0 measurements](archive/08-performance.md#measurements-after-review). Record the oldest macOS version that works. If the web view falls short, compare the alternatives inside Tauri before going on.
 - [x] **M12.2** Build the Tauri app around the existing client and server. Keep the server on loopback only and use a free port. Use the native file dialogs. Keep the library in the user's Application Support folder and offer to import an existing `data/` folder without changing it. Ask before closing with unsaved edits.
-- [ ] **M12.3** Add a Nix flake with a package, an app for `nix run` and a development shell that pins Rust and `wasm-bindgen`. Build from the lockfile and run the checks with `nix flake check`.
+- [x] **M12.3** Add a Nix flake with a package, an app for `nix run` and a development shell that pins Rust and `wasm-bindgen`. Build from the lockfile and run the checks with `nix flake check`.
 - [ ] **M12.4** Keep a Homebrew formula or cask in this repository and test it locally. Produce a local release build with checksums. Compare a prebuilt app with a build from source. Record how macOS treats a quarantined build and document the signing and notarization steps for a future release.
 - [ ] **M12.5** Install each way in a clean local environment, then upgrade and uninstall. In the main README, put local installation before building from source. Clearly label any steps that require a future release.
 
@@ -120,4 +120,13 @@ M12.2 follow-up, 2026-12-28. The [delegate](../../apps/mac/src/dialogs.m) had ca
 - The dark strip in the WebKit snapshots came from the snapshot including the title bar inset. The frame was 1,071 points high. Both the AppKit content height and the page’s `innerHeight` measured 1,039. The canvas occupied the last visible row.
 - Formatting, Clippy, both bundle checks and 312 Rust tests passed. Coverage reached 94.1% of 9,810 production lines and 93.0% of 2,018 server lines.
 
-Next, pin the development tools and build the same app with Nix.
+### Nix package
+
+M12.3, 2026-12-28. Tested the [flake](../../flake.nix) with Nix 2.35.6+1 on an M1 Max running macOS 27.3. Target Apple silicon. [Nixpkgs retired Intel Mac support after 26.05](https://nixos.org/blog/announcements/2026/nixos-2605/). The [lockfile](../../flake.lock) pins Nixpkgs and the Rust overlay, both MIT. The package and shell use Rust 1.99.0 and wasm-bindgen 0.2.131. The CLI in Nixpkgs was one patch behind the library. Built the matching CLI from the upstream crate with fixed hashes for its archive and dependencies.
+
+- The [Nix checks](../verification.md#nix-on-apple-silicon) passed offline with cached inputs. `nix flake check --all-systems` built the optimized Wasm and Mac app, ran Clippy, the window test and two bundle tests. The compiler wrapper warned that the Darwin and macOS target names differed. The resulting executable was arm64, linked against the system libraries with SDK 27.0 and minimum 26.0.
+- The recursive size was 25.9 MiB in one store path. Remapping source paths in Rust diagnostics kept the vendored sources out of that total. The executable needs its actual location inside the bundle to find Resources. The launcher now calls that path even when a profile links to the launcher.
+- With outbound traffic blocked except loopback, `nix run`, the installed launcher and the bundle executable each opened the library in a temporary home. Three further launches retained the saved guide and cache, refused 15 unauthorized requests and released the port and lock on exit.
+- In the development shell, formatting, locked offline dependency resolution and `./run.sh --build-only` passed. Chrome 159 passed the import, heights, inspect, materials, library, draft and manage scripts against that build.
+
+Next, check the local Homebrew package and record what Gatekeeper allows.

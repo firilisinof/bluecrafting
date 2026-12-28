@@ -266,6 +266,22 @@ On Linux, each process in a mutation run inherits an 8 GiB address space limit o
 
 Divide caught changes plus test timeouts by all viable changes, including survivors. A failure to compile is unviable. A failed baseline, a build timeout or an incomplete result fails the measurement. Each of the three crates must reach 80% before rounding. The separate `bake` group covers files under `crates/minecraft/src/assets/bake/` and has no threshold. Run `python3 tests/test_mutations.py` to check the scoring rules without rebuilding Rust.
 
+## Nix on Apple silicon
+
+Use Nix with `nix-command` and `flakes` enabled on macOS 26 or newer. From the checkout, run the following commands. Quit the app before the last command.
+
+```sh
+nix flake check --no-write-lock-file
+nix build --no-write-lock-file
+nix path-info -rSh ./result
+nix run --offline .
+nix develop --command ./run.sh --build-only
+```
+
+The [flake](../flake.nix) runs the Mac build with `--check`, including Clippy, the window test and the [bundle checks](../tests/test_bundle.py). The result must contain `Applications/Bluecrafting.app` and the `bin/bluecrafting` launcher. The recursive path list should contain just Bluecrafting. Check the launcher through a profile as well. A direct symlink to the executable can prevent Tauri from finding the bundle.
+
+The first build and the first shell may need network access to fill the Nix store. Repeat both with `--offline` once cached. The development shell uses a separate, read-only Cargo configuration backed by [Cargo.lock](../Cargo.lock). It includes Rust, Clippy, rustfmt, the Wasm target and the matching `wasm-bindgen` executable. To change dependencies, update the Cargo lockfile outside the shell. If the Wasm bindings change, update the CLI archive and dependency hashes in the flake and rerun both builds.
+
 ## Automated GitHub checks
 
 [Checks](../.github/workflows/checks.yml) runs on every push and pull request with read-only repository permissions and SHA-pinned actions.
