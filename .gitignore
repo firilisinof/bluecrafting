@@ -13,3 +13,4 @@ java-*-v*.pack
 *.jar
 *.zip
 .DS_Store
+__pycache__/

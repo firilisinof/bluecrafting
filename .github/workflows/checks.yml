@@ -1,0 +1,166 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust fmt, clippy, tests and coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Rust components and targets
+        run: |
+          rustup component add rustfmt clippy llvm-tools-preview
+          rustup target add wasm32-unknown-unknown
+
+      - uses: taiki-e/install-action@b36b4e6350e00acc48a8ae693c5e5a637a0b4786 # v2
+        with:
+          tool: cargo-llvm-cov@0.9.4
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            rust-${{ runner.os }}-
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy native workspace
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+
+      - name: Clippy Wasm targets
+        run: cargo clippy --locked --target wasm32-unknown-unknown -p bluecrafting-web -p renderer -- -D warnings
+
+      - name: Run Rust test suite
+        run: cargo test --locked --workspace
+
+      - name: Check production line coverage
+        run: python3 tests/coverage.py --min-total 78.5 --min-server 39.8
+
+  browser:
+    name: Synthetic browser checks (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Wasm target
+        run: rustup target add wasm32-unknown-unknown
+
+      - uses: taiki-e/install-action@b36b4e6350e00acc48a8ae693c5e5a637a0b4786 # v2
+        with:
+          tool: wasm-bindgen-cli@0.2.131
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: macos-build-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            macos-build-
+
+      - name: Fetch crates and build release bundle
+        run: |
+          cargo fetch --locked
+          ./run.sh --build-only
+
+      - name: Set up Playwright and probe WebGPU
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw"
+          npm --prefix "$RUNNER_TEMP/pw" install --no-save --ignore-scripts playwright-core@1.62.1
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright-core" install chromium
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node -e '
+            const {chromium} = require("playwright-core");
+            async function probe(label, args) {
+              const b = await chromium.launch({headless: true, args});
+              const p = await b.newPage();
+              const info = await p.evaluate(async () => {
+                if (!navigator.gpu) return {gpu: false};
+                const a = await navigator.gpu.requestAdapter();
+                if (!a) return {gpu: true, adapter: false};
+                const d = await a.requestDevice().catch(e => ({error: String(e)}));
+                return {
+                  gpu: true,
+                  adapter: true,
+                  fallback: a.isFallbackAdapter,
+                  info: a.info ? {vendor: a.info.vendor, arch: a.info.architecture, device: a.info.device} : null,
+                  device: d && !d.error,
+                  deviceError: d && d.error ? d.error : null,
+                };
+              });
+              console.log(label, info);
+              await b.close();
+            }
+            (async () => {
+              await probe("Default Chromium:", []);
+              await probe("With --enable-unsafe-webgpu:", ["--enable-unsafe-webgpu"]);
+            })();
+          '
+
+      - name: Run self-contained synthetic browser checks
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/pw/node_modules"
+          export CHROME="$(node -e 'console.log(require("playwright-core").chromium.executablePath())')"
+          node tests/browser/import.cjs
+          node tests/browser/versions.cjs
+          node tests/browser/game-versions.cjs
+
+  nightly-properties:
+    name: Nightly randomized property tests
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            rust-${{ runner.os }}-
+
+      - name: Run property tests with fresh random seeds
+        run: |
+          for i in 1 2 3 4 5; do
+            SEED="$(python3 -c 'import secrets; print(secrets.randbits(64))')"
+            echo "=== Nightly property run $i (BLUECRAFTING_PROP_SEED=$SEED) ==="
+            BLUECRAFTING_PROP_SEED="$SEED" cargo test --locked -p blueprint --test properties
+            BLUECRAFTING_PROP_SEED="$SEED" cargo test --locked -p extraction --test properties
+            BLUECRAFTING_PROP_SEED="$SEED" cargo test --locked -p materials --test properties
+            BLUECRAFTING_PROP_SEED="$SEED" cargo test --locked -p materials --lib recipe::read::tests
+            BLUECRAFTING_PROP_SEED="$SEED" cargo test --locked -p renderer --test properties
+            BLUECRAFTING_PROP_SEED="$SEED" cargo test --locked -p minecraft --test properties
+            BLUECRAFTING_PROP_SEED="$SEED" cargo test --locked -p minecraft --lib nbt::properties
+            BLUECRAFTING_PROP_SEED="$SEED" cargo test --locked -p bluecrafting-server library::properties
+          done

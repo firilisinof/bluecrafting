@@ -67,7 +67,7 @@ Measured on 2026-12-28 with `cargo-mutants` 27.1.0 (`-- --locked`). `blueprint` 
 
 The caught share counts a timeout as caught (without timeouts: 80.2% for `blueprint` and 74.5% for `materials`).
 
-There is no baseline yet for flaky tests or GitHub check time. Nothing runs automatically on GitHub yet.
+There is no baseline yet for flaky tests or GitHub check time. The workflow in [checks.yml](../../.github/workflows/checks.yml) will record check time and hosted WebGPU support on its first run after reaching `main`.
 
 ## Tasks
 
@@ -119,3 +119,10 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 - Ran `python3 tests/coverage.py` at `bbbc45a`: 77.9% total line coverage (8,414 production lines, excluding all `#[cfg(test)]` blocks) and 39.8% for `apps/server` (1,424 lines). Verified `--min-total 77.9 --min-server 39.8` passes while `--min-total 78.0` and `--min-server 39.9` exit non-zero.
 - Ran `cargo mutants` on `blueprint` (341 caught, 1 timeout, 84 missed, 16 unviable across 442 mutants, 80.3% caught share) and `materials` (272 caught, 1 timeout, 93 missed, 10 unviable across 376 mutants, 74.6% caught share).
 - Main surviving mutation groups for M13.5: in `blueprint`, `JavaVersion` conversions, `NoticeKind::incomplete`, `ChunkIssue::from_tile`, `Volume::validate` and `Models::unpack` boundary checks (`Selection` `|` vs `^` on disjoint bitfields are equivalent). In `materials`, `parts.rs` multi-block orientations, `recipe/defaults.rs` choice rules and `recipe/read.rs` JSON limit and furnace-type arms.
+
+### M13.3 / 2026-12-28 / Push and nightly workflow
+
+- Added [checks.yml](../../.github/workflows/checks.yml) with `permissions: contents: read` and all actions pinned to 40-character commit SHAs.
+- Split the checks into `rust` (`ubuntu-latest`: formatting, native and Wasm Clippy, workspace tests, production coverage gate at 78.5% total and 39.8% server with `cargo-llvm-cov@0.9.4`), `browser` (`macos-latest`: release build, pinned `playwright-core@1.62.1` installed with `--ignore-scripts`, Chromium WebGPU probe with default and `--enable-unsafe-webgpu` flags, and `import.cjs`, `versions.cjs` and `game-versions.cjs`) and `nightly-properties` (five fresh random `BLUECRAFTING_PROP_SEED` runs per night). Each job uses a 25-minute timeout while keeping 10 minutes as the target, and only pull request runs cancel in progress.
+- Classified all 62 runnable browser scripts in [verification.md](../verification.md#automated-github-checks): 3 run in GitHub CI, 13 stay local for private worlds and 46 stay local for an official Java client JAR.
+- Verified locally with `BLUECRAFTING_WORLD` and `BLUECRAFTING_JAR` unset: `import.cjs`, `versions.cjs` and `game-versions.cjs` passed in 11 seconds on port 4617, and all `rust` job commands passed locally. Task M13.3 stays open until the first GitHub Actions run confirms runtime and hosted WebGPU behavior.
