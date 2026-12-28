@@ -103,22 +103,31 @@ fn an_exposed_moss_facing_needs_two_neighbors_or_masonry_directly_above() {
 
 #[test]
 fn stone_facing_next_to_soil_or_air_needs_a_nearby_structure() {
-    for front in ["dirt", "air", "sand"] {
-        for walk in [true, false] {
-            let c = center(|pos| match pos {
-                [_, ..=-1, _] => "sand",
-                [-1..=1, 0, 0] => "stone",
-                [0, 0, -1] => front,
-                [2, 1, 0] if walk => "stone_bricks",
-                [_, 0, _] => "sand",
-                _ => "air",
-            });
-            let expected = if walk && front != "sand" {
-                Class::Uncertain
-            } else {
-                Class::Terrain
-            };
-            assert_eq!(c, expected, "{front} walk={walk}");
+    // A row of three stones or a course above can continue the facing.
+    for (end, cap, continuous) in [
+        ("stone", "air", true),
+        ("sand", "air", false),
+        ("sand", "stone", true),
+    ] {
+        for front in ["dirt", "air", "sand"] {
+            for walk in [true, false] {
+                let c = center(|pos| match pos {
+                    [_, ..=-1, _] => "sand",
+                    [-1..=0, 0, 0] => "stone",
+                    [1, 0, 0] => end,
+                    [0, 1, 0] => cap,
+                    [0, 0, -1] => front,
+                    [2, 1, 0] if walk => "stone_bricks",
+                    [_, 0, _] => "sand",
+                    _ => "air",
+                });
+                let expected = if continuous && walk && front != "sand" {
+                    Class::Uncertain
+                } else {
+                    Class::Terrain
+                };
+                assert_eq!(c, expected, "{end} {cap} {front} walk={walk}");
+            }
         }
     }
 }
@@ -163,20 +172,47 @@ fn a_second_wall_protects_a_stone_between_two_buried_rooms() {
 }
 
 #[test]
-fn a_thin_exposed_stone_below_another_stone_is_part_of_the_face() {
-    for (cap, edge, expected) in [
-        ("stone", "air", Class::Uncertain),
-        ("sand", "air", Class::Terrain),
-        ("stone", "sand", Class::Terrain),
+fn a_thin_stone_face_continues_up_beside_two_openings_or_one_wall() {
+    for (cap, front, edge, expected) in [
+        ("stone", "air", "air", Class::Uncertain),
+        ("sand", "air", "air", Class::Terrain),
+        ("stone", "air", "sand", Class::Terrain),
+        ("stone", "bricks", "sand", Class::Uncertain),
+        ("sand", "bricks", "sand", Class::Terrain),
     ] {
         let c = center(|pos| match pos {
             [0, 0, 0] => "stone",
             [0, 1, 0] => cap,
-            [1, 0, 0] => "air",
+            [1, 0, 0] => front,
             [0, 0, 1] => edge,
             [_, ..=1, _] => "sand",
             _ => "air",
         });
-        assert_eq!(c, expected, "{cap} {edge}");
+        assert_eq!(c, expected, "{cap} {front} {edge}");
+    }
+}
+
+#[test]
+fn a_thin_stone_facing_beside_a_wall_stays_when_soil_breaks_the_bed() {
+    // At ground level three courses of stone join the bed. The top two
+    // courses alone could be a facing on the wall.
+    let b = Bounds::from_corners([-3, -3], [3, 3], -3, 1);
+    for (third, wall, expected) in [
+        ("stone", true, Class::Terrain),
+        ("dirt", false, Class::Terrain),
+        ("dirt", true, Class::Uncertain),
+    ] {
+        let v = support::volume(b, |p| match p {
+            [0, 0, 1] if wall => "bricks",
+            [0, -2, 0] => third,
+            [_, ..=0, _] => "stone",
+            _ => "air",
+        });
+        let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+        assert_eq!(
+            s.class(b.offset([0, 0, 0])),
+            expected,
+            "third course {third}, wall {wall}"
+        );
     }
 }

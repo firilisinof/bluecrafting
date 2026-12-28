@@ -142,3 +142,45 @@ fn a_stone_walkway_needs_a_run_of_wall_beside_or_above_it() {
         assert_eq!(s.class(b.offset([8, 2, 0])), Class::Uncertain);
     }
 }
+
+#[test]
+fn a_walkway_beside_masonry_needs_clearance_above_the_bottom() {
+    let b = Bounds::from_corners([-3, -2], [9, 2], 0, 4);
+    for (height, expected) in [(0, Class::Uncertain), (1, Class::Construction)] {
+        let v = support::volume(b, |[x, y, z]| match (x, z) {
+            (0..=7, 0) if y == height => "stone",
+            (-1, 0..=1) if y == height => "bricks",
+            _ => "air",
+        });
+        let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+        for x in 0..=2 {
+            assert_eq!(s.class(b.offset([x, height, 0])), expected, "{x},{height}");
+        }
+        assert_eq!(s.class(b.offset([7, height, 0])), Class::Uncertain);
+    }
+}
+
+#[test]
+fn a_clipped_stone_pair_needs_contact_with_both_the_bottom_and_the_edge() {
+    let b = Bounds::from_corners([0, 0], [15, 11], 0, 2);
+    for (z, y, placed, expected) in [
+        (0, 0, 64, Class::Terrain),
+        (0, 0, 63, Class::Uncertain),
+        (0, 1, 64, Class::Uncertain),
+        (3, 0, 64, Class::Uncertain),
+    ] {
+        let v = support::volume(b, |[x, h, row]| match (x, h, row) {
+            (5, _, r) if r == z && (y..=y + 1).contains(&h) => "stone",
+            (x, 0, row @ 8..=11) if x + 16 * (row - 8) < placed => "bricks",
+            _ => "air",
+        });
+        let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+        for h in y..=y + 1 {
+            assert_eq!(
+                s.class(b.offset([5, h, z])),
+                expected,
+                "z={z}, base={y}, h={h}, placed={placed}"
+            );
+        }
+    }
+}

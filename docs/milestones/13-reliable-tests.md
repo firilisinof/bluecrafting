@@ -297,6 +297,7 @@ Review of all 15 job logs found no personal paths, names, email addresses, token
 - The [scoring tests](../../tests/test_mutations.py) passed. The report accepted 80%, failed 79.99% and combined unequal counts before comparing. A missing result, a failed baseline and a build timeout all failed the measurement. Reading the original blueprint output reproduced 342 of 426 viable changes. Checked the workflow syntax and action pins locally.
 - In the [first hosted measurement](https://github.com/firilisinof/bluecrafting/actions/runs/52336865999), extraction part 2 lost its runner after a test replacing `has` with `true` timed out. That change lets the traversal revisit cleared columns indefinitely. The log shows a shutdown signal and leaves the cause unresolved. This run cannot supply a complete score.
 - The [mutation command](../../tests/mutations.py) now caps each Linux process at 8 GiB of address space and preserves stricter limits. The new Linux check asks a child to reserve 1 MiB and then 8 GiB without writing to the pages. Only the first request should succeed. On macOS all three scoring tests passed and the allocation test was skipped.
+- On the Ubuntu push run for `1054b7a`, all four [runner tests](../../tests/test_mutations.py) passed without skips. The child inherited the limit, reserved 1 MiB and got `ENOMEM` at 8 GiB. The parent recovered its previous limits.
 - The [height scan unit test](../../crates/extraction/src/terrain/heights.rs) checks an empty level and all 130 columns after marking four across three words. In a separate copy, replacing `has` with `true` failed the empty level check in the library tests, before the integration tests traverse a basement. Restoring it passed all seven library tests. The same test passed on the original helpers in isolation and failed on all 19 proposed changes to `mark` and `has`. All 121 extraction tests and native Clippy passed on macOS.
 
 ### M13.5 / 2026-12-28 / Stone under a separate room
@@ -362,6 +363,35 @@ Review of all 15 job logs found no personal paths, names, email addresses, token
 - Checked the [height estimate](../../crates/extraction/tests/heights.rs) on either side of the lower fifth, over negative tile seams, along steps in all four directions and across row ends. [Wand and brush checks](../../crates/extraction/tests/tools.rs) compare packed preview words, individual decoration keys and material filters. [Part checks](../../crates/extraction/tests/parts.rs) cover edge and corner contacts, directional growth, shrinking and overlapping previews at the limit.
 - The [terrain tests](../../crates/extraction/tests/terrain) distinguish a path from a planting strip, a deck from a hillside, a pier from open ground and clipped leaves from furnishings. Water and lava cases vary bank contacts, walls, sheet length and the outline. The lower pool must be at least half covered. On a 4,096-chunk crop, progress covers every value from 0% to 100%. The detector also checks for Skip while following large groups of connected blocks.
 - Stopped the local extraction measurement on `7fa9230` to free the shared Mac for the newer build. Checked the first 831 results against all 1,850 proposed changes. Tests failed for 604, timed out for 38 and passed for 183. Six changes did not compile. Some test processes approached the 20 s limit under load. One build paused during a separate performance check. The remaining 1,019 changes have no result. This partial run supplies no score toward the 80% target.
+
+### M13.5 / 2026-12-28 / Rechecking the first 183 extraction survivors
+
+Replayed the 183 changes that passed all the tests in the [partial run](#m135--2026-12-28--extraction-boundaries) on `7fa9230`. Every source span and replacement matched. The table shows the replay on `7425430`, identical to `4f788ba` on main. This selection supplies no crate score.
+
+| Source | Replayed | Failed a test | Interrupted | Passed all tests |
+| --- | ---: | ---: | ---: | ---: |
+| [`history.rs`](../../crates/extraction/src/history.rs) | 3 | 2 | 0 | 1 |
+| [`polygon.rs`](../../crates/extraction/src/polygon.rs) | 7 | 5 | 0 | 2 |
+| [`terrain.rs`](../../crates/extraction/src/terrain.rs) | 84 | 76 | 0 | 8 |
+| [`terrain/components.rs`](../../crates/extraction/src/terrain/components.rs) | 82 | 72 | 1 | 9 |
+| [`tools/mod.rs`](../../crates/extraction/src/tools/mod.rs) | 7 | 7 | 0 | 0 |
+| Total | 183 | 162 | 1 | 20 |
+
+- A performance check paused the worker while it was testing `==` to `!=` in `Ground::fluids` at line 84. Discarded the timeout and repeated that change on `8f89d76` with identical Rust sources and tests. Both existing progress tests failed at 82% because the detector polled on almost every cell. The tests finished in 2.6 seconds.
+- The [stone facing tests](../../crates/extraction/tests/terrain/gardens.rs) check whether a second layer or a third stone continues a wall. Two adjacent stones alone can still be part of a hillside. At ground level beside a wall, replacing the third layer down with soil breaks the continuous rock bed.
+- [Progress and cancellation](../../crates/extraction/tests/terrain/progress.rs) check a single cell of water or lava and a square of 4,096 chunks. Even a one-cell pool allows Skip during the fluid pass. The full scan must show each percentage with fewer callbacks than rows. The [server](../../apps/server/src/worlds/crops/terrain.rs) locks the crop on each callback.
+- [Loose stone](../../crates/extraction/tests/terrain/fragments.rs) at the crop edge stays when floating or when there are only 63 placed blocks. At 64 placed blocks the detector removes the pair touching both the bottom and the edge. A walkway beside masonry stays uncertain on the bottom slice and becomes construction one block up.
+- On `4c2df68` with the new tests, 12 of the 20 survivors failed a test. Six were in `terrain.rs` and six in `terrain/components.rs`. All 128 extraction tests and native Clippy passed on macOS.
+
+All eight equivalent changes still count as missed.
+
+| Change | Why the result stays the same |
+| --- | --- |
+| `History::record` checks the budget at one edit (`>` to `>=`) | Recording clears Redo. At eight bytes per group of 16 keys, 64 million blocks plus 65,536 decorations need at most 32,032,768 bytes. One edit fits both limits of 256 steps and 33,554,432 bytes. |
+| Either `<` in the orientation test in `cross` becomes `<=` | When the other product is strictly negative, a collinear endpoint is on the other segment. The endpoint checks already accept it. Checked each change separately against a parametric intersection test for all 360,000 ordered pairs of nonzero segments on a 5 by 5 grid. Changing both at once would give 512 false intersections. |
+| `Ground::bridge` multiplies by one at the start of a span instead of adding one | The first cell is already inside the outline, at this height and away from a wall. The loop checks it again and advances. Both endpoints stay the same. |
+| The `k.natural()` guard in `detect` always matches | Outside, air and placed blocks have already been handled. Other cells above the ground return Uncertain immediately. Stone relabeled as an upright or support inside the ground reaches the protected fallback, also Uncertain. |
+| Count visits down in `anchor_ground`, `fragments` or `attached_stone` (`+=` to `-=`) | The signed counters are used only to poll on multiples of 32,768. A number and its negative reach those together. Each walk visits at most 64 million cells, well within the signed range. |
 
 ### M13.5 / 2026-12-28 / Height suggestions at the world limits
 

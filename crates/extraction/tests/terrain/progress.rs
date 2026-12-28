@@ -25,10 +25,9 @@ fn a_full_4096_chunk_footprint_can_report_every_percent_without_polling_each_blo
     let mut updates = vec![];
     let s = detect(&v, &Selection::new(&v), |percent| {
         calls += 1;
-        assert!(
-            calls <= v.sections.len(),
-            "too many callbacks at {percent}%"
-        );
+        // Each callback locks the crop on the server. Even the whole scan
+        // should poll less often than once per row of this square footprint.
+        assert!(calls < bounds.size()[2], "{calls} callbacks by {percent}%");
         if updates.last() != Some(&percent) {
             updates.push(percent);
         }
@@ -92,5 +91,27 @@ fn skip_is_checked_during_each_large_flood_fill() {
             count(&calls) > count(&control),
             "no extra check in {phase:?}"
         );
+    }
+}
+
+#[test]
+fn even_a_one_cell_pool_can_be_skipped_during_the_fluid_pass() {
+    let b = Bounds::from_corners([0, 0], [0, 0], 0, 0);
+    for fluid in ["water", "lava"] {
+        let v = volume(b, |_| fluid);
+        let previous = Selection::new(&v);
+        let mut updates = Vec::new();
+        let s = detect(&v, &previous, |percent| {
+            updates.push(percent);
+            Ok::<_, ()>(())
+        })
+        .unwrap();
+        assert_eq!(s.class(0), Class::Uncertain, "{fluid}");
+        assert!(updates.is_sorted(), "{fluid} {updates:?}");
+        let result = detect(&v, &previous, |percent| match percent {
+            82..=85 => Err("skip"),
+            _ => Ok(()),
+        });
+        assert!(matches!(result, Err("skip")), "{fluid} {updates:?}");
     }
 }
