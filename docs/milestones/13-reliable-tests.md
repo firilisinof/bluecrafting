@@ -331,3 +331,8 @@ The clean macOS report after the preview and recipe tests covered 8,553 of 9,172
 - Replacing the sum in the old reservation with a product could request 196,608,000,000 bytes for the maximum face count and just one row of pixels. Calculated that case without requesting the allocation. The new tests check the size and both arithmetic overflow paths before any body allocation.
 - The [transfer test](../../crates/blueprint/tests/validation.rs) reopened a crop of 64 million blocks across 4,096 chunks with the full face and atlas budgets at once. The last face and pixel survived. One extra byte failed before reservation with “Too much model detail. Choose a smaller crop.” This exercises both packet readers without drawing the crop.
 - All 29 blueprint tests passed on macOS, along with native and WebAssembly Clippy.
+
+### M13.5 / 2026-12-28 / Canceling a material count
+
+- In the [placement tests](../../crates/materials/tests/placements.rs), one and 16 uniform sections give 256 and 4,096 stone blocks. The longer scan checks for cancellation more often. Replacing the row increment with multiplication would check every row, exceeding the bound. Canceling on the second check returns the original error without a partial list.
+- All 42 regular materials tests and native Clippy passed. Two local Java audits stayed ignored.

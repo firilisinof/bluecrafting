@@ -796,3 +796,50 @@ fn newer_placements_count_faces_segments_paired_blocks_and_wall_aliases() {
         assert_eq!(survival.notices[0].kind, NoticeKind::Survival);
     }
 }
+
+#[test]
+fn counting_uniform_sections_checks_for_cancellation_in_batches() {
+    let g = game();
+    let graph = Book::read(&g).defaults();
+    let scan = |depth: i32, cancel_at| {
+        let bounds = Bounds::from_corners([0, 0], [0, depth - 1], 0, 15);
+        let v = Volume {
+            bounds,
+            sections: vec![vec![1]; bounds.sections().volume() as usize],
+            palette: vec![state("air"), state("stone")],
+            decorations: vec![],
+        };
+        v.validate().unwrap();
+        let mut calls = 0;
+        let result = materials::count(
+            &v,
+            &Selection::default(),
+            &g,
+            &graph,
+            MaterialRequest::default(),
+            || {
+                calls += 1;
+                anyhow::ensure!(calls != cancel_at, "cancelled during scan");
+                Ok(())
+            },
+        );
+        (calls, result)
+    };
+    // both requests finish with the same single product. only the larger scan
+    // needs extra cancellation checks, bounded by the number of sections
+    let (short, small) = scan(16, 0);
+    let (long, large) = scan(256, 0);
+    assert_eq!(totals(&small.unwrap()), BTreeMap::from([("stone", 256)]));
+    assert_eq!(totals(&large.unwrap()), BTreeMap::from([("stone", 4096)]));
+    assert!(
+        long > short && long <= short + 16,
+        "{short} vs {long} checks"
+    );
+
+    let (calls, stopped) = scan(256, 2);
+    assert_eq!(calls, 2);
+    let Err(error) = stopped else {
+        panic!("returned a partial count")
+    };
+    assert_eq!(error.to_string(), "cancelled during scan");
+}
