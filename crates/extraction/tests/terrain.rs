@@ -1,38 +1,11 @@
-use blueprint::{Bounds, Class, Decoration, Selection, State, Volume};
+mod support;
+
+use blueprint::{Bounds, Class, Decoration, Selection, Volume};
 use extraction::detect;
 
 fn crop(block: impl Fn([i32; 3]) -> &'static str) -> Volume {
     let bounds = Bounds::from_corners([-19, -6], [18, 7], -20, 6);
-    let mut ids = vec!["air"];
-    let sections = (0..bounds.sections().volume())
-        .map(|slot| {
-            let b = bounds.section(slot);
-            (0..b.volume())
-                .map(|k| {
-                    let id = block(b.point(k));
-                    ids.iter().position(|&s| s == id).unwrap_or_else(|| {
-                        ids.push(id);
-                        ids.len() - 1
-                    }) as u16
-                })
-                .collect()
-        })
-        .collect();
-    let palette = ids
-        .into_iter()
-        .map(|id| State {
-            name: format!("minecraft:{id}"),
-            properties: Default::default(),
-        })
-        .collect();
-    let v = Volume {
-        bounds,
-        sections,
-        palette,
-        decorations: Vec::new(),
-    };
-    v.validate().unwrap();
-    v
+    support::volume(bounds, block)
 }
 
 fn courtyard([x, y, z]: [i32; 3]) -> &'static str {

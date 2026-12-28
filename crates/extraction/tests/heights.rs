@@ -1,35 +1,10 @@
+mod support;
+
 use blueprint::{BOTTOM, Bounds, Decoration, State, TOP, Volume};
 use extraction::suggest_heights;
 
 fn sample(bounds: Bounds, block: fn(i32, i32, i32) -> &'static str) -> Volume {
-    let mut names = vec!["air"];
-    let sections = (0..bounds.sections().volume())
-        .map(|slot| {
-            let b = bounds.section(slot);
-            (0..b.volume())
-                .map(|key| {
-                    let [x, y, z] = b.point(key);
-                    let name = block(x, y, z);
-                    names.iter().position(|&id| id == name).unwrap_or_else(|| {
-                        names.push(name);
-                        names.len() - 1
-                    }) as u16
-                })
-                .collect()
-        })
-        .collect();
-    Volume {
-        bounds,
-        palette: names
-            .into_iter()
-            .map(|name| State {
-                name: format!("minecraft:{name}"),
-                properties: Default::default(),
-            })
-            .collect(),
-        decorations: vec![],
-        sections,
-    }
+    support::volume(bounds, |[x, y, z]| block(x, y, z))
 }
 
 fn footprint() -> Bounds {

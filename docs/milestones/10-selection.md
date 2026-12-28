@@ -40,7 +40,7 @@ One material per click takes too much in plain stone and too little in a decorat
 ## Tasks
 
 - [x] **M10.1** Propose Bottom and Top from the ground and the blocks inside the outline. Leave underground terrain out and extend down when there is a built basement or foundation. Show the proposed heights in the existing fields so the player can change them. In the viewer, count layers from the first occupied layer to the last.
-- [ ] **M10.2** Label more buildings before changing the detector. Cover at least the lodge, the round tower, a building on a slope, one with a basement and one made of natural stone. Label whole small buildings where possible. Keep some of them unseen until the detector is final.
+- [x] **M10.2** Label more buildings before changing the detector. Cover at least the lodge, the round tower, a building on a slope, one with a basement and one made of natural stone. Label whole small buildings where possible. Keep some of them unseen until the detector is final.
 - [ ] **M10.3** Replace the column rules with a detector that looks at the whole structure. Compare at least two approaches on the labels and record why one won. Reduce both the corrections and the share of uncertain blocks.
 - [ ] **M10.4** Make the wand select the part the player meant, such as a wall with its mixed materials, a roof, a floor or a patch of ground. Stop at the edges of that part. Let the player grow, shrink, add to and subtract from the selection before applying it. The default options must be useful on the clicks in the baseline.
 
@@ -77,3 +77,22 @@ Replayed the outlines on the 1.0.0 app and again after the [height change](../sp
 - All 113 standard Rust tests, formatting and both Clippy targets passed. The new browser script passed three consecutive repeats. Footprint, Polygon, Layers, Draft, Saves, Walkthrough, Terrain, Crop, Notices, Raw and Performance passed. All 280 layer changes took at most 35.2 ms. The two camera paths averaged 59.99 and 60 FPS. Reviewed six [visual checks](../specifications/user-interface.md#visual-review) at 820 × 610 and 1280 × 840.
 - The full browser run caught an obsolete Models test. Its first layer key press moved past the placeholder because Y 0 is empty. Verified white (255, 255, 255) on layer 1 and dim blue (85, 141, 206) on layer 2, then completed all 59 browser runs and the 1.21 client audits.
 - The lodge still includes a sheet of grass. The tower has stray hillside blocks. Next is M10.2, labeling these and other buildings before changing the detector.
+
+### M10.2 / 2026-12-28 / Whole-building labels
+
+Labeled every nonempty block in the new crops. For the real save, inspected raw horizontal and vertical sections before writing the labels. Scored the existing detector against them afterward. The unit is a position, so a sign and its text share one label. A missed block needs Add, an extra one needs Remove. Uncertain blocks start included and can be right or wrong.
+
+| Calibration case | Building | Surroundings | Missed | Extra | Uncertain |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Lodge, proposed heights | 885 | 1,024 | 0 | 841 | 970 |
+| Round tower, proposed heights | 681 | 1,813 | 28 | 578 | 803 |
+| Timber house on grass | 320 | 553 | 0 | 553 | 569 |
+| Plain stone room on rock | 376 | 2,001 | 4 | 39 | 411 |
+| Hillside terrace on piers | 468 | 1,911 | 0 | 129 | 278 |
+| Cellar with a plain stone floor | 453 | 3,822 | 0 | 96 | 258 |
+| Walled garden | 254 | 532 | 0 | 469 | 635 |
+
+- Lodge includes the campfire below the cauldron, pots, wall trim and roof. The winding path and meadow are outside. Tower includes the landing, draped leaves and exposed downhill wall to Y 94. The buried strip of rock under the soil, approach path and nearby fences are outside. Both decisions about the boundary are judgments, especially where identical stone meets a hill.
+- The [five controlled builds](../../crates/extraction/tests/buildings.rs) distinguish a nearby tree from a planted one, a stone floor from the rock beneath it, and cellar walls from surrounding soil. `cargo test -p extraction --test buildings -- --nocapture` checks the label counts and reports the errors. Also repeated the established academy sections with the original 61 errors. Both of those sections are now regression cases.
+- Reserved four separate crops. A constructed tree with roots and branch tips has 797 building blocks and 7,638 surrounding blocks. A ruined bell tower with a west stairway has 1,429 and 14,037. The two controlled cases are a bridge over water (279 and 3,067) and a cabin cut into a bank (168 and 2,250). Recorded the real label and volume checksums privately. Saved a baseline executable and skipped both old and new predictions for all four until the detector is frozen.
+- The extraction tests and Clippy passed. Next is M10.3, comparing detection approaches on the calibration cases before opening the reserved results.
