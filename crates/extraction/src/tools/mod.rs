@@ -37,6 +37,7 @@ impl Default for Wand {
 pub struct Targets {
     words: Vec<u32>,
     count: u32,
+    truncated: bool,
 }
 
 impl Targets {
@@ -47,6 +48,7 @@ impl Targets {
                 (volume.bounds.volume() as usize + volume.decorations.len()).div_ceil(32)
             ],
             count: 0,
+            truncated: false,
         }
     }
 
@@ -56,6 +58,10 @@ impl Targets {
 
     pub fn count(&self) -> u32 {
         self.count
+    }
+
+    pub fn truncated(&self) -> bool {
+        self.truncated
     }
 
     pub fn contains(&self, key: u32) -> bool {
@@ -213,9 +219,6 @@ impl Work<'_> {
         let mut frontier = std::collections::VecDeque::from([seed]);
         targets.insert(seed);
         while let Some(k) = frontier.pop_front() {
-            if targets.count >= wand.limit {
-                break;
-            }
             let point = b.point(k);
             for (i, &allowed) in wand.directions.iter().enumerate() {
                 if !allowed {
@@ -229,11 +232,13 @@ impl Work<'_> {
                 let other = b.offset(next);
                 if matches[self.cells[other as usize] as usize]
                     && self.visible(other)
-                    && targets.insert(other)
+                    && !targets.contains(other)
                 {
-                    if targets.count >= wand.limit {
+                    if targets.count == wand.limit {
+                        targets.truncated = true;
                         return Ok(targets);
                     }
+                    targets.insert(other);
                     frontier.push_back(other);
                 }
             }

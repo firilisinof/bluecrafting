@@ -92,3 +92,8 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 - Exercised mixed decisions at word boundaries, changing the suggestion under an edit, clearing and restoring all overrides. Nine successive edits of 8,388,608 positions consumed 4 MiB each. Eight whole edits fit the 32 MiB history budget. Undo and Redo restored the expected counts. The history also limits small operations to 256 steps.
 - Workspace tests, formatting and native and WebAssembly Clippy passed. Chrome 159 passed saves, terrain and draft recovery using the new history.
 - Next, verify grouped strokes and large boxes through the editor.
+
+### M06.3 · 2026-12-28 · Check the limit before warning
+
+- With eight connected matches, a limit of eight completed with no warning flag. Seven left a match out and set the flag. Separate plant bamboo from planks and keep melon and pumpkin stems separate from their fruit. Bamboo stairs still join planks. The plant test and all three tool tests passed.
+- Next, preview selected faces and report truncation in the editor.

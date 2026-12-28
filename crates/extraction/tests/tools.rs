@@ -148,6 +148,10 @@ fn directions_cuts_hidden_cells_and_limits_constrain_each_step() {
     work.bounds.max[1] = 0;
     work.bounds.min[1] = 0;
     assert_eq!(work.wand(k(-3), w).unwrap().count(), 8);
+    w.limit = 8;
+    assert!(!work.wand(k(-3), w).unwrap().truncated());
+    w.limit = 7;
+    assert!(work.wand(k(-3), w).unwrap().truncated());
     w.limit = 3;
     assert_eq!(
         work.wand(k(-3), w).unwrap().keys().collect::<Vec<_>>(),

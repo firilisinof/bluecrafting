@@ -6,6 +6,9 @@ pub fn family(state: &State) -> &str {
         return &state.name;
     }
     let id = state.id();
+    if matches!(id, "bamboo" | "melon_stem" | "pumpkin_stem") {
+        return &state.name;
+    }
     let mut name = id.strip_prefix("stripped_").unwrap_or(id);
     for suffix in [
         "_fence_gate",
@@ -163,4 +166,30 @@ pub fn solid(state: &State) -> bool {
     ]
     .iter()
     .any(|suffix| name.ends_with(suffix))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn plant_names_are_not_building_sets() {
+        let block = |id: &str| State {
+            name: format!("minecraft:{id}"),
+            properties: Default::default(),
+        };
+        for (a, b) in [
+            ("bamboo", "bamboo_planks"),
+            ("melon_stem", "melon"),
+            ("pumpkin_stem", "pumpkin"),
+        ] {
+            assert_ne!(family(&block(a)), family(&block(b)));
+        }
+        for (a, b) in [
+            ("bamboo_stairs", "bamboo_planks"),
+            ("stripped_warped_stem", "warped_fence"),
+        ] {
+            assert_eq!(family(&block(a)), family(&block(b)));
+        }
+    }
 }
