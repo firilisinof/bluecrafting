@@ -14,3 +14,6 @@ bytemuck = "1"
 futures-channel = "0.3"
 web-sys = { version = "0.3", features = ["HtmlCanvasElement", "DomRect"] }
 wgpu = { version = "31", default-features = false, features = ["std", "webgpu", "wgsl"] }
+
+[dev-dependencies]
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }

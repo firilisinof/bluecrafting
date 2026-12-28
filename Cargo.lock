@@ -2228,6 +2228,7 @@ dependencies = [
  "bytemuck",
  "futures-channel",
  "glam",
+ "proptest",
  "web-sys",
  "wgpu",
 ]
