@@ -1,6 +1,6 @@
 # Architecture
 
-One local application serves a desktop browser. The accepted stack is recorded in [D01 through D05](decisions/README.md). This document describes the intended architecture. Check the [roadmap](roadmap.md) for what exists.
+Minecraft Blueprints 1.0 serves a desktop browser from one local process. See [D01 through D05](decisions/README.md) for the stack and the [roadmap](roadmap.md) for verification.
 
 ## Runtime boundaries
 
@@ -10,19 +10,19 @@ One local application serves a desktop browser. The accepted stack is recorded i
 | wgpu and WGSL | Map drawing, 3D surfaces, highlights and picking | Visible sections, textures and selection state |
 | Axum, native Rust | Local assets, API, source handles, jobs and library writes | Validated inputs, progress, diagnostics and results |
 | Native workers | Region decoding, terrain estimates, material totals and crafting | Cancelable work on a particular selection revision |
-| SQLx and SQLite | Searchable library metadata and references to saved revisions | Short local reads, writes and migrations |
+| SQLx and SQLite | Searchable library metadata and references to saved revisions | Schema initialization and local reads and writes |
 | Local files | Compressed blueprint data and disposable caches | A recoverable crop plus extraction decisions |
 
 The browser handles immediate selection feedback. The server validates committed edits and computes totals against the same revision. The browser never infers the selection from visible triangles. The source save stays read-only.
 
-## Proposed workspace boundaries
+## Workspace boundaries
 
-Use one Cargo workspace. Start with the smallest useful crates and split further when their interfaces stabilize. This is a suggested layout for M00.
+One Cargo workspace builds two applications and five libraries. The client and server share the volume and selection formats.
 
 | Path | Responsibility |
 | --- | --- |
 | `apps/web/` | [Leptos client-side app](https://book.leptos.dev/deployment/csr.html) and browser input |
-| `apps/server/` | [Axum](https://docs.rs/axum/latest/axum/), background jobs, [SQLx](https://github.com/transact-rs/sqlx), migrations and local storage |
+| `apps/server/` | [Axum](https://docs.rs/axum/latest/axum/), background jobs, [SQLx](https://github.com/transact-rs/sqlx), library schema and local storage |
 | `crates/blueprint/` | Coordinates, block identities, volume bounds, selection sets and shared messages |
 | `crates/minecraft/` | Version-specific world decoding, JAR resource resolution and normalized game data |
 | `crates/extraction/` | Membership rules, editing operations, connectivity and terrain heuristics |
@@ -30,26 +30,32 @@ Use one Cargo workspace. Start with the smallest useful crates and split further
 | `crates/renderer/` | [wgpu](https://wgpu.rs/) resources, geometry, map drawing, picking and WGSL shaders |
 | `docs/` | Agent instructions, specifications, decisions and progress |
 
-Keep shared data and math independent of the browser, filesystem, graphics device and database. Keep SQLx, native file access and archive decoding out of the browser build. Share selection semantics across the preview and saved result. Use the same coordinates in inspection and rendering.
+Shared data and math are independent of the browser, filesystem, graphics device and database. The native server owns SQLx, file access and archive decoding. Rust in the browser handles camera movement, picking, tool previews and the undo history. Inspection and rendering use the same positions.
 
 ## Single-command startup
 
-Build the client and serve its assets and the API from the same Axum origin. Provide one documented local launch command during M00. Bind explicitly to loopback, including development listeners. Reject unexpected origins for state-changing requests. Restrict filesystem access to chosen inputs and application storage. No arbitrary path API, externally hosted fonts, analytics or runtime network dependencies.
+After [setup](../README.md#set-up-once), `./run.sh` builds the optimized Wasm client and native server offline, generates the bindings and starts Axum on `127.0.0.1:4317`. The app serves its own fonts, icons, scripts, Wasm and API. It rejects unexpected hosts, cross-site requests and writes without a matching origin. The browser handles opaque IDs. The native macOS picker or an explicit launch-time setting supplies input paths.
 
-[WebGPU requires a secure context](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API). Browsers treat [localhost and loopback addresses](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts) as potentially trustworthy. Detect actual adapter and device availability at startup. Show a useful diagnostic if initialization fails. Verify operation offline after importing local assets. A Figma prototype is a development artifact and never a runtime dependency.
+[WebGPU requires a secure context](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API). Browsers treat [localhost and loopback addresses](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts) as potentially trustworthy. The map and 3D views check the adapter and device as they open. The library remains available without WebGPU.
 
 ## Data flow
 
-1. **Discovery.** [Open a world](specifications/user-interface.md#library-and-extractor-layout) from a local folder or ZIP. Return world metadata plus a handle. Stream [map tiles](specifications/world-import.md) around the requested location. World discovery works without a client JAR. When models or recipes are needed, read a matching local JAR as data and cache resources by version.
-2. **Crop and edit.** Decode intersecting sections, retain full block states and return bounded data for the viewport. Compute [suggestions](specifications/extraction.md) separately. Edits update membership without rewriting the source. Keep undoable changes distinct from transient visibility.
-3. **Save and reopen.** Store the [versioned blueprint](specifications/blueprint-format.md) and library record. A project must reopen without the input world. Keep game resources in a separate local cache.
-4. **Inspect and count.** The [renderer](specifications/rendering.md) uses only the necessary working set. The [material engine](specifications/materials.md) uses the full requested selection. Clipping, zoom and camera movement do not change quantities. Choosing a layer as the counting scope does.
+1. **Discovery.** [Open a world](specifications/user-interface.md#library-and-extractor-layout) reads a folder or ZIP. The server returns world metadata and an ID. The browser requests [tiles](specifications/world-import.md) around the chosen location. The map works without a JAR.
+2. **Crop and edit.** The server decodes intersecting sections and retains full block states. The first 3D preview needs a local Java 1.21 client JAR or a prepared game cache. The server reads this archive as data. It computes [terrain suggestions](specifications/extraction.md) separately. Edits change membership. Revealing terrain changes only the view.
+3. **Save and reopen.** The server writes the [versioned blueprint](specifications/blueprint-format.md) and library record. Reopening restores the entire crop, including excluded blocks, without the input world. The game cache supplies models, textures and recipes.
+4. **Inspect and count.** The [renderer](specifications/rendering.md) draws the current view. The [material engine](specifications/materials.md) counts the full requested selection. Camera movement, clipping and dimming leave the quantities unchanged. Choosing a layer as the counting scope restricts the report to that layer.
 
-## Candidate processing contract
+## Jobs and revisions
 
-- Give expensive work an ID, input revision, progress, cancellation and explicit terminal result. Keep CPU-heavy jobs off the async request loop. Bound concurrency and memory. Cancel obsolete work or ignore results for superseded inputs.
-- Index and decode incrementally. Send compact world sections or tiles on demand. Avoid allocating an object or issuing a draw call for every block in the world.
-- Identify a count request by selection revision, layer scope and game data version. A stale result cannot replace a newer selection's counts.
-- Atomically publish complete saves. Rebuild derived caches when their inputs or format change. Missing data must be distinguishable from air.
+- The [world service](../apps/server/src/worlds.rs) allows four open jobs, including reopened guides. A pending import has a separate ID so Cancel can return to the previous map. Each tab has one five-minute timer that contacts only its active job. Returning to the library releases the job. The browser also requests cleanup on page exit. The server checks once a minute for abandoned jobs and expires ready jobs after an hour of inactivity.
+- A new crop supersedes the earlier revision of the same job. Selection edits have a separate increasing sequence number. The server validates the decisions against the retained volume and original footprint. Each terrain pass returns a proposal. A canceled or stale pass cannot replace a newer selection.
+- A materials request uses the current volume, selection, game data and requested layer or whole build. A single report contains both sets of quantities. The server checks for a changed selection during counting and the browser discards superseded replies.
+- Saving checks the selection sequence and the saved build's edit token. The [file and database publication order](specifications/blueprint-format.md#library-publication) keeps the last committed version readable across an interruption. A restart ends active jobs and their unsaved drafts.
 
-The exact crate split, transfer encoding, chunk cache budget and job protocol are implementation choices. Record measured trade-offs during the [milestones](roadmap.md).
+## Resource limits
+
+The server runs decoding and counting on blocking workers. Six shared permits limit concurrent tile, crop, model, selection validation and counting work. Up to two terrain passes can run separately. Each source caches up to 24 recently used region files with a combined byte budget of 96 MiB. Active reads can hold references after eviction.
+
+The map issues up to five tile requests at a time and keeps up to 1,024 uploaded tiles with surface heights. Previewing a crop transfers compact sections and their palette, the selection and the models needed for that volume. The browser builds [spatial meshes and layer ranges](specifications/rendering.md#rendering-strategy). The [release measurements](milestones/08-performance.md#evidence) include repeated visits, edits and changes of layer.
+
+The local game cache lives beside the library under `cache/`. Its name identifies the game data and cache versions. A missing or unreadable cache prompts for the Java 1.21 client JAR on the next 3D preview. The server assigns a new ID to each loaded asset set. The browser reuses item pictures within that session and clears them when the ID changes or their encoded size exceeds 8 MiB at the next model load.

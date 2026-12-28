@@ -179,3 +179,10 @@ For each viewport, pooled 180 consecutive steps, 120 jumps and 120 reversals fro
 - Keep the same color on stairs, slabs and walls of each type. Distinguish plain moss, the five live coral families, dead coral, mud, bookshelves, barrels, crafting tables and Nether ores. The palette still approximates each top surface before shading.
 - Passed 81 regular Rust tests, formatting and native and Wasm lint. Ran the optimized build with `map.cjs`, `smithy.cjs`, `import.cjs` and `polygon.cjs`. Compared the same four views of the private ZIP and folder in memory. All four pairs matched. All 87 source hashes stayed unchanged.
 - Next, repeat release verification and request the independent review.
+
+### M08.4 · 2026-12-28 · Runtime handoff
+
+- Replaced the M00 proposals in the [architecture](../architecture.md) and [rendering strategy](../specifications/rendering.md#rendering-strategy) with the implemented job lifetime, selection validation, cache limits, upload and layer behavior. Checked the seven workspace packages with `cargo metadata --locked --no-deps --format-version 1`. All are private and at 1.0.0.
+- Checked `cargo tree --locked -p blueprints-web --target wasm32-unknown-unknown`. The client includes the shared blueprint and extraction libraries, Leptos, the renderer and wgpu. SQLx, SQLite, Axum, the Minecraft decoder and material planner stay on the server. All local documentation links resolved.
+- At `ddf035a`, passed the 81 tests and three additional client audits under the release profile. The optimized folder and ZIP comparison took 9.90 seconds and matched the previous chunk and decoration counts.
+- Next, finish the browser checks and measurements for this build.

@@ -55,11 +55,12 @@ Use the placed state for a static guide. Keep every detail on its block's select
 | Structure block | Use the saved mode model. Omit the operator's editing bounds. |
 | Moving piston | Mark this transient state with the crossed placeholder and a survival notice. The moving block cannot be inferred from its block state alone. Ordinary pistons and extended heads use the game models. |
 
-## Proposed rendering strategy
+## Rendering strategy
 
-- Share texture resources and block definitions. Generate 3D meshes in spatial chunks. Keep full block data independent of these caches.
-- Omit fully obscured faces only when neighbors actually cover them. When a layer or selection hides a neighbor, generate the exposed surface, including at chunk seams. A simple clipping plane can expose holes in a precomputed mesh.
-- Load visible chunks progressively. Keep camera, highlighting and selection previews local to the browser. Invalidate affected geometry and neighboring faces after edits. Discard stale mesh results after rapid layer changes.
+- The [mesher](../../crates/renderer/src/mesh.rs) groups the expanded grid into 64 × 32 × 64 batches in X, Y, Z order. These are independent of the source world's chunk boundaries. Each batch shares the model and texture data and records the start of each elevation for opaque and translucent faces. After at least 8 ms of work, the browser yields between batches and checks for cancellation.
+- Cull a face only when its neighbor covers it. Rebuild edited batches and neighbors affected across a boundary. Keep the original volume independent of all meshes.
+- For a layer change, the [scene](../../crates/renderer/src/scene.rs) uses the existing lower ranges and rebuilds just the active plane, including surfaces exposed across seams. Omit lower ranges when hidden. The plane uses a reusable vertex buffer with separate ranges for each batch and opacity group. Returning to the complete model releases this buffer.
+- The complete mesh and each active plane have separate limits of 16 million face instances. A detailed crop can reach a limit even within the [volume limits](blueprint-format.md#file-format-1). The player can reduce the outline or height. See the [performance checks](../milestones/08-performance.md#evidence) for measured examples.
 
 ## Verification
 
