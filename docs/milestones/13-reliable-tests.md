@@ -359,6 +359,14 @@ The other ten changes still count as missed. The three [encoder](../../crates/bl
 - In a separate local check of the nightly workflow, ran all eight property commands with five fresh seeds. All 44 tests passed for each seed. The macOS coverage run counted 8,672 of 9,242 production lines (93.83%) and 1,333 of 1,462 server lines (91.18%).
 - The full check passed formatting, both Clippy targets, 64 browser scripts and Java World on each of the 19 releases. Roundtrip and Walkthrough passed. The browser scripts lacked a mixed-material floor, which exposed a Wand regression in a separate check. The counted series of both suites will run on the final build after [M12](12-mac-app.md).
 
+### M13.6 / 2026-12-28 / Rust series and push on `856a8b4`
+
+- Ran `cargo test --offline --locked --workspace` 20 times in a row from a clean Git export on macOS 27.3. The runner used two build jobs and default property seeds. Before the series and after each run it compared all 325 tracked files and their modes with Git. It allowed four generated Tauri schemas alongside those files.
+- Checked every log by group, test name and status. Each of the 20 runs passed the same 119 unit tests and 209 integration tests across 36 groups. The same five [local client audits](../verification.md#local-java-client-audits) stayed ignored. All 6,560 results passed on the first attempt. No test was filtered out. The first run took 200.84 s including compilation. The next 19 took 7.52 to 7.92 s each. The full series took 346.6 s.
+- The [push checks](https://github.com/firilisinof/bluecrafting/actions/runs/52378293954) finished in 170 s. Rust took 161 s, Mac packaging 120 s and the ten browser scripts with their build 166 s. The nightly job stayed idle. The three jobs uploaded no artifacts.
+- The reviewer searched all three job logs and the seven count files from the [first mutation run](https://github.com/firilisinof/bluecrafting/actions/runs/52336865999). No local home path, email address, token or private world name appeared. Each count file held only four numbers.
+- Checked all 65 [browser scripts](../verification.md#automated-github-checks) against the inventory and the 74 response waits against their actions. The 20 full browser runs still need access to the private world.
+
 ### M13.5 / 2026-12-28 / Platforms and domes
 
 - A pick on a level 4 by 5 top surrounded by steps selected 32 blocks, only ten of them on top. The old check rejected a dome and then tried slopes. On an 8 by 8 or 12 by 12 top with four rings of steps, different picks could select different faces of the same roof.
