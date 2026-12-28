@@ -80,7 +80,10 @@
             ./LICENSE
             ./apps
             ./crates
-            ./scripts
+            ./scripts/build-mac.sh
+            ./scripts/build-web.sh
+            ./scripts/bundle_mac.py
+            ./scripts/notices.py
             ./tests/test_bundle.py
           ];
         };

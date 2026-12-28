@@ -93,7 +93,7 @@ jobs:
       - name: Check the Mac code and build the local app
         run: |
           cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')" --target wasm32-unknown-unknown
-          ./scripts/build-mac.sh --check
+          ./scripts/package-mac.sh
 
   browser:
     name: Synthetic browser checks (macOS)

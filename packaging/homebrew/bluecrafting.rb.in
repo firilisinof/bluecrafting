@@ -1,0 +1,14 @@
+cask "bluecrafting" do
+  version "$version"
+  sha256 "$digest"
+
+  url "$url"
+  name "Bluecrafting"
+  desc "Offline building guides for Minecraft Java worlds"
+  homepage "https://github.com/firilisinof/bluecrafting"
+
+  depends_on macos: :tahoe
+  depends_on arch: :$arch
+
+  app "Bluecrafting.app"
+end
