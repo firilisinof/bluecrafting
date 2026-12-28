@@ -94,3 +94,16 @@ Labeled every nonempty block in the new crops. For the real save, inspected raw 
 - The [five controlled builds](../../crates/extraction/tests/buildings.rs) distinguish a nearby tree from a planted one, a stone floor from the rock beneath it, and cellar walls from surrounding soil. `cargo test -p extraction --test buildings -- --nocapture` checks the label counts and reports the errors. Also repeated the established academy sections with the original 61 errors. Both of those sections are now regression cases.
 - Reserved four separate crops. A constructed tree with roots and branch tips has 797 building blocks and 7,638 surrounding blocks. A ruined bell tower with a west stairway has 1,429 and 14,037. The two controlled cases are a bridge over water (279 and 3,067) and a cabin cut into a bank (168 and 2,250). Recorded the real label and volume checksums privately. Saved a baseline executable and skipped both old and new predictions for all four until the detector is frozen.
 - The extraction tests and Clippy passed. Next is M10.3, comparing detection approaches on the calibration cases before opening the reserved results.
+
+### M10.3 / 2026-12-28 / Test limits before opening the reserved cases
+
+For each whole build, aim to miss at most 2% of its construction and keep at most five extra blocks per hundred building blocks. Round down. Count additions and removals separately. The lower limit on misses reflects how easy it is to overlook a missing step or piece of a wall. These are evaluation targets. Publish any miss without changing the labels or tuning the detector to those cases.
+
+| Reserved case | Construction | Maximum missed | Maximum extra |
+| --- | ---: | ---: | ---: |
+| Constructed tree | 797 | 15 | 39 |
+| Bell tower and west stair | 1,429 | 28 | 71 |
+| Ravine bridge | 279 | 5 | 13 |
+| Buried cabin | 168 | 3 | 8 |
+
+Keep the lodge, round tower and the five controlled calibration buildings complete. The [academy acceptance criteria](#acceptance-criteria) still apply to the two established sections.
