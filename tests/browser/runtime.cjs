@@ -67,7 +67,8 @@ async function ready(page) {
 
 async function game(page) {
     const choose=button(page,'Choose its file')
-    await choose.or(page.locator('canvas[aria-label="3D preview"]')).first().waitFor()
+    // a failed graphics request may hide the canvas before we see it
+    await choose.or(page.locator('canvas[aria-label="3D preview"]')).first().waitFor({state:'attached'})
     if(await choose.isVisible()){
         if(!process.env.BLUEPRINTS_JAR)throw new Error('Set BLUEPRINTS_JAR to the local Java 1.21 client JAR')
         await choose.click()

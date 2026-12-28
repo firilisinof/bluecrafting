@@ -155,3 +155,9 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 - Reproduced three more findings from the first review. Wall signs and hanging wall signs now match their wood family. Tested oak and dark oak against their plank, log and hanging forms. Changing Box to Add had cleared the first corner highlight. The label and outline now stay on the same stone at X -3, Y 0, Z 2 when Add reveals the surrounding blocks.
 - The server error panel used to overlap Brush options. Checked both a stopped server and an expired crop at 761, 820 and 849 pixels wide. All six cases left a gap and an unobstructed Dismiss button. Checked the screenshots and passed Box, disconnect, Wand, Brush and conflict in Chrome 159. Formatting, workspace tests, both Clippy checks and the diff check passed.
 - Next, verify the fixes together and request a second M06 review.
+
+### M06.1 · 2026-12-28 · Check graphics failures on a warm cache
+
+- A repeat run timed out during test setup when a cached client and a rejected GPU request hid the canvas before the browser test saw it. The game data helper now waits for the editor canvas to attach. Each caller still waits for the required visible state, including Retry preview in this case.
+- Detection-device passed three consecutive times in Chrome 159, each including cold and warm cache runs. Detection-retry, terrain and draft passed again.
+- Next, submit the post-review changes and results to Opus 5.6.
