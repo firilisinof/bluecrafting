@@ -311,6 +311,8 @@ Next, request the independent M10 review. The [reserved scores](#evidence) inclu
 
 Claude Opus 5.6 reviewed `7d2ab48..1075e3b` at high effort on 2026-12-28 and gave M10 the green flag. It checked the source, tests, measurements and six contact sheets covering 69 synthetic captures. It opened 22 images at full size. No blocking findings or visual exceptions. The review used the recorded test results. The private images remain local.
 
-The reviewer noted two smaller timing changes against 1.0. The academy map took 15 to 17 ms longer in the browser, including 213 ms at standard size against 198 ms before. The solid preview took 231 ms against 215 ms. Both changes are about one frame. The 144-cycle server reading rose from 114 MiB at cycle 95 to 136 MiB at 123, then ranged from 133 to 136 MiB through 144. A longer run is checking the late increase.
+The reviewer noted two smaller timing changes against 1.0. The academy map took 15 to 17 ms longer in the browser, including 213 ms at standard size against 198 ms before. The solid preview took 231 ms against 215 ms. Both changes are about one frame.
+
+The 144-cycle server reading rose from 114 MiB at cycle 95 to 136 MiB at 123, then ranged from 133 to 136 MiB through 144. On 2026-12-28 a 288-cycle repeat peaked at 137 MiB at cycle 98 and ended at 114 MiB. On a separate 500-cycle run the server reached its peak of 135 MiB at cycle 57. The last 50 readings ranged from 117 to 135 MiB with a median of 126 MiB. At 50-cycle intervals from 250 to 500, `vmmap -summary` counted 57,750 to 57,752 live allocations using 27.0 to 27.5 MiB. WebAssembly memory held at 65,929,216 bytes and the browser kept 69 listeners after warmup. Neither repeat showed continuing growth per edit.
 
 Next is [M11.1](11-interface.md#tasks). Include clearing a manually entered height and focusing a field while the suggestion arrives. Check the synthetic height route against exact bounds in [M13](13-reliable-tests.md).
