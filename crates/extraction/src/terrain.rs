@@ -126,18 +126,21 @@ impl Ground {
                 }
                 // exposed facing and shallow footings can continue down a slope
                 let edge = cover <= 4 && y + 3 >= near[col] as usize && (open > 0 || soil);
+                let below_floor =
+                    top && above.placed() && (y == 0 || below == Stone) && self.under_floor(key);
                 if self.cells[key] == Moss {
                     enclosed && !above.wall()
                         || edge && open > 0 && (walls + stone >= 2 || above.wall())
-                } else if depth >= 4
-                    && bed >= 2
-                    && below == Stone
-                    && key
-                        .checked_sub(2 * plane)
-                        .is_some_and(|k| self.cells[k] == Stone)
-                    && !above.wall()
-                    && walls < 2
-                    && (!top || floor[col] == 0)
+                } else if below_floor
+                    || depth >= 4
+                        && bed >= 2
+                        && below == Stone
+                        && key
+                            .checked_sub(2 * plane)
+                            .is_some_and(|k| self.cells[k] == Stone)
+                        && !above.wall()
+                        && walls < 2
+                        && (!top || floor[col] == 0)
                 {
                     // a level bed of rock continues into the hillside beside a buried wall
                     false

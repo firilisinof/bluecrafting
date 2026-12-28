@@ -69,8 +69,8 @@ impl Ground {
         Ok(())
     }
 
-    // a sheet crossing the outline between natural banks is likely a river or lake
-    // use separate elevations so a fountain or waterfall pouring into it is retained
+    // start at the surface and follow a pool down into its bed
+    // do not climb a fountain or fall, even if it pours straight into a river
     pub(super) fn fluids<E>(
         &self,
         proposal: &mut Selection,
@@ -78,8 +78,9 @@ impl Ground {
     ) -> Result<(), E> {
         let mut seen = Seen::new(self.cells.len());
         let mut layer = Vec::new();
-        for (start, &kind) in self.cells.iter().enumerate() {
-            let percent = 82 + (4 * start / self.cells.len()) as u8;
+        let plane = self.plane();
+        for (start, &kind) in self.cells.iter().enumerate().rev() {
+            let percent = 82 + (4 * (self.cells.len() - 1 - start) / self.cells.len()) as u8;
             if start % 32768 == 0 {
                 progress(percent)?;
             }
@@ -89,6 +90,7 @@ impl Ground {
             layer.clear();
             layer.push(start);
             let mut cursor = 0;
+            let mut submerged = 0;
             let mut banks = 0;
             let mut walls = 0;
             let mut edges = [false; 4];
@@ -99,6 +101,12 @@ impl Ground {
                 cursor += 1;
                 if cursor % 32768 == 0 {
                     progress(percent)?;
+                }
+                let above = key + plane;
+                if self.cells.get(above) == Some(&Kind::Water)
+                    && proposal.class(above as u32) == Class::Terrain
+                {
+                    submerged += 1;
                 }
                 for (i, v) in [key % self.width, key / self.width % self.length]
                     .into_iter()
@@ -126,7 +134,11 @@ impl Ground {
             }
             let crosses = edges[0] && edges[1] && max[0] - min[0] >= 5
                 || edges[2] && edges[3] && max[1] - min[1] >= 5;
-            if crosses && banks >= 4 && banks > walls {
+            let channel = crosses && banks >= 4 && banks > walls;
+            let inlet =
+                edges.contains(&true) && layer.len() >= 6 && banks >= 4 && banks > 2 * walls;
+            let bed = submerged * 2 >= layer.len() && (walls == 0 || banks > walls);
+            if channel || kind == Kind::Water && (inlet || bed) {
                 for &k in &layer {
                     proposal.set_suggestion(k as u32, Class::Terrain, false);
                 }

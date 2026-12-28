@@ -45,7 +45,7 @@ async function materials(page){
     await icons(page,251)
     await tab(page).click()
     await icons(page,93)
-    assert.match(await page.getByRole('tabpanel').innerText(),/170,807/)
+    assert.match(await page.getByRole('tabpanel').innerText(),/170,800/)
     await page.keyboard.press('Escape')
 }
 

@@ -1,3 +1,5 @@
+#[path = "buildings/boundaries.rs"]
+mod boundaries;
 #[path = "buildings/landscape.rs"]
 mod landscape;
 mod support;

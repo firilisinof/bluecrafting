@@ -14,10 +14,11 @@ const min=[577,70,1094],max=[761,319,1299]
 const key=(x,y,z)=>x-min[0]+185*(z-min[2]+206*(y-min[1]))
 
 // index the original clipped sections without using the renderer or the Rust field reader
-function index(data,states=false){
+function index(data,states=false,expected={min,max}){
     const header=data.readUInt32LE(0)
     const {bounds,palette}=JSON.parse(data.subarray(4,4+header))
-    assert.deepEqual(bounds,{min,max})
+    assert.deepEqual(bounds,expected)
+    const {min,max}=bounds
     const parts=new Map()
     let p=4+header
     for(let b=min[1]>>4;b<=max[1]>>4;b++){
@@ -201,8 +202,8 @@ if(require.main===module)test(async({dir,pageFor})=>{
         raw=await data.body()
         const at=index(raw)
         const initial=await preview(page,crop)
-        assert.equal(initial.bytes.filter(n=>n===3).length,60865)
-        assert.equal(await count(page),282360)
+        assert.equal(initial.bytes.filter(n=>n===3).length,60787)
+        assert.equal(await count(page),282282)
         const errors=[...audit(at,initial.bytes),...holdout(at,initial.bytes)]
         await section(page,'X',704)
         await button(page,'Terrain').click()

@@ -21,7 +21,7 @@ const parts=[
             andesite_stairs:4,andesite:8,stone_stairs:4,light_gray_concrete_powder:20,light_gray_wool:19,
             cobblestone_slab:3,cobblestone_stairs:2,andesite_slab:1}},
     {seed:[656,133,1264],rx:-78,ry:-50,zoom:3,lo:[655,123,1262],hi:[657,155,1274],
-        materials:{stone:20,smooth_basalt:115,tuff:16}},
+        materials:{stone:19,smooth_basalt:115,tuff:16}},
 ]
 
 function verify(at,original,after,{seed,lo,hi,materials}){

@@ -13,6 +13,7 @@ pub(super) enum Kind {
     Built,
     Paving,
     Upright,
+    Support,
     Plant,
     Wood,
     Leaf,
@@ -37,6 +38,10 @@ impl Kind {
 
     pub fn fluid(self) -> bool {
         matches!(self, Self::Water | Self::Lava)
+    }
+
+    pub fn rock(self) -> bool {
+        matches!(self, Self::Stone | Self::Upright | Self::Support)
     }
 
     pub fn wall(self) -> bool {
@@ -70,12 +75,11 @@ pub(super) fn kind(state: &State) -> Kind {
         | "pale_moss_carpet" => Kind::Meadow,
         "bush" | "cactus_flower" | "closed_eyeblossom" | "open_eyeblossom" | "wildflowers"
         | "short_dry_grass" | "tall_dry_grass" | "firefly_bush" | "leaf_litter"
-        | "golden_dandelion" | "red_shrub" | "bamboo" | "seagrass" | "tall_seagrass"
-        | "sugar_cane" | "lily_pad" | "kelp" | "kelp_plant" | "cactus" | "cornflower"
-        | "dandelion" | "poppy" | "blue_orchid" | "allium" | "azure_bluet" | "oxeye_daisy"
-        | "lily_of_the_valley" | "wither_rose" | "sunflower" | "lilac" | "rose_bush" | "peony"
-        | "pink_petals" | "dead_bush" | "sweet_berry_bush" | "red_mushroom" | "brown_mushroom"
-        | "azalea" | "flowering_azalea" | "snow" => Kind::Plant,
+        | "golden_dandelion" | "red_shrub" | "bamboo" | "sugar_cane" | "lily_pad" | "cactus"
+        | "cornflower" | "dandelion" | "poppy" | "blue_orchid" | "allium" | "azure_bluet"
+        | "oxeye_daisy" | "lily_of_the_valley" | "wither_rose" | "sunflower" | "lilac"
+        | "rose_bush" | "peony" | "pink_petals" | "dead_bush" | "sweet_berry_bush"
+        | "red_mushroom" | "brown_mushroom" | "azalea" | "flowering_azalea" | "snow" => Kind::Plant,
         _ if !id.starts_with("potted_") && (id.ends_with("_sapling") || id.ends_with("_tulip")) => {
             Kind::Plant
         }
@@ -104,7 +108,10 @@ pub(super) fn kind(state: &State) -> Kind {
             Kind::Wood
         }
         "creaking_heart" if state.property("natural") == "true" => Kind::Wood,
-        "water" => Kind::Water,
+        // submerged plants occupy water cells and do not split the surrounding sheet
+        "water" | "seagrass" | "tall_seagrass" | "kelp" | "kelp_plant" | "bubble_column" => {
+            Kind::Water
+        }
         "lava" => Kind::Lava,
         "brittle_ice" | "ice" | "packed_ice" => Kind::Ambiguous,
         _ if id.ends_with("_leaves") => Kind::Hedge,

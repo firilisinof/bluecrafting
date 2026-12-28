@@ -46,6 +46,22 @@ impl Ground {
                 >= 2
     }
 
+    // continuous topsoil can run over a buried ceiling. follow it sideways
+    // from the hillside, without crossing a retaining wall into a planting bed
+    fn overburden(&self, key: usize, from: usize) -> bool {
+        let plane = self.plane();
+        self.cells[key] == Kind::Earth
+            && self.cells[from] == Kind::Earth
+            && key / plane == from / plane
+            && key / plane >= self.depth[key % plane] as usize
+            && key.checked_sub(plane).is_some_and(|k| {
+                self.plate(k)
+                    || self.cells[k] == Kind::Earth
+                        && k.checked_sub(plane).is_some_and(|k| self.plate(k))
+            })
+            && !self.meets_path(key)
+    }
+
     fn follows(&self, key: usize, from: usize, near: &[u16]) -> bool {
         let plane = self.plane();
         match self.cells[key] {
@@ -99,8 +115,14 @@ impl Ground {
                 {
                     continue;
                 }
-            } else if !self.mass(key, near) || !self.neighbors(key).any(|n| terrain(proposal, n)) {
-                continue;
+            } else {
+                let rock = self.mass(key, near);
+                if !self
+                    .neighbors(key)
+                    .any(|n| terrain(proposal, n) && (rock || self.overburden(key, n)))
+                {
+                    continue;
+                }
             }
             // only grow from confirmed terrain, never from a disconnected floating structure
             proposal.set_suggestion(key as u32, Class::Terrain, false);
@@ -115,7 +137,7 @@ impl Ground {
                         && if vegetation {
                             self.follows(n, k, near)
                         } else {
-                            self.mass(n, near)
+                            self.mass(n, near) || self.overburden(n, k)
                         }
                     {
                         proposal.set_suggestion(n as u32, Class::Terrain, false);

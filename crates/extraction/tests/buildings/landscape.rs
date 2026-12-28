@@ -183,10 +183,8 @@ fn landscape_inventory() {
 
 #[test]
 fn landscape_scores() {
-    let limits = [(120, 0), (16, 26), (0, 234), (0, 366), (0, 0)];
-    assert_eq!(limits.len(), CALIBRATION.len());
-    for (site, (missed, extra)) in CALIBRATION.iter().zip(limits) {
-        let (m, e, _) = site.score();
-        assert!(m <= missed && e <= extra, "{}", site.name);
+    for site in CALIBRATION {
+        let (missed, extra, _) = site.score();
+        assert_eq!((missed, extra), (0, 0), "{}", site.name);
     }
 }
