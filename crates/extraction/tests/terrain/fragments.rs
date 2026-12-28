@@ -37,6 +37,8 @@ fn clipped_leaves_stay_with_a_log_a_furnishing_or_a_pool_on_any_face() {
         ("ice", Class::Uncertain),
         ("packed_ice", Class::Uncertain),
         ("brittle_ice", Class::Uncertain),
+        ("blue_ice", Class::Uncertain),
+        ("frosted_ice", Class::Uncertain),
     ] {
         for p in [
             [0, 1, 1],
