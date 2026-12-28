@@ -176,6 +176,7 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 - At `7c14e0e` the [server test](../../apps/server/src/access/tests.rs) failed three times in 300 runs alongside the library import tests on macOS. A connection appeared to succeed during teardown even though the listener was gone. A second attempt was refused.
 - The test now sends the same authenticated status request if a connection opens during shutdown. Any response byte fails the test. The port must refuse a connection within one second. There is no fixed delay or test retry.
 - Ran three concurrent copies of the full server group on macOS, 300 runs in total, including the pending import recovery test. All 10,200 checks passed in 807 seconds. This stress check is separate from the final 20 workspace runs.
+- The reviewer repeated the affected group with four copies running at once. All 176 runs passed. In a separate check, ran the shutdown assertion from `fd65835` with a simulated socket and clock. It accepted a refusal after a reset, but failed on a single response byte even after a reset. A stalled read and repeated disconnects past the one-second deadline also failed.
 
 ### M13.6 / 2026-12-28 / Remaining synthetic `waitForResponse` pairing
 
