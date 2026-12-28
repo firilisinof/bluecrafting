@@ -1665,6 +1665,7 @@ dependencies = [
  "anyhow",
  "blueprint",
  "minecraft",
+ "proptest",
  "serde_json",
  "tempfile",
  "zip",

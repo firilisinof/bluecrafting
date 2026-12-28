@@ -208,140 +208,173 @@ fn reject_invalid_string_ingredients_and_empty_smithing() {
     assert!(book.choices.is_empty());
 }
 
-#[test]
-fn recipe_parsing_is_permutation_invariant_and_rejects_tag_cycles_and_malformed_json() {
-    struct Rng(u64);
-    impl Rng {
-        fn next(&mut self) -> u64 {
-            self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
-            let mut z = self.0;
-            z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-            z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-            z ^ (z >> 31)
-        }
-        fn usize(&mut self, n: usize) -> usize {
-            (self.next() % n as u64) as usize
-        }
-        fn shuffle<T>(&mut self, s: &mut [T]) {
-            for i in (1..s.len()).rev() {
-                let j = self.usize(i + 1);
-                s.swap(i, j);
-            }
-        }
+use proptest::prelude::*;
+use proptest::test_runner::{FileFailurePersistence, RngSeed};
+
+fn read_prop_config() -> ProptestConfig {
+    let default = ProptestConfig::default();
+    let rng_seed = if std::env::var_os("PROPTEST_RNG_SEED").is_some() {
+        default.rng_seed
+    } else {
+        let seed = std::env::var("BLUECRAFTING_PROP_SEED")
+            .ok()
+            .and_then(|s| s.parse::<u64>().ok())
+            .unwrap_or(0x883b_194d_2e7a_01c5);
+        RngSeed::Fixed(seed)
+    };
+    ProptestConfig {
+        cases: 256,
+        max_shrink_iters: 10_000,
+        rng_seed,
+        failure_persistence: Some(Box::new(FileFailurePersistence::WithSource(
+            "proptest-regressions",
+        ))),
+        ..default
     }
+}
 
-    let seed = std::env::var("BLUECRAFTING_PROP_SEED")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(0x883b_194d_2e7a_01c5_u64);
-    let mut rng = Rng(seed);
-    let items = [
-        "oak_log",
-        "birch_log",
-        "stone",
-        "cobblestone",
-        "sand",
-        "clay",
+#[derive(Clone, Debug)]
+enum TagMember {
+    Tag(usize),
+    Item(usize),
+}
+
+#[derive(Clone, Debug)]
+enum RecipeSpec {
+    SmeltTag {
+        out: usize,
+        tag: usize,
+        count: usize,
+    },
+    Shapeless {
+        out: usize,
+        a: usize,
+        b: usize,
+        count: usize,
+    },
+    Cut {
+        out: usize,
+        item: usize,
+    },
+    Dynamic,
+    Broken,
+}
+
+fn tag_specs() -> impl Strategy<Value = Vec<Vec<TagMember>>> {
+    let member = prop_oneof![
+        1 => (0usize..6).prop_map(TagMember::Tag),
+        2 => (0usize..6).prop_map(TagMember::Item),
     ];
+    prop::collection::vec(prop::collection::vec(member, 1..=3), 1..=5)
+}
 
-    for case in 0..80 {
+fn recipe_specs() -> impl Strategy<Value = Vec<RecipeSpec>> {
+    let spec = prop_oneof![
+        (0usize..4, 0usize..5, 1usize..=4).prop_map(|(out, tag, count)| RecipeSpec::SmeltTag {
+            out,
+            tag,
+            count,
+        }),
+        (0usize..4, 0usize..6, 0usize..6, 1usize..=8)
+            .prop_map(|(out, a, b, count)| { RecipeSpec::Shapeless { out, a, b, count } }),
+        (0usize..4, 0usize..6).prop_map(|(out, item)| RecipeSpec::Cut { out, item }),
+        Just(RecipeSpec::Dynamic),
+        Just(RecipeSpec::Broken),
+    ];
+    prop::collection::vec(spec, 3..=8)
+}
+
+proptest! {
+    #![proptest_config(read_prop_config())]
+
+    #[test]
+    fn recipe_parsing_is_permutation_invariant_and_rejects_tag_cycles_and_malformed_json(
+        tags in tag_specs(),
+        recipes in recipe_specs(),
+        perm_keys in prop::collection::vec(any::<u32>(), 1..=16),
+    ) {
+        let items = [
+            "oak_log",
+            "birch_log",
+            "stone",
+            "cobblestone",
+            "sand",
+            "clay",
+        ];
+        let tag_count = tags.len();
         let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
-        // random tag graph (may contain cycles, missing refs, or valid nested tags)
-        let tag_count = 1 + rng.usize(5);
-        for t in 0..tag_count {
-            let mut vals = Vec::new();
-            for _ in 0..(1 + rng.usize(3)) {
-                if rng.usize(3) == 0 {
-                    vals.push(json!(format!(
-                        "#minecraft:tag_{}",
-                        rng.usize(tag_count + 1)
-                    )));
-                } else {
-                    vals.push(json!(format!(
-                        "minecraft:{}",
-                        items[rng.usize(items.len())]
-                    )));
-                }
-            }
+        for (t, members) in tags.iter().enumerate() {
+            let vals: Vec<Value> = members
+                .iter()
+                .map(|m| match m {
+                    TagMember::Tag(target) => json!(format!("#minecraft:tag_{}", target % (tag_count + 1))),
+                    TagMember::Item(i) => json!(format!("minecraft:{}", items[i % items.len()])),
+                })
+                .collect();
             entries.push((
                 format!("{TAGS}tag_{t}.json"),
                 serde_json::to_vec(&json!({"values": vals})).unwrap(),
             ));
         }
-        // mix valid recipes, tag-backed recipes, dynamic recipes, and broken JSON
-        for r in 0..(3 + rng.usize(6)) {
-            let out = format!("out_{}", rng.usize(4));
-            let body = match rng.usize(5) {
-                0 => serde_json::to_vec(&json!({
+        for (r, spec) in recipes.iter().enumerate() {
+            let body = match *spec {
+                RecipeSpec::SmeltTag { out, tag, count } => serde_json::to_vec(&json!({
                     "type": "minecraft:smelting",
-                    "ingredient": format!("#minecraft:tag_{}", rng.usize(tag_count)),
-                    "result": {"id": format!("minecraft:{out}"), "count": 1 + rng.usize(4)}
+                    "ingredient": format!("#minecraft:tag_{}", tag % tag_count),
+                    "result": {"id": format!("minecraft:out_{out}"), "count": count}
                 }))
                 .unwrap(),
-                1 => serde_json::to_vec(&json!({
+                RecipeSpec::Shapeless { out, a, b, count } => serde_json::to_vec(&json!({
                     "type": "minecraft:crafting_shapeless",
                     "ingredients": [
-                        {"item": format!("minecraft:{}", items[rng.usize(items.len())])},
-                        {"item": format!("minecraft:{}", items[rng.usize(items.len())])}
+                        {"item": format!("minecraft:{}", items[a % items.len()])},
+                        {"item": format!("minecraft:{}", items[b % items.len()])}
                     ],
-                    "result": {"id": out, "count": 1 + rng.usize(8)}
+                    "result": {"id": format!("out_{out}"), "count": count}
                 }))
                 .unwrap(),
-                2 => serde_json::to_vec(&json!({
+                RecipeSpec::Cut { out, item } => serde_json::to_vec(&json!({
                     "type": "minecraft:stonecutting",
-                    "ingredient": items[rng.usize(items.len())],
-                    "result": out
+                    "ingredient": items[item % items.len()],
+                    "result": format!("out_{out}")
                 }))
                 .unwrap(),
-                3 => serde_json::to_vec(&json!({"type": "minecraft:crafting_dye"})).unwrap(),
-                _ => b"{not valid json".to_vec(),
+                RecipeSpec::Dynamic => serde_json::to_vec(&json!({"type": "minecraft:crafting_dye"})).unwrap(),
+                RecipeSpec::Broken => b"{not valid json".to_vec(),
             };
             entries.push((format!("{RECIPES}r_{r}.json"), body));
         }
 
         let first = parse(entries.iter().map(|(k, v)| (k.as_str(), v.as_slice())));
-        // invariants on every accepted recipe
-        for recipes in first.choices.values() {
-            for rec in recipes {
-                assert!(
-                    rec.yield_count >= 1 && rec.yield_count <= 64,
-                    "seed={seed} case={case}"
-                );
-                assert!(!rec.slots.is_empty(), "seed={seed} case={case}");
+        for list in first.choices.values() {
+            for rec in list {
+                prop_assert!(rec.yield_count >= 1 && rec.yield_count <= 64);
+                prop_assert!(!rec.slots.is_empty());
                 for slot in &rec.slots {
-                    assert!(!slot.is_empty(), "seed={seed} case={case}");
-                    assert!(
-                        slot.windows(2).all(|w| w[0] < w[1]),
-                        "seed={seed} case={case}"
-                    );
-                    assert!(!slot.iter().any(|i| i == "air"), "seed={seed} case={case}");
+                    prop_assert!(!slot.is_empty());
+                    prop_assert!(slot.windows(2).all(|w| w[0] < w[1]));
+                    prop_assert!(!slot.iter().any(|i| i == "air"));
                 }
             }
         }
 
-        // shuffling input file order must produce identical choices, dynamic and invalid counts
-        let mut shuffled = entries.clone();
-        rng.shuffle(&mut shuffled);
-        let second = parse(shuffled.iter().map(|(k, v)| (k.as_str(), v.as_slice())));
-        assert_eq!(first.invalid, second.invalid, "seed={seed} case={case}");
-        assert_eq!(first.dynamic, second.dynamic, "seed={seed} case={case}");
-        assert_eq!(
-            first.choices.len(),
-            second.choices.len(),
-            "seed={seed} case={case}"
-        );
+        let mut shuffled: Vec<_> = entries
+            .iter()
+            .enumerate()
+            .map(|(i, e)| (perm_keys[i % perm_keys.len()], e.clone()))
+            .collect();
+        shuffled.sort_by_key(|(k, _)| *k);
+        let second = parse(shuffled.iter().map(|(_, (k, v))| (k.as_str(), v.as_slice())));
+        prop_assert_eq!(first.invalid, second.invalid);
+        prop_assert_eq!(first.dynamic, second.dynamic);
+        prop_assert_eq!(first.choices.len(), second.choices.len());
         for (out, list_a) in &first.choices {
             let list_b = &second.choices[out];
-            assert_eq!(
-                list_a.len(),
-                list_b.len(),
-                "seed={seed} case={case} out={out}"
-            );
+            prop_assert_eq!(list_a.len(), list_b.len());
             for (a, b) in list_a.iter().zip(list_b) {
-                assert_eq!(
+                prop_assert_eq!(
                     (&a.id, a.method, a.yield_count, &a.slots),
-                    (&b.id, b.method, b.yield_count, &b.slots),
-                    "seed={seed} case={case}"
+                    (&b.id, b.method, b.yield_count, &b.slots)
                 );
             }
         }
