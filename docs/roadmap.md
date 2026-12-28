@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Status** Version 1.0 is released. Next is [M09.4](milestones/09-minecraft-versions.md#tasks), verifying the newer client archives against the property and recipe reports.
+**Status** Version 1.0 is released. Next is [M09.4](milestones/09-minecraft-versions.md#tasks), checking real client archives for the newer releases. All five newer release lines have real save coverage.
 
 Start with the [agent guide](README.md). Take the milestones in this order. The approved [interface](specifications/user-interface.md) and the [decisions](decisions/README.md) still apply unless a newer decision replaces them.
 

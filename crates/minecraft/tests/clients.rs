@@ -15,6 +15,26 @@ fn archive(path: &Path, manifest: Value) {
         ("assets/minecraft/items/test.json", json!({})),
         ("assets/minecraft/textures/block/test.png", json!(null)),
         ("data/minecraft/recipe/test.json", json!({})),
+        (
+            "data/minecraft/datapacks/winter_drop/data/minecraft/recipe/pale_oak_planks.json",
+            json!({"origin":"winter"}),
+        ),
+        (
+            "data/minecraft/datapacks/winter_drop/data/minecraft/tags/item/pale_oak_logs.json",
+            json!({}),
+        ),
+        (
+            "data/minecraft/datapacks/winter_drop/data/minecraft/recipe/test.json",
+            json!({"origin":"ignore"}),
+        ),
+        (
+            "data/minecraft/datapacks/winter_drop/data/minecraft/recipe/pale_oak_wood.json",
+            json!({"origin":"ignore"}),
+        ),
+        (
+            "data/minecraft/recipe/pale_oak_wood.json",
+            json!({"origin":"base"}),
+        ),
         ("extra.class", json!(null)),
     ] {
         zip.start_file(name, SimpleFileOptions::default()).unwrap();
@@ -44,6 +64,24 @@ fn matching_clients_keep_separate_data_only_caches() {
         let game = GameData::load(&path, |_| Ok(())).unwrap();
         assert_eq!(game.version(), version);
         assert!(game.has_item("test"));
+        let winter = matches!(version.data(), 4080 | 4082);
+        for path in [
+            "data/minecraft/recipe/pale_oak_planks.json",
+            "data/minecraft/tags/item/pale_oak_logs.json",
+        ] {
+            assert_eq!(game.json::<Value>(path).is_ok(), winter);
+        }
+        assert_eq!(
+            game.json::<Value>("data/minecraft/recipe/test.json")
+                .unwrap(),
+            json!({})
+        );
+        assert_eq!(
+            game.json::<Value>("data/minecraft/recipe/pale_oak_wood.json")
+                .unwrap(),
+            json!({"origin":"base"})
+        );
+        assert!(!game.files().any(|(name, _)| name.contains("/datapacks/")));
         assert!(!game.files().any(|(name, _)| name.ends_with(".class")));
         for other in JavaVersion::RELEASES {
             if version != other {

@@ -53,6 +53,8 @@ Show one list of resources to gather, each with a 3D icon, a name and a total. C
 
 ### Choosing a conversion
 
+Java 1.21.2 and 1.21.3 kept pale oak and moss recipes in the bundled [Winter Drop experiment](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-2). Read the matching recipes and item tags from that pack when present, preserving any base recipe. Plan these materials only when demanded. For those two versions gather [Creaking Hearts with Silk Touch](https://minecraft.wiki/w/Java_Edition_24w40a). From [1.21.4](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-4), use the ordinary recipes, including the resin recipe for the heart.
+
 The local recipe files contain no popularity data. These are fixed planning assumptions under [D15](../decisions/README.md#d15-show-raw-totals-from-default-recipes). The player does not need to choose them.
 
 - Stop at [gathered items](../../crates/materials/src/recipe/gather.txt), plus coral, pottery sherd and template families. These include mined andesite, diorite, granite, quartz, redstone and coal, harvested wheat, white wool, leather and honey bottles. Gather the template for each smithing operation. Duplication would assume an existing template. Include source fluids and filled buckets as requested by the placement count.

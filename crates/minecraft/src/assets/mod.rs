@@ -31,6 +31,16 @@ pub struct GameData {
     language: BTreeMap<String, String>,
 }
 
+// before the pale garden release these recipes lived in the bundled experiment
+fn winter_drop(name: &str) -> Option<&str> {
+    let path = name.strip_prefix("data/minecraft/datapacks/winter_drop/")?;
+    let id = path
+        .strip_prefix("data/minecraft/recipe/")
+        .or_else(|| path.strip_prefix("data/minecraft/tags/item/"))?
+        .strip_suffix(".json")?;
+    (id.starts_with("pale_") || id.starts_with("stripped_pale_")).then_some(path)
+}
+
 fn wanted(name: &str) -> bool {
     name == "version.json"
         || name == "assets/minecraft/lang/en_us.json"
@@ -111,12 +121,13 @@ impl GameData {
                     && !name.split('/').any(|p| p == ".." || p == "."),
                 "Unsafe path in the game archive. Choose an unmodified client JAR."
             );
-            if !entry.is_dir() && wanted(&name) {
+            if !entry.is_dir() && (wanted(&name) || winter_drop(&name).is_some()) {
                 selected.push((i, name.to_string()));
             }
         }
         indexed.store(true, Ordering::Relaxed);
         let mut files = BTreeMap::new();
+        let mut winter = BTreeMap::new();
         let mut total = 0;
         let count = selected.len();
         for (j, (index, name)) in selected.into_iter().enumerate() {
@@ -131,10 +142,11 @@ impl GameData {
             );
             let data = read_sized(member, size, MAX_RESOURCE)?;
             total += size;
-            ensure!(
-                files.insert(name, data).is_none(),
-                "Duplicate game resource."
-            );
+            let previous = match winter_drop(&name) {
+                Some(path) => winter.insert(path.to_owned(), data),
+                None => files.insert(name, data),
+            };
+            ensure!(previous.is_none(), "Duplicate game resource.");
         }
         let manifest: Value = serde_json::from_slice(
             files
@@ -156,6 +168,11 @@ impl GameData {
         let version = version.with_context(|| {
             format!("Minecraft {id} is unsupported. Choose a stable Java client JAR.")
         })?;
+        if matches!(version.data(), 4080 | 4082) {
+            for (name, data) in winter {
+                files.entry(name).or_insert(data);
+            }
+        }
         ensure!(
             manifest["world_version"].as_i64() == Some(i64::from(version.data()))
                 && manifest

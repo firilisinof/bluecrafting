@@ -57,6 +57,10 @@ fn gather(data: i32) -> BTreeSet<String> {
             ids.extend(items.split_whitespace().map(str::to_string));
         }
     }
+    if matches!(data, 4080 | 4082) {
+        // the winter drop block predates the resin recipe
+        ids.insert("creaking_heart".into());
+    }
     if data >= 4435 {
         ids.remove("saddle");
     }

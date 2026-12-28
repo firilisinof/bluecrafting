@@ -182,6 +182,12 @@ fn audit_client_recipes_defaults() {
 
 #[test]
 fn versioned_conversions_use_only_their_own_items() {
+    for data in [3953, 3955, 4080, 4082, 4189, 5141] {
+        assert_eq!(
+            gather(data).contains("creaking_heart"),
+            matches!(data, 4080 | 4082)
+        );
+    }
     let before = Book::default().defaults();
     assert_eq!(before.source("saddle"), Source::Gather);
     for id in [
