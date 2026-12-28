@@ -260,3 +260,185 @@ mod signs {
         assert!(decode::<Value>(&cut).is_err());
     }
 }
+
+#[cfg(test)]
+mod properties {
+    use super::*;
+    use fastnbt::Value;
+
+    struct Rng(u64);
+
+    impl Rng {
+        fn seeded(salt: u64) -> (Self, u64) {
+            let seed = std::env::var("BLUECRAFTING_PROP_SEED")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(0x1f82_a93c_4b7e_510d)
+                ^ salt;
+            (Self(seed), seed)
+        }
+
+        fn next(&mut self) -> u64 {
+            self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
+            let mut z = self.0;
+            z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+            z ^ (z >> 31)
+        }
+
+        fn usize(&mut self, upper: usize) -> usize {
+            (self.next() % upper as u64) as usize
+        }
+
+        fn u8(&mut self) -> u8 {
+            self.next() as u8
+        }
+
+        fn bool(&mut self) -> bool {
+            self.next() & 1 == 1
+        }
+    }
+
+    fn write_str(out: &mut Vec<u8>, s: &str) {
+        out.extend_from_slice(&(s.len() as u16).to_be_bytes());
+        out.extend_from_slice(s.as_bytes());
+    }
+
+    #[test]
+    fn limited_enforces_exact_byte_cap() {
+        let (mut rng, seed) = Rng::seeded(60);
+        for case in 0..200 {
+            let max = rng.usize(256) as u64;
+            let len = rng.usize(300);
+            let data: Vec<u8> = (0..len).map(|_| rng.u8()).collect();
+            let got = limited(data.as_slice(), max);
+            if len as u64 <= max {
+                assert_eq!(got.unwrap(), data, "seed={seed} case={case}");
+            } else {
+                assert!(got.is_err(), "seed={seed} case={case} len={len} max={max}");
+            }
+        }
+    }
+
+    #[test]
+    fn decode_never_panics_on_arbitrary_or_compound_prefixed_bytes() {
+        let (mut rng, _seed) = Rng::seeded(61);
+        for case in 0..400 {
+            let len = rng.usize(256);
+            let mut bytes = Vec::with_capacity(len + 3);
+            if case % 2 == 0 {
+                bytes.extend([10, 0, 0]);
+            }
+            for _ in 0..len {
+                bytes.push(rng.u8());
+            }
+            let _ = decode::<Value>(&bytes);
+        }
+    }
+
+    #[test]
+    fn deeply_nested_sign_messages_flatten_independently_of_tag_order() {
+        let (mut rng, seed) = Rng::seeded(62);
+        let words = ["Pier", "Gate", "North ", "East", "123", "Tower"];
+        for case in 0..60 {
+            let face = if rng.bool() {
+                "front_text"
+            } else {
+                "back_text"
+            };
+            let lines = 1 + rng.usize(4);
+            let mut bytes = vec![10, 0, 0, 9];
+            write_str(&mut bytes, "block_entities");
+            bytes.extend([10, 0, 0, 0, 1, 10]);
+            write_str(&mut bytes, face);
+            bytes.push(9);
+            write_str(&mut bytes, "messages");
+            bytes.push(10);
+            bytes.extend_from_slice(&(lines as u32).to_be_bytes());
+
+            let mut expected = Vec::with_capacity(lines);
+            for line in 0..lines {
+                // exceed 64 levels on the first line so plain_lines handles the whole list
+                let depth = if line == 0 {
+                    68 + rng.usize(35)
+                } else {
+                    1 + rng.usize(6)
+                };
+                let mut text_parts = Vec::with_capacity(depth);
+                let mut after_extra = Vec::with_capacity(depth);
+                for level in 0..depth {
+                    let word = if level % 7 == 0 || level + 1 == depth {
+                        words[rng.usize(words.len())]
+                    } else {
+                        ""
+                    };
+                    let translate = if level % 11 == 0 { "key" } else { "" };
+                    let put_text_after = rng.bool();
+                    let use_empty_key = rng.bool();
+                    text_parts.push(format!("{word}{translate}"));
+
+                    // emit optional fields before extra, or defer them until after extra
+                    let mut deferred = Vec::new();
+                    let emit_fields = |buf: &mut Vec<u8>| {
+                        if !word.is_empty() {
+                            buf.push(8);
+                            write_str(buf, if use_empty_key { "" } else { "text" });
+                            write_str(buf, word);
+                        }
+                        if !translate.is_empty() {
+                            buf.push(8);
+                            write_str(buf, "translate");
+                            write_str(buf, translate);
+                        }
+                        if level == 0 {
+                            buf.push(10);
+                            write_str(buf, "click_event");
+                            buf.push(8);
+                            write_str(buf, "command");
+                            write_str(buf, "FORBIDDEN_CMD");
+                            buf.push(0);
+                        }
+                    };
+                    if put_text_after {
+                        emit_fields(&mut deferred);
+                    } else {
+                        emit_fields(&mut bytes);
+                    }
+                    after_extra.push(deferred);
+                    if level + 1 < depth {
+                        bytes.push(9);
+                        write_str(&mut bytes, "extra");
+                        bytes.extend([10, 0, 0, 0, 1]);
+                    }
+                }
+                for deferred in after_extra.into_iter().rev() {
+                    bytes.extend_from_slice(&deferred);
+                    bytes.push(0);
+                }
+                expected.push(text_parts.concat());
+            }
+            bytes.extend([0, 0, 0]);
+
+            let decoded: Value = decode(&bytes)
+                .unwrap_or_else(|e| panic!("seed={seed} case={case} sign decode failed: {e:#}"));
+            let json = serde_json::to_value(decoded).unwrap();
+            let serialized = serde_json::to_string(&json).unwrap();
+            assert!(
+                !serialized.contains("FORBIDDEN_CMD"),
+                "seed={seed} case={case}"
+            );
+            assert_eq!(
+                json["block_entities"][0][face]["messages"],
+                serde_json::json!(expected),
+                "seed={seed} case={case}"
+            );
+
+            // truncating a valid nested sign must fail cleanly
+            let cut = rng.usize(bytes.len());
+            assert!(
+                decode::<Value>(&bytes[..cut]).is_err(),
+                "seed={seed} case={case} cut={cut}"
+            );
+        }
+    }
+}
