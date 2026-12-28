@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Status** Version 1.0 is released. Next is [M09.2](milestones/09-minecraft-versions.md#tasks), reading folders and ZIPs from newer Java releases.
+**Status** Version 1.0 is released. Next is [M09.3](milestones/09-minecraft-versions.md#tasks), using the matching game data on import and reopen.
 
 Start with the [agent guide](README.md). Take the milestones in this order. The approved [interface](specifications/user-interface.md) and the [decisions](decisions/README.md) still apply unless a newer decision replaces them.
 

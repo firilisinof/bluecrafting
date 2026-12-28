@@ -1,4 +1,4 @@
-//! Read-only Java 1.21 inputs. No archive member is unpacked to disk.
+//! Read-only Java Edition inputs. No archive member is unpacked to disk.
 
 pub mod assets;
 mod chunk;

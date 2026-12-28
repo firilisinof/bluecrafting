@@ -10,7 +10,7 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail, ensure};
-use blueprint::{VERSION, WORLD_LIMIT, WorldInfo};
+use blueprint::{JavaVersion, WORLD_LIMIT, WorldInfo};
 use cap_std::fs::Dir;
 use flate2::read::GzDecoder;
 use serde::Deserialize;
@@ -190,20 +190,113 @@ pub struct Source {
     pub warnings: Vec<String>,
 }
 
+const OVERWORLD: &str = "dimensions/minecraft/overworld";
+
+fn overworld(root: &Path, version: JavaVersion) -> PathBuf {
+    if version.data() >= 4786 {
+        root.join(OVERWORLD)
+    } else {
+        root.to_owned()
+    }
+}
+
 #[derive(Deserialize)]
-struct Level {
+struct Level<T> {
     #[serde(rename = "Data")]
-    data: LevelData,
+    data: T,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Metadata {
+    data_version: i32,
+    version: Option<Release>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct Release {
+    name: Option<String>,
+    id: Option<i32>,
+    #[serde(default)]
+    snapshot: bool,
+}
+
+// earlier chunks often survive an upgrade without a release name
+pub(crate) fn unsupported(data: i32) -> String {
+    let name = match data {
+        2860 => "1.18",
+        2865 => "1.18.1",
+        2975 => "1.18.2",
+        3105 => "1.19",
+        3117 => "1.19.1",
+        3120 => "1.19.2",
+        3218 => "1.19.3",
+        3337 => "1.19.4",
+        3463 => "1.20",
+        3465 => "1.20.1",
+        3578 => "1.20.2",
+        3698 => "1.20.3",
+        3700 => "1.20.4",
+        3837 => "1.20.5",
+        3839 => "1.20.6",
+        _ => return format!("Java data version {data}"),
+    };
+    format!("Java {name} ({data})")
+}
+
+impl Metadata {
+    fn release(&self) -> Result<JavaVersion> {
+        let data = self.data_version;
+        let release = self.version.as_ref();
+        let name = release
+            .and_then(|v| v.name.as_deref())
+            .filter(|s| !s.is_empty());
+        let version = JavaVersion::try_from(data);
+        if let Some(name) = name
+            && version.as_ref().map(|v| v.id()).ok() != Some(name)
+        {
+            bail!(
+                "Java {name} ({data}) is unsupported. Choose a stable Java world from 1.21 through 26.4.1."
+            );
+        }
+        let version = version.map_err(|_| {
+            anyhow::anyhow!(
+                "{} is unsupported. Choose a stable Java world from 1.21 through 26.4.1.",
+                unsupported(data)
+            )
+        })?;
+        if let Some(release) = release {
+            ensure!(
+                !release.snapshot,
+                "Java {version} ({data}) is marked as a snapshot. Choose a stable release."
+            );
+            if let Some(id) = release.id {
+                ensure!(
+                    id == data,
+                    "Java {version} has conflicting data versions {id} and {data}."
+                );
+            }
+        }
+        Ok(version)
+    }
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct LevelData {
     level_name: String,
-    spawn_x: i32,
-    spawn_y: i32,
-    spawn_z: i32,
-    data_version: i32,
+    spawn_x: Option<i32>,
+    spawn_y: Option<i32>,
+    spawn_z: Option<i32>,
+    #[serde(rename = "spawn")]
+    spawn: Option<Spawn>,
+}
+
+#[derive(Deserialize)]
+struct Spawn {
+    dimension: String,
+    pos: fastnbt::IntArray,
 }
 
 impl Source {
@@ -242,10 +335,10 @@ impl Source {
         } else {
             bail!("Choose a world folder or ZIP, without symbolic links");
         };
-        let roots: Vec<_> = index.levels.intersection(&index.regions).collect();
+        let roots = &index.levels;
         ensure!(
             !roots.is_empty(),
-            "No Java save found. Choose a folder or ZIP containing level.dat beside region/"
+            "No Java save found. Choose a world folder or ZIP containing level.dat."
         );
         ensure!(
             roots.len() <= 128,
@@ -255,7 +348,7 @@ impl Source {
         let mut failures = vec![];
         for (i, root) in roots.iter().enumerate() {
             progress(70 + (28 * i / roots.len()) as u8)?;
-            match Self::level(&input, root) {
+            match Self::level(&input, root, &index.regions) {
                 Ok(world) => worlds.push(world),
                 Err(e) => failures.push(format!(
                     "{}level.dat: {e:#}",
@@ -267,7 +360,7 @@ impl Source {
                 )),
             }
         }
-        ensure!(!worlds.is_empty(), "{}", failures.join(" · "));
+        ensure!(!worlds.is_empty(), "{}", failures.join("\n"));
         progress(100)?;
         Ok(Self {
             cache: Default::default(),
@@ -278,29 +371,50 @@ impl Source {
         })
     }
 
-    fn level(input: &Input, root: &Path) -> Result<WorldInfo> {
+    fn level(input: &Input, root: &Path, regions: &BTreeSet<PathBuf>) -> Result<WorldInfo> {
         let bytes = input.read(&root.join("level.dat"), LEVEL_LIMIT)?;
-        let level: Level = decode(&limited(GzDecoder::new(bytes.as_slice()), LEVEL_LIMIT)?)?;
-        let data = level.data;
-        if data.data_version == 3955 {
-            bail!("Java 1.21.1 (3955) is unsupported. Choose a Java 1.21 world ({VERSION})");
-        }
+        let bytes = limited(GzDecoder::new(bytes.as_slice()), LEVEL_LIMIT)?;
+        // identify unsupported saves before interpreting version-specific fields
+        let version = decode::<Level<Metadata>>(&bytes)?.data.release()?;
+        let dir = overworld(root, version);
         ensure!(
-            data.data_version == VERSION,
-            "Unsupported data version {}. Choose a Java 1.21 world ({VERSION})",
-            data.data_version
+            regions.contains(&dir),
+            "Missing Java {version} Overworld regions in {}/",
+            dir.join("region").display()
         );
+        let data = decode::<Level<LevelData>>(&bytes)?.data;
+        let (spawn, spawn_dimension) = if let Some(place) = data.spawn {
+            let pos: [i32; 3] = place.pos[..]
+                .try_into()
+                .context("expected three coordinates in spawn.pos")?;
+            (pos, place.dimension)
+        } else {
+            (
+                [
+                    data.spawn_x.context("missing SpawnX")?,
+                    data.spawn_y.context("missing SpawnY")?,
+                    data.spawn_z.context("missing SpawnZ")?,
+                ],
+                "minecraft:overworld".into(),
+            )
+        };
         ensure!(
-            data.spawn_x.unsigned_abs() <= WORLD_LIMIT as u32
-                && data.spawn_z.unsigned_abs() <= WORLD_LIMIT as u32,
+            spawn[0].unsigned_abs() <= WORLD_LIMIT as u32
+                && spawn[2].unsigned_abs() <= WORLD_LIMIT as u32,
             "invalid spawn X or Z outside world bounds"
         );
         Ok(WorldInfo {
             root: root.to_str().context("invalid save name")?.to_owned(),
             name: data.level_name,
-            spawn: [data.spawn_x, data.spawn_y, data.spawn_z],
-            version: data.data_version,
+            spawn,
+            spawn_dimension,
+            version,
         })
+    }
+
+    fn dimension_dir(&self, world: usize) -> Result<PathBuf> {
+        let info = self.worlds.get(world).context("unknown world")?;
+        Ok(overworld(Path::new(&info.root), info.version))
     }
 
     pub fn worlds(&self) -> &[WorldInfo] {
@@ -324,8 +438,7 @@ impl Source {
         } else {
             (format!("{dir}/r.{x}.{z}.mca"), 64 << 20)
         };
-        let path =
-            Path::new(&self.worlds.get(world).context("unknown world")?.root).join(&relative);
+        let path = self.dimension_dir(world)?.join(&relative);
         if !self.files.contains(&path) {
             return Ok(None);
         }
@@ -338,7 +451,7 @@ impl Source {
 
 impl Source {
     pub fn terrain_regions(&self, world: usize) -> Result<Vec<[i32; 2]>> {
-        let dir = Path::new(&self.worlds.get(world).context("unknown world")?.root).join("region");
+        let dir = self.dimension_dir(world)?.join("region");
         let mut regions = vec![];
         for path in self
             .files

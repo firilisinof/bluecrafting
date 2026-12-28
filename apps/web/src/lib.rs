@@ -320,11 +320,12 @@ fn App() -> impl IntoView {
                 <section class="center">
                     <h1>"Choose a world"</h1>
                     <div class="choices">{worlds.into_iter().enumerate().map(|(index,info)|{
-                        let detail=format!("{} · Java 1.21 · Spawn {}, {}",info.root,info.spawn[0],info.spawn[2]);
+                        let version = info.version;
+                        let path = (!info.root.is_empty()).then(|| format!(" / {}", info.root));
                         let name=info.name.clone();
-                        view!{<button on:click=move |_| ui.activate(World{index,info:info.clone(),draft:None})>{name}<small>{detail}</small></button>}
+                        view!{<button on:click=move |_| ui.activate(World{index,info:info.clone(),draft:None})>{name}<small>"Java "{version.to_string()}{path}</small></button>}
                     }).collect_view()}</div>
-                    {warnings.into_iter().map(|w|view!{<p>{w}</p>}).collect_view()}
+                    {warnings.into_iter().map(|w|view!{<p role="alert">{w}</p>}).collect_view()}
                     <button on:click=move |_|ui.cancel_import()>"Cancel"</button>
                 </section>
             }.into_any(),

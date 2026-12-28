@@ -1,4 +1,4 @@
-// small, independent Java 1.21 saves for exercising the running application
+// small, independent Java saves for exercising the running application
 const {mkdirSync,writeFileSync}=require('node:fs')
 const {join}=require('node:path')
 const {gzipSync,deflateSync}=require('node:zlib')
@@ -32,7 +32,7 @@ function value(v){
 }
 const root=v=>bin([Buffer.from([10,0,0]),value(v).b])
 
-function section(cx,cy,cz,block){
+function section(cx,cy,cz,block,version){
     const palette=[],ids=new Map(),cells=[]
     for(let i=0;i<4096;i++){
         const s=block(16*cx+(i&15),16*cy+(i>>8),16*cz+((i>>4)&15))||'air'
@@ -41,9 +41,16 @@ function section(cx,cy,cz,block){
             const [name,props]=s.split('[')
             const state={Name:name.includes(':')?name:'minecraft:'+name}
             if(props)state.Properties=Object.fromEntries(props.slice(0,-1).split(',').map(p=>p.split('=')))
-            palette.push(state)
+            palette.push(version>=5023 ? {id:state.Name,...(props?{properties:state.Properties}:{})} : state)
         }
         cells.push(ids.get(s))
+    }
+    if(version>=5023) {
+        const mixed=palette.some(s=>s.properties)
+        for(let i=0;i<palette.length;i++){
+            const state=palette[i]
+            if(!state.properties)palette[i]=mixed?{'':state.id}:state.id
+        }
     }
     const block_states={palette}
     if(ids.size>1) {
@@ -55,19 +62,23 @@ function section(cx,cy,cz,block){
     return {Y:byte(cy),block_states}
 }
 
-function save(folder,{min=[-2,-1,-2],max=[2,1,2],name='Test build',spawn=[0,0,0],block,blockEntities=[],entities=[],skip=()=>false}){
-    mkdirSync(join(folder,'region'),{recursive:true})
+function save(folder,{version=3953,release,chunkVersion=()=>version,dimension='minecraft:overworld',
+    min=[-2,-1,-2],max=[2,1,2],name='Test build',spawn=[0,0,0],block,blockEntities=[],entities=[],skip=()=>false}){
+    const base=version>=4786?join(folder,'dimensions/minecraft/overworld'):folder
+    mkdirSync(join(base,'region'),{recursive:true})
+    const start=version>=4554?{spawn:{dimension,pos:intArray(spawn),yaw:float(0),pitch:float(0)}}:
+        {SpawnX:spawn[0],SpawnY:spawn[1],SpawnZ:spawn[2]}
     writeFileSync(join(folder,'level.dat'),gzipSync(root({Data:{
-        LevelName:name,SpawnX:spawn[0],SpawnY:spawn[1],SpawnZ:spawn[2],DataVersion:3953,
+        LevelName:name,...start,DataVersion:version,...(release?{Version:{Name:release,Id:version,Snapshot:byte(0)}}:{}),
     }})))
     const regions=new Map()
     const [x0,y0,z0]=min.map(n=>n>>4),[x1,y1,z1]=max.map(n=>n>>4)
     for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){
         if(skip(x,z))continue
-        const sections=[]
-        for(let y=y0;y<=y1;y++)sections.push(section(x,y,z,block))
+        const sections=[],DataVersion=chunkVersion(x,z)
+        for(let y=y0;y<=y1;y++)sections.push(section(x,y,z,block,DataVersion))
         write('region',x,z,{
-            DataVersion:3953, xPos:x,zPos:z,Status:'minecraft:full',sections,
+            DataVersion, xPos:x,zPos:z,Status:'minecraft:full',sections,
             block_entities:blockEntities.filter(e=>(e.x>>4)===x&&(e.z>>4)===z),
         })
     }
@@ -81,10 +92,10 @@ function save(folder,{min=[-2,-1,-2],max=[2,1,2],name='Test build',spawn=[0,0,0]
         })
     }
     for(const {x,z,list} of chunks.values()){
-        write('entities',x,z,{DataVersion:3953,Position:intArray([x,z]),Entities:list})
+        write('entities',x,z,{DataVersion:chunkVersion(x,z),Position:intArray([x,z]),Entities:list})
     }
     function write(kind,x,z,data){
-        mkdirSync(join(folder,kind),{recursive:true})
+        mkdirSync(join(base,kind),{recursive:true})
         const region=join(kind,'r.'+(x>>5)+'.'+(z>>5)+'.mca')
         if(!regions.has(region))regions.set(region,{sectors:[Buffer.alloc(8192)],next:2})
         const r=regions.get(region)
@@ -98,7 +109,7 @@ function save(folder,{min=[-2,-1,-2],max=[2,1,2],name='Test build',spawn=[0,0,0]
         r.sectors.push(sector)
         r.next+=count
     }
-    for(const [name,r] of regions)writeFileSync(join(folder,name),bin(r.sectors))
+    for(const [name,r] of regions)writeFileSync(join(base,name),bin(r.sectors))
 }
 
 async function outline(page,min,max,{zoom=0,jump=true,detect=false}={}){

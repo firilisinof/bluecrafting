@@ -4,12 +4,12 @@
 
 Start the app with `./run.sh`, then open [http://127.0.0.1:4317](http://127.0.0.1:4317).
 
-## Open a Java 1.21 world
+## Open a Java world
 
-Click **Open a world**. Choose a folder or ZIP containing `level.dat` beside `region/`. Enclosing folders work. If several saves match, choose one. The app reads the Overworld in place. It never runs archive contents. Only Java 1.21 (data version 3953) is supported. The app rejects saves from 1.21.1 and later.
+Click **Open a world**. Choose a folder or ZIP containing `level.dat` and the Overworld regions. Enclosing folders work. If several saves match, choose one. The map reads [stable Java releases from 1.21 through 26.4.1](specifications/world-import.md#supported-java-releases) in place. It never runs archive contents or changes your save.
 
-- Shift-drag or right-drag to pan. Scroll to zoom at the cursor. Enter signed coordinates such as `-17, -65` in the X, Z field and press Return. Spawn takes you back.
-- Unexplored areas show the blue paper. Hatching and a warning indicate unreadable chunks. The lower left reports the surface height or missing terrain. Return to the library to open a different save.
+- Shift-drag or right-drag to pan. Scroll to zoom at the cursor. Enter signed coordinates such as `-17, -65` in the X, Z field and press Return. Spawn takes you back. If the world spawn is in another dimension, **Origin** returns to X 0, Z 0 in the Overworld.
+- Unexplored areas show the blue paper. Hatching and a warning indicate unreadable chunks. Point at one for its error. If it predates Java 1.21, select a different area or use Minecraft’s Optimize World on a copy of the save and open the copy. The lower left reports the surface height or missing terrain. Return to the library to open a different save.
 - Drag a rectangle to select blocks, or click for one column. Both corner blocks and both heights count. Edit Bottom and Top between -64 and 319. The dimensions show width × depth × height. Select at most 64 million positions across 4,096 chunks.
 - For a nonrectangular outline, click **Polygon** and choose at least three corners. **Undo point** removes the last one. Continue closes the shape. Blocks with centers on an edge count. Zoom in to see which cells are shaded. The crop keeps the surrounding rectangle for later additions.
 - **Detect terrain** suggests a build inside the crop. Uncheck it or choose **Skip** to start with the full selection. Use **Terrain options** in the editor to run it again or clear its suggestions. You can orbit, pan and zoom during detection. Cancel keeps the previous result. Manual changes survive either choice.

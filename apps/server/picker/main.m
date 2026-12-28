@@ -13,7 +13,7 @@ int main(int argc, const char *argv[]) {
         [app activate];
         NSOpenPanel *panel = NSOpenPanel.openPanel;
         panel.title = world ? @"Open a world" : @"Choose the Minecraft 1.21 client JAR";
-        panel.message = world ? @"Choose a Java 1.21 world folder or ZIP." : @"Choose the Java 1.21 client JAR.";
+        panel.message = world ? @"Choose a Java world folder or ZIP from 1.21 through 26.4.1." : @"Choose the Java 1.21 client JAR.";
         panel.canChooseDirectories = world;
         panel.canChooseFiles = YES;
         panel.allowsMultipleSelection = NO;

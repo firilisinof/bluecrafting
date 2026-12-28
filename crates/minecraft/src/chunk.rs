@@ -1,10 +1,13 @@
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result, ensure};
-use blueprint::{Decoration, State, VERSION};
+use blueprint::{Decoration, JavaVersion, State};
 use fastanvil::{bits_per_block, expand_generic_1_16};
 use fastnbt::{IntArray, LongArray, Value};
-use serde::Deserialize;
+use serde::{
+    Deserialize, Deserializer,
+    de::{DeserializeOwned, MapAccess, Visitor, value::MapAccessDeserializer},
+};
 
 use crate::{RegionKind, Source, nbt::decode, visual};
 
@@ -33,8 +36,45 @@ struct StoredSection {
 
 #[derive(Deserialize)]
 struct Blocks {
-    palette: Vec<State>,
+    palette: Vec<PaletteEntry>,
     data: Option<LongArray>,
+}
+
+// since 26.3 a stateless block is a string, wrapped under "" in a mixed nbt list
+struct PaletteEntry(State);
+
+impl<'de> Deserialize<'de> for PaletteEntry {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct Entry;
+        impl<'de> Visitor<'de> for Entry {
+            type Value = PaletteEntry;
+
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("a block ID or a palette compound")
+            }
+
+            fn visit_str<E>(self, name: &str) -> Result<Self::Value, E> {
+                Ok(PaletteEntry(State {
+                    name: name.into(),
+                    properties: BTreeMap::new(),
+                }))
+            }
+
+            fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
+                #[derive(Deserialize)]
+                struct Compound {
+                    #[serde(rename = "Name", alias = "id", alias = "")]
+                    name: String,
+                    #[serde(default, rename = "Properties", alias = "properties")]
+                    properties: BTreeMap<String, String>,
+                }
+                let Compound { name, properties } =
+                    Compound::deserialize(MapAccessDeserializer::new(map))?;
+                Ok(PaletteEntry(State { name, properties }))
+            }
+        }
+        deserializer.deserialize_any(Entry)
+    }
 }
 
 #[derive(Deserialize)]
@@ -85,7 +125,7 @@ impl Section {
             ensure!(n == 1, "missing packed data for {n} states");
         }
         Ok(Self {
-            palette: blocks.palette,
+            palette: blocks.palette.into_iter().map(|p| p.0).collect(),
             indices,
         })
     }
@@ -110,15 +150,40 @@ impl Chunk {
     }
 }
 
-fn check_version(version: i32) -> Result<()> {
-    ensure!(
-        version == VERSION,
-        "unsupported chunk data version {version}, expected Java 1.21 ({VERSION})"
-    );
-    Ok(())
+#[derive(Deserialize)]
+struct Header {
+    #[serde(rename = "DataVersion")]
+    version: i32,
 }
 
 impl Source {
+    fn check_version(&self, world: usize, version: i32) -> Result<JavaVersion> {
+        let target = self.worlds().get(world).context("unknown world")?.version;
+        let found = JavaVersion::try_from(version).map_err(|_| {
+            let remedy = if version < JavaVersion::V1_21.data() {
+                "In Minecraft, optimize a copy of the world in a supported release, then open the copy."
+            } else {
+                "Choose a world saved in a supported release."
+            };
+            anyhow::anyhow!("Unsupported chunk from {}. {remedy}", crate::source::unsupported(version))
+        })?;
+        ensure!(
+            version <= target.data(),
+            "Chunk from Java {found} ({version}) is newer than this Java {target} world. Choose a matching save."
+        );
+        Ok(found)
+    }
+
+    fn decode_record<T: DeserializeOwned>(&self, world: usize, bytes: &[u8]) -> Result<T> {
+        // old chunks may lack fields required by the modern format
+        decode(bytes).or_else(|error| {
+            if let Ok(header) = decode::<Header>(bytes) {
+                self.check_version(world, header.version)?;
+            }
+            Err(error)
+        })
+    }
+
     pub fn chunk(
         &self,
         world: usize,
@@ -146,8 +211,9 @@ impl Source {
         let Some(bytes) = self.read_raw(world, RegionKind::Terrain, x, z)? else {
             return Ok(None);
         };
-        let raw: StoredChunk = decode(&bytes)?;
-        check_version(raw.version)?;
+        let raw: StoredChunk = self.decode_record(world, &bytes)?;
+        let version = self.check_version(world, raw.version)?;
+        let target = self.worlds()[world].version;
         ensure!(
             (raw.x, raw.z) == (x, z),
             "misplaced terrain data for {}, {}",
@@ -166,7 +232,13 @@ impl Source {
             let blocks = entry
                 .block_states
                 .with_context(|| format!("missing block states in section {y}"))?;
-            let section = Section::from_blocks(blocks).with_context(|| format!("section {y}"))?;
+            let mut section =
+                Section::from_blocks(blocks).with_context(|| format!("section {y}"))?;
+            if version != target {
+                for state in &mut section.palette {
+                    upgrade(state, version, target);
+                }
+            }
             ensure!(
                 sections.insert(y, section).is_none(),
                 "duplicate section {y}"
@@ -176,7 +248,7 @@ impl Source {
         let mut decorations = vec![];
         if with_decorations {
             for data in raw.block_entities {
-                if let Some(d) = visual::attached(&data)? {
+                if let Some(d) = visual::attached(&data, version)? {
                     decorations.push(d);
                 }
             }
@@ -203,9 +275,55 @@ impl Source {
         let Some(bytes) = self.read_raw(world, RegionKind::Entities, x, z)? else {
             return Ok(vec![]);
         };
-        let entities: Entities = decode(&bytes)?;
-        check_version(entities.data_version)?;
+        let mut entities: Entities = self.decode_record(world, &bytes)?;
+        let version = self.check_version(world, entities.data_version)?;
+        if version.data() < 4554 && self.worlds()[world].version.data() >= 4554 {
+            for entity in &mut entities.entities {
+                visual::rename_chain(entity);
+            }
+        }
         ensure!(entities.position[..] == [x, z], "misplaced entity chunk");
         Ok(entities.entities)
+    }
+}
+
+// align renamed vanilla states with the target world's registry in memory only
+fn upgrade(state: &mut State, from: JavaVersion, to: JavaVersion) {
+    if from.data() < 4554 && to.data() >= 4554 && state.name == "minecraft:chain" {
+        state.name = "minecraft:iron_chain".into();
+    }
+    if from.data() < 5136 && to.data() >= 5136 && state.name == "minecraft:jukebox" {
+        state
+            .properties
+            .entry("playlist_mode".into())
+            .or_insert_with(|| "false".into());
+    }
+    if state.name == "minecraft:creaking_heart" {
+        let mut dormant = false;
+        if from.data() < 4189
+            && to.data() >= 4189
+            && let Some(value) = state.properties.remove("creaking")
+        {
+            dormant = value == "dormant";
+            state
+                .properties
+                .insert("active".into(), (value != "disabled").to_string());
+            state.properties.insert("natural".into(), "false".into());
+        }
+        if from.data() < 4325
+            && to.data() >= 4325
+            && let Some(active) = state.properties.remove("active")
+        {
+            let state_name = if dormant {
+                "dormant"
+            } else if active == "true" {
+                "awake"
+            } else {
+                "uprooted"
+            };
+            state
+                .properties
+                .insert("creaking_heart_state".into(), state_name.into());
+        }
     }
 }

@@ -1,3 +1,5 @@
+mod java;
+pub use java::JavaVersion;
 mod materials;
 pub use materials::*;
 mod models;
@@ -15,7 +17,7 @@ use serde::{Deserialize, Serialize};
 
 pub const WORLD_LIMIT: i32 = 29_999_984;
 pub const TILE: i32 = 64;
-pub const VERSION: i32 = 3953;
+pub const VERSION: i32 = JavaVersion::V1_21.data();
 
 // adapted from Misode's Deepslate BlockState and chunk addressing, see crates/minecraft/DEEPSLATE-LICENSE
 #[derive(Clone, Debug, Eq, PartialEq, Hash, Serialize, Deserialize)]
@@ -45,7 +47,8 @@ pub struct WorldInfo {
     pub root: String,
     pub name: String,
     pub spawn: [i32; 3],
-    pub version: i32,
+    pub spawn_dimension: String,
+    pub version: JavaVersion,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -82,6 +85,7 @@ impl Decoration {
 
 pub const UNGENERATED: i16 = i16::MIN;
 pub const EMPTY: i16 = i16::MIN + 1;
+pub const UNREADABLE: i16 = i16::MIN + 2;
 pub const TILE_AREA: usize = (TILE * TILE) as usize;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -91,4 +95,24 @@ pub enum GameStatus {
     Reading(u8),
     Ready,
     Failed(String),
+}
+
+// tiles without failures have no trailer, preserving the original two planes
+#[derive(Serialize, Deserialize)]
+pub struct ChunkIssue {
+    pub chunk: [i32; 2],
+    pub reason: String,
+}
+
+impl ChunkIssue {
+    pub fn from_tile(bytes: &[u8]) -> Result<Vec<Self>, String> {
+        let trailer = bytes
+            .get(TILE_AREA * 6..)
+            .ok_or("The map tile was incomplete. Reopen this world.")?;
+        if trailer.is_empty() {
+            return Ok(vec![]);
+        }
+        serde_json::from_slice(trailer)
+            .map_err(|_| "Could not read the chunk warnings. Reopen this world.".into())
+    }
 }

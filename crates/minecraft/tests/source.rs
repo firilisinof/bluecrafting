@@ -53,7 +53,7 @@ fn nested_world_is_read_only_in_both_containers() -> Result<()> {
     assert_eq!(folder.worlds(), compressed.worlds());
     let info = &folder.worlds()[0];
     assert_eq!(
-        (&*info.name, info.spawn, info.version),
+        (&*info.name, info.spawn, info.version.data()),
         ("Harbor World", [-1, -5, 20], 3953)
     );
     for source in [folder, compressed] {
@@ -117,14 +117,14 @@ fn rejects_broken_archives_links_and_invalid_versions() -> Result<()> {
     let file = tmp.path().join("world.zip");
     zip(
         &file,
-        &[("level.dat", &level(3955)), ("region/r.0.0.mca", b"")],
+        &[("level.dat", &level(3839)), ("region/r.0.0.mca", b"")],
     );
     assert!(
         open(&file)
             .err()
             .unwrap()
             .to_string()
-            .contains("1.21.1 (3955)")
+            .contains("1.20.6 (3839)")
     );
     zip(
         &file,

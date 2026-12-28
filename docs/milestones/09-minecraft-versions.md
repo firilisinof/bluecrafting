@@ -13,7 +13,7 @@ Open worlds saved by Java versions after 1.21 with the same accuracy as 1.21 wor
 ## Tasks
 
 - [x] **M09.1** List the Java releases after 1.21 from the official version manifest. For each one record the data version and what changed in the save folder, chunks, block and item lists, models and recipes. Write the supported set and any version left out, with the reason, in the [world import specification](../specifications/world-import.md).
-- [ ] **M09.2** Read worlds from the supported versions, as a folder and as a ZIP. Refuse any other version with a message that names it.
+- [x] **M09.2** Read worlds from the supported versions, as a folder and as a ZIP. Refuse any other version with a message that names it.
 - [ ] **M09.3** Use game data from the version of the world. Ask for the matching client JAR by its exact name, cache each version separately and store the version in the saved build. Builds saved in 1.0 must open unchanged.
 - [ ] **M09.4** Cover the new blocks everywhere they appear, which means models, map colors, names, item mapping, recipes, terrain kinds and wand families. Extend the [recipe audit](archive/07-crafting.md#evidence) and the model audit to each version.
 
@@ -35,3 +35,10 @@ A real save from each supported release line opens, previews, counts, saves and 
 - Kept a comparison library from the 1.0.0 executable on Apple silicon. The default academy selection reopened offline in Chrome 159 after a server restart with the same selection bytes, 252 item rows, 93 raw resources and identical notices. All test files are outside Git.
 - The table defines coverage to verify. Only a 1.21 save was available locally. Requested permission to generate newer test worlds before downloading game archives or accepting any terms.
 - Next is M09.2. Check both save layouts and mixed-version chunks with synthetic folders and ZIPs.
+
+### M09.2 / 2026-12-28 / Worlds and mixed chunks
+
+- All 86 standard Rust tests, formatting and native and Wasm Clippy passed on Apple silicon. The four version tests cover every release as a nested folder and ZIP, both region paths, negative heights, four palette forms, sign text, decoration anchors, equipment, pots and conflicting versions. Checked named rejections below, inside and above the release list. A mixed tile kept both readable chunks, identified both failures individually and refused a crossing crop.
+- Compared every academy chunk from the original folder and ZIP. Both yielded 28 terrain regions, 12,855 full chunks, 6,930 incomplete chunks, 12 stands, 12 banners, 29 signs and one hanging sign. All 87 source hashes matched. The comparison took 6.75 s for both inputs together.
+- Chrome 159 passed the import, versions, map and footprint scripts. At 820 × 610 a map warning covered the crop failure. Hid the map warning until Adjust and put skipped worlds on an alert panel. The repeat at 820 × 610 and 1280 × 840 passed, including Tab, Enter, focus, reduced motion and overflow checks in the chooser. Reviewed ten synthetic chooser, error, map and crop images against D17. The hatching marks only unreadable terrain. No remaining visual failure in those cases.
+- Newer saves still need real examples at the milestone gate. Next is M09.3, selecting and persisting the matching game data.

@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use blueprint::{Bounds, EMPTY, TILE, TILE_AREA, UNGENERATED};
+use blueprint::{Bounds, ChunkIssue, EMPTY, TILE, TILE_AREA, UNGENERATED, UNREADABLE};
 use gloo_net::http::Request;
 use leptos::{ev, html, prelude::*, task::spawn_local};
 use renderer::{MapGpu, MapView, Tile, parse_location};
@@ -26,6 +26,7 @@ pub struct Draft {
 struct Cached {
     slot: u32,
     heights: Vec<i16>,
+    issues: Vec<ChunkIssue>,
 }
 
 #[derive(Default)]
@@ -40,9 +41,7 @@ struct Tiles {
 
 impl Tiles {
     fn insert(&mut self, key: Tile, bytes: &[u8]) -> Result<(), String> {
-        if bytes.len() != TILE_AREA * 6 {
-            return Err("The map tile was incomplete. Reopen this world.".into());
-        }
+        let issues = ChunkIssue::from_tile(bytes)?;
         let slot = if self.loaded.len() < 1024 {
             self.loaded.len() as u32
         } else {
@@ -58,20 +57,36 @@ impl Tiles {
             .as_ref()
             .unwrap()
             .put(slot, &bytes[..TILE_AREA * 4]);
-        let heights = bytes[TILE_AREA * 4..]
+        let heights = bytes[TILE_AREA * 4..TILE_AREA * 6]
             .as_chunks::<2>()
             .0
             .iter()
             .copied()
             .map(i16::from_le_bytes)
             .collect();
-        self.loaded.insert(key, Cached { slot, heights });
+        self.loaded.insert(
+            key,
+            Cached {
+                slot,
+                heights,
+                issues,
+            },
+        );
         Ok(())
     }
 
     fn height(&self, [x, z]: Tile) -> Option<i16> {
         let tile = self.loaded.get(&[x.div_euclid(TILE), z.div_euclid(TILE)])?;
         Some(tile.heights[(z.rem_euclid(TILE) * TILE + x.rem_euclid(TILE)) as usize])
+    }
+
+    fn issue(&self, pos: Tile) -> Option<String> {
+        let tile = self.loaded.get(&pos.map(|n| n.div_euclid(TILE)))?;
+        let chunk = pos.map(|n| n.div_euclid(16));
+        tile.issues
+            .iter()
+            .find(|i| i.chunk == chunk)
+            .map(|i| i.reason.clone())
     }
 
     fn draw(&mut self, camera: MapView) -> Result<usize, String> {
@@ -149,7 +164,11 @@ impl Map {
                         Ok(n) => {
                             self.remaining.set(n);
                             let warning = self.tiles.with_value(|t| {
-                                t.wanted.iter().find_map(|k| t.failed.get(k).cloned())
+                                t.wanted.iter().find_map(|k| {
+                                    t.failed.get(k).cloned().or_else(|| {
+                                        t.loaded.get(k)?.issues.first().map(|i| i.reason.clone())
+                                    })
+                                })
                             });
                             if self.warning.get_untracked() != warning {
                                 self.warning.set(warning);
@@ -192,7 +211,10 @@ impl Map {
                 Ok(_) => {
                     if self
                         .tiles
-                        .try_update_value(|tiles| tiles.failed.clear())
+                        .try_update_value(|tiles| {
+                            tiles.failed.clear();
+                            tiles.loaded.clear();
+                        })
                         .is_some()
                     {
                         self.refresh();
@@ -231,7 +253,11 @@ async fn fetch_tile(url: &str) -> Result<Vec<u8>, String> {
 pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
     let canvas = NodeRef::<html::Canvas>::new();
     let [x, y, z] = world.info.spawn;
-    let spawn = [x, z];
+    let local = matches!(
+        world.info.spawn_dimension.as_str(),
+        "minecraft:overworld" | "overworld"
+    );
+    let spawn = if local { [x, z] } else { [0, 0] };
     let view = RwSignal::new(
         world
             .draft
@@ -320,6 +346,7 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
         } else {
             match map.tiles.with_value(|t| t.height(pos)) {
                 Some(UNGENERATED) => " · Ungenerated".into(),
+                Some(UNREADABLE) => " · Unreadable".into(),
                 Some(EMPTY) => " · Empty".into(),
                 Some(y) => format!(" · Y {y}"),
                 None => String::new(),
@@ -415,9 +442,20 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
             (-e.delta_y() * 0.0025).clamp(-1., 1.).exp(),
         );
     };
+    let hovered_warning = move || {
+        let camera = view.get();
+        let pos = camera
+            .world(cursor.get().unwrap_or(camera.midpoint()))
+            .map(|n| n.floor() as i32);
+        let first = warning.get()?;
+        Some(map.tiles.with_value(|t| t.issue(pos)).unwrap_or(first))
+    };
     let title = format!(
-        "{} · Java 1.21 ({}) · Spawn {x}, {y}, {z}",
-        world.info.name, world.info.version
+        "{}\nJava {} ({})\nSpawn {x}, {y}, {z} in {}",
+        world.info.name,
+        world.info.version,
+        world.info.version.data(),
+        world.info.spawn_dimension.trim_start_matches("minecraft:")
     );
     view! {
         <header class="topbar"><button on:click=move |_|ui.home()>"Library"</button>
@@ -446,15 +484,15 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
                     on:input=move |e|{field.set(event_target_value(&e));invalid.set(false);}/>
                 <p hidden=move ||!invalid.get() role="alert">"Enter X, Z between -29999984 and 29999984."</p>
             </form>
-            <div class="map-warning row" role="alert" hidden=move ||warning.get().is_none()>
-                <span>{move ||warning.get()}</span>
+            <div class="map-warning row" role="alert" hidden=move ||warning.get().is_none() || crop.progress.get().is_some() || crop.error.get().is_some()>
+                <span>{hovered_warning}</span>
                 <button on:click=move |_|map.retry()>"Retry"</button>
                 <button class="primary" on:click=move |_|{crop.cancel();ui.open()}>"Choose another"</button>
             </div>
             <div class="map-nav row">
-                <button title="Return to spawn" on:click=move |_|{
+                <button title=if local {"Return to spawn"} else {"Spawn is in another dimension. Return to the Overworld origin."} on:click=move |_|{
                     view.update(|v|v.jump(spawn));cursor.set(None);field.set(String::new());invalid.set(false);map.refresh();
-                }>"Spawn"</button>
+                }>{if local {"Spawn"}else{"Origin"}}</button>
                 <button aria-label="Zoom out" on:click=move |_|map.zoom(view.get_untracked().midpoint(),0.75)>"−"</button>
                 <button aria-label="Zoom in" on:click=move |_|map.zoom(view.get_untracked().midpoint(),4./3.)>"+"</button>
             </div>

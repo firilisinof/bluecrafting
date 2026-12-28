@@ -41,10 +41,10 @@ The [official manifest](https://piston-meta.mojang.com/mc/game/version_manifest_
 
 ### Save layouts
 
-- Keep `level.dat` at the save root. Through 1.21.8 use `SpawnX`, `SpawnY` and `SpawnZ`. Read `spawn.pos` and its dimension for newer saves. The map shows only the Overworld.
+- Keep `level.dat` at the save root. Through 1.21.8 use `SpawnX`, `SpawnY` and `SpawnZ`. Read `spawn.pos` and its dimension for newer saves. The map shows only the Overworld. If spawn is elsewhere, center on the Overworld origin and offer Origin in place of Spawn.
 - Through 1.21.11 look in `region/` and `entities/` at the root. From 26.1 resolve both under `dimensions/minecraft/overworld/`, including external chunks. Ignore other dimensions, player files and unrelated data.
-- Decode each terrain and entity chunk by its own `DataVersion`. Upgraded worlds may contain older supported chunks. Refuse unrecognized or newer chunks with their coordinates and version. Do not edit the source.
-- From 1.21.5, sign components are native NBT, hanging entities use `block_pos`, and stands use named slots in `equipment`. From 26.3 accept `id` and `properties` alongside the earlier `Name` and `Properties` state fields. Read pots in back, left, right, front order from the four named item stacks, using brick for an absent face.
+- Decode each terrain and entity chunk by its own `DataVersion`. Upgraded worlds may contain older supported chunks. Translate old chain IDs, creaking heart states and jukebox properties in memory for the target release. Refuse unrecognized or newer chunks with their coordinates and version. A chunk from before 1.21 gets a suggestion to optimize a copy in Minecraft. Keep the rest of the map usable and refuse any crop through an incompatible chunk. Do not edit the source.
+- From 1.21.5, sign components are native NBT, hanging entities use `block_pos`, and stands use named slots in `equipment`. From 26.3 accept `id` and `properties` alongside the earlier `Name` and `Properties` state fields. Accept [compact palette entries](https://github.com/MEMOxiiii/bridger/blob/master/docs/formats/anvil.md) as bare strings and as strings wrapped under the empty key in mixed NBT lists. Read pots in back, left, right, front order from the four named item stacks, using brick for an absent face.
 
 ## Decode on the backend
 
