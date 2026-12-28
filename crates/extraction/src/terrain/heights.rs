@@ -260,3 +260,25 @@ pub fn suggest_heights(
         .finish()
         .ok_or_else(|| "No blocks inside this outline. Move it or enter heights.".into())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{has, mark};
+
+    #[test]
+    fn a_height_scan_keeps_marked_columns_distinct_across_word_boundaries() {
+        let mut bits = Vec::new();
+        assert!(!has(&bits, 0));
+        let columns = [1, 63, 64, 129];
+        for column in columns {
+            mark(&mut bits, column, 130);
+        }
+        for column in 0..130 {
+            assert_eq!(
+                has(&bits, column),
+                columns.contains(&column),
+                "column {column}"
+            );
+        }
+    }
+}
