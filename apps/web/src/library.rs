@@ -302,7 +302,12 @@ fn DeleteBuild(saved: Saved, cancel: Callback<()>, refresh: Callback<Focus>) -> 
                 Ok(_) => refresh.run(Focus::Search),
                 Err(why) => {
                     busy.set(false);
-                    error.set(Some(why))
+                    error.set(Some(why));
+                    request_animation_frame(move || {
+                        if let Some(el) = focus.get_untracked() {
+                            let _ = el.focus();
+                        }
+                    });
                 }
             }
         });

@@ -119,3 +119,8 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 - The two hand-labeled samples needed 58 removals and 3 additions. Applied exactly those 61 corrections in 25 boxes through the signed corner fields in 3.7 seconds of automated interaction. No other selection byte changed. Reran detection and saved. After restarting with neither world nor JAR available the full crop, 9,527,516 decision bytes and all 252 material totals matched. The audited cells had 0/1,463 missed construction and 0/4,368 retained terrain after manual edits. The extra 280 tower cells still passed.
 - Added restore.cjs and extended academy.cjs. Grouped the outstanding browser waits so a failure returns through the test server cleanup path. No world data or screenshots of private inputs are in the test sources.
 - Next, finish the visual and regression checks and submit the milestone to Opus 5.6 for review.
+
+### M06.4 · 2026-12-28 · Keep focus after a failed change
+
+- Closed an optional follow-up from the M05 review. Under a real SQLite write lock Chrome 159 returned focus to the typed name after Rename failed. Pressing Enter retried successfully after releasing the lock. A failed Delete focused Cancel. Escape dismissed the dialog and left the guide accessible. Interrupted and manage passed, including stale revisions.
+- Next, verify distant tool previews and rerun the complete suite before review.

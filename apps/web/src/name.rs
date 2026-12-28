@@ -67,7 +67,14 @@ pub fn NameField(
             busy.set(false);
             match result {
                 Ok(updated) => done.run((updated.name.clone(), Some(updated))),
-                Err(why) => error.set(Some(why)),
+                Err(why) => {
+                    error.set(Some(why));
+                    request_animation_frame(move || {
+                        if let Some(el) = field.get_untracked() {
+                            let _ = el.focus();
+                        }
+                    });
+                }
             }
         });
     };
