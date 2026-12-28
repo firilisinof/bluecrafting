@@ -4,7 +4,7 @@ const {test,button,ready,game,serve,origin}=require('./runtime.cjs')
 const {save,outline,byte}=require('./fixture.cjs')
 
 const min=[0,15,0],max=[17,16,2]
-function fixture(folder){
+function fixture(folder,{lintel=false}={}){
     const row=[
         'oak_door[facing=south,half=lower,hinge=left,open=false,powered=false]',
         'oak_slab[type=double,waterlogged=false]',
@@ -17,6 +17,7 @@ function fixture(folder){
         'chest[facing=south,type=single,waterlogged=false]',
     ]
     save(folder,{min,max,spawn:[8,17,1],block:(x,y,z)=>{
+        if(lintel&&x===0&&z===1&&y===18)return 'oak_planks'
         if(z===1&&y===15)return row[x]
         if(z===1&&x===0&&y===16)return row[0].replace('lower','upper')
     },entities:[

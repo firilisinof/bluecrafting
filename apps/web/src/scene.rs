@@ -55,6 +55,7 @@ struct Scene {
     layers: RwSignal<bool>,
     section: RwSignal<Option<Cut>>,
     layer: RwSignal<u32>,
+    span: RwSignal<[u32; 2]>,
     lower: RwSignal<Lower>,
     options: RwSignal<bool>,
     materials: RwSignal<bool>,
@@ -90,7 +91,26 @@ impl Scene {
         })
     }
 
+    // keep the cut and material requests in crop offsets, even in a shortened guide
+    fn frame_layers(self, crop_bottom: i32, occupied: blueprint::Bounds) {
+        let span = [occupied.min, occupied.max].map(|p| p[1].abs_diff(crop_bottom));
+        let current = self.layer.get_untracked().clamp(span[0], span[1]);
+        self.span.set(span);
+        self.layer.set(current);
+    }
+
     fn show(self, viewer: bool) {
+        if viewer {
+            self.grid.with_value(|grid| {
+                self.project.with_value(|p| {
+                    if let Some(occupied) =
+                        grid.as_ref().and_then(|g| g.selection.occupied(&p.volume))
+                    {
+                        self.frame_layers(p.volume.bounds.min[1], occupied.bounds);
+                    }
+                });
+            });
+        }
         self.pick_id.update_value(|n| *n += 1);
         self.change_view(!viewer && self.edits.terrain.get_untracked());
         self.viewer.set(viewer);
@@ -100,8 +120,8 @@ impl Scene {
     }
 
     fn move_to(self, layer: u32) {
-        self.layer
-            .set(layer.min(self.camera.get_untracked().extent[1] - 1));
+        let [first, last] = self.span.get_untracked();
+        self.layer.set(layer.clamp(first, last));
         self.schedule();
     }
 
@@ -142,7 +162,12 @@ impl Scene {
                     self.failure.set(Some(why));
                     return;
                 }
-                let layer = cut.map(|c| c.layer + 1);
+                let first = if self.viewer.get_untracked() {
+                    self.span.get_untracked()[0]
+                } else {
+                    0
+                };
+                let layer = cut.map(|c| c.layer.saturating_sub(first) + 1);
                 if self.presented.get_untracked() != layer {
                     self.presented.set(layer)
                 }
@@ -202,9 +227,11 @@ impl Scene {
                 return Ok(());
             }
             let selection = blueprint::Selection::decode(bytes, &project.volume)?;
-            self.edits
-                .count
-                .set(selection.occupied(&project.volume).map_or(0, |o| o.count));
+            let occupied = selection.occupied(&project.volume);
+            self.edits.count.set(occupied.map_or(0, |o| o.count));
+            if let Some(o) = occupied {
+                self.frame_layers(project.volume.bounds.min[1], o.bounds);
+            }
             self.edits.detection.assessed.set(selection.assessed());
             selection
         } else {
@@ -375,6 +402,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         layers: RwSignal::new(false),
         section: RwSignal::new(None),
         layer: RwSignal::new(0),
+        span: RwSignal::new([0, h - 1]),
         lower: RwSignal::new(Lower::Dimmed),
         options: RwSignal::new(false),
         materials: RwSignal::new(false),
@@ -566,7 +594,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
                     on:click=move |_|{scene.layers.set(true);scene.schedule()}><Icon name="layers"/>"Layers"</button>
                 <InspectTools scene/>
             </div>
-            <LayerTools scene height=h/>
+            <LayerTools scene/>
             <materials::Panel scene/>
             <div class="scene-nav row" class:viewer=move ||scene.viewer.get() hidden=move ||!usable()>
                 <section::Scrub scene/>
@@ -605,27 +633,32 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
 }
 
 #[component]
-fn LayerTools(scene: Scene, height: u32) -> impl IntoView {
+fn LayerTools(scene: Scene) -> impl IntoView {
     let hidden =
         move || !scene.viewer.get() || scene.cut().is_none() || scene.failure.with(Option::is_some);
-    let text = move || format!("Layer {} of {height}", scene.layer.get() + 1);
+    let height = move || {
+        let [first, last] = scene.span.get();
+        last - first + 1
+    };
+    let number = move || scene.layer.get().saturating_sub(scene.span.get()[0]) + 1;
+    let text = move || format!("Layer {} of {}", number(), height());
     let scrub = move |e: ev::Event| {
         if let Ok(n) = event_target_value(&e).parse::<u32>() {
-            scene.move_to(n.saturating_sub(1))
+            scene.move_to(scene.span.get_untracked()[0] + n.saturating_sub(1))
         }
     };
     view! {
         <div class="scrub panel row" hidden=hidden>
-            <button disabled=move ||scene.layer.get()==0 on:click=move |_|scene.move_to(scene.layer.get_untracked().saturating_sub(1))>"← Previous"</button>
+            <button disabled=move ||number()==1 on:click=move |_|scene.move_to(scene.layer.get_untracked().saturating_sub(1))>"← Previous"</button>
             <div class="layer-track">
                 <div class="ticks" aria-hidden="true">
-                    {(0..height).filter(|_|(2..=40).contains(&height)).map(|_|view!{<i/>}).collect_view()}
+                    {move || (0..height()).filter(|_|(2..=40).contains(&height())).map(|_|view!{<i/>}).collect_view()}
                 </div>
-                <input type="range" min="1" max=height step="1" aria-label="Layer" disabled={height<2}
-                    prop:value=move ||scene.layer.get()+1 aria-valuetext=text
+                <input type="range" min="1" max=height step="1" aria-label="Layer" disabled=move ||{height()<2}
+                    prop:value=number aria-valuetext=text
                     on:input=scrub/>
             </div>
-            <button disabled=move ||{scene.layer.get()+1>=height} on:click=move |_|scene.move_to(scene.layer.get_untracked()+1)>"Next →"</button>
+            <button disabled=move ||{number()>=height()} on:click=move |_|scene.move_to(scene.layer.get_untracked()+1)>"Next →"</button>
         </div>
         <output class="layer-count" hidden=hidden>{text}</output>
     }

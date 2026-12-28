@@ -1,4 +1,5 @@
 mod crops;
+mod heights;
 
 use std::{
     collections::HashMap,
@@ -127,6 +128,7 @@ pub fn router() -> Router {
         .route("/api/worlds", post(start))
         .route("/api/worlds/{id}", get(status).delete(cancel))
         .route("/api/worlds/{id}/{index}/tiles/{tx}/{tz}", get(tile))
+        .route("/api/worlds/{id}/{index}/heights", post(heights::suggest))
         .route("/api/worlds/{id}/{index}/refresh", post(refresh))
         .merge(crops::routes())
         .with_state(jobs)

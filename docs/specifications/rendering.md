@@ -15,7 +15,7 @@ Use one [viewer canvas](user-interface.md#viewer-layout) for both views. Preserv
 
 At fit, orbit around the center of the crop. When zoomed in, keep the center of the inspected block at the same screen position during the turn if it is on screen and inside the cut. In the absence of an active inspection, including during measurement or tool use, turn around the visible block where the orbit starts. Use the crop center if the drag starts on empty paper. The pivot itself never changes the selection or measurement. Panning and scrolling stay independent.
 
-A layer includes a block or decoration by its anchor. Keep individual models intact even when they extend into the next space, such as a fence post, a tall armor stand or a painting anchored beside a seam. A door or bed has distinct block positions, so each part appears at its own elevation.
+Number layers over the [occupied height](blueprint-format.md#selection-semantics). A layer includes a block or decoration by its anchor. Keep individual models intact even when they extend into the next space, such as a fence post, a tall armor stand or a painting anchored beside a seam. A door or bed has distinct block positions, so each part appears at its own elevation.
 
 Support stepping through layers and scrubbing with a slider without marking anything built. Keep both usable for builds with hundreds of layers. Make the current layer distinct from its context. There is no 2D grid, as recorded in [D10](../decisions/README.md#d10-inspect-layers-in-3d-only). Offer vanilla textures and a simplified color view. Draw true block shapes in both, so orbiting shows which way stairs face and whether a slab occupies the upper or lower half. Add no direction marks.
 

@@ -59,7 +59,7 @@ The [official manifest](https://piston-meta.mojang.com/mc/game/version_manifest_
 
 Use [Open a world](user-interface.md#library-and-extractor-layout) from first launch or the library. Show progress and let Cancel return to the previous screen. Start near spawn with a full-window top-down map. Support pan, zoom and jumping to signed X and Z. Load visible tiles progressively. The map uses one approximate color per surface block and shading for elevation. Distinguish materials such as weathered copper and brick before the player chooses a client JAR. The 3D preview uses the local textures. Distinguish ungenerated areas from unreadable chunks. For a failed read, show the region, chunk coordinates and reason and offer to choose another world. Never substitute air or publish a complete blueprint across unresolved gaps.
 
-Outlining a footprint reveals Bottom and Top fields for inclusive heights. Continue opens [extraction](extraction.md) with the full enclosing volume, including positions outside an irregular outline for later adjustments. Persist the accepted crop via the [blueprint format](blueprint-format.md).
+Outlining a footprint fills the editable Bottom and Top fields with [suggested inclusive heights](extraction.md#propose-heights). Continue opens [extraction](extraction.md) with the full enclosing volume, including positions outside an irregular outline for later adjustments. Persist the accepted crop via the [blueprint format](blueprint-format.md).
 
 ## Verification cases
 

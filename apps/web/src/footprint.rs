@@ -1,5 +1,8 @@
-use blueprint::{BOTTOM, Bounds, TOP, WORLD_LIMIT};
+mod heights;
+
+use blueprint::{Bounds, WORLD_LIMIT};
 use extraction::polygon;
+use heights::Heights;
 use leptos::{ev, prelude::*};
 use renderer::{MapView, Tile};
 
@@ -10,8 +13,7 @@ pub struct Footprint {
     pub polygon: RwSignal<bool>,
     pub points: RwSignal<Vec<Tile>>,
     pub corners: RwSignal<Option<[Tile; 2]>>,
-    pub bottom: RwSignal<String>,
-    pub top: RwSignal<String>,
+    pub heights: Heights,
     pub detect: RwSignal<bool>,
 }
 
@@ -21,8 +23,7 @@ impl Footprint {
             polygon: RwSignal::new(false),
             points: RwSignal::new(Vec::new()),
             corners: RwSignal::new(None),
-            bottom: RwSignal::new(BOTTOM.to_string()),
-            top: RwSignal::new(TOP.to_string()),
+            heights: Heights::new(),
             detect: RwSignal::new(true),
         }
     }
@@ -52,6 +53,7 @@ impl Footprint {
     }
 
     fn clear(self) {
+        self.heights.manual.set_value([false; 2]);
         if self.polygon.get_untracked() {
             self.points.set(vec![])
         } else {
@@ -70,13 +72,14 @@ impl Footprint {
         Ok(Bounds::from_corners(
             a,
             b,
-            parse(self.bottom.get())?,
-            parse(self.top.get())?,
+            parse(self.heights.fields[0].get())?,
+            parse(self.heights.fields[1].get())?,
         ))
     }
 
-    pub fn valid(self) -> Result<Outline, &'static str> {
-        let bounds = self.bounds()?.validate()?;
+    fn shape(self) -> Result<Outline, &'static str> {
+        let [a, b] = self.extent().ok_or("Drag to select a footprint.")?;
+        let bounds = Bounds::from_corners(a, b, 0, 0).validate()?;
         let points = if self.polygon.get() {
             let points = self.points.get();
             polygon::validate(bounds, &points)?;
@@ -85,6 +88,14 @@ impl Footprint {
             vec![]
         };
         Ok((bounds, points))
+    }
+
+    pub fn valid(self) -> Result<Outline, &'static str> {
+        let (_, points) = self.shape()?;
+        if self.heights.pending.get() {
+            return Err("Finding heights…");
+        }
+        Ok((self.bounds()?.validate()?, points))
     }
 
     fn style(self, view: MapView) -> String {
@@ -121,6 +132,9 @@ impl Footprint {
             }
             label = format!("{n} corners · {label}");
         }
+        if self.heights.pending.get() {
+            return format!("{label} · Finding heights…");
+        }
         if let Ok(bounds) = self.bounds()
             && bounds.max[1] >= bounds.min[1]
         {
@@ -140,11 +154,11 @@ pub fn CropTools(
     let Footprint {
         polygon,
         points,
-        bottom,
-        top,
+        heights,
         detect,
         ..
     } = footprint;
+    let [bottom, top] = heights.fields;
     let submit = move |e: ev::SubmitEvent| {
         e.prevent_default();
         if let Ok(bounds) = footprint.valid() {
@@ -168,16 +182,18 @@ pub fn CropTools(
         <form class="crop-tools" hidden=move ||footprint.extent().is_none() on:submit=submit>
             <output class="crop-summary" title="Width × depth × height in blocks">{move ||footprint.summary()}</output>
             <div class="row">
-                <label>"Bottom"<input aria-label="Bottom" autocomplete="off" inputmode="numeric" prop:value=move ||bottom.get()
-                    on:input=move |e|bottom.set(event_target_value(&e))/></label>
-                <label>"Top"<input aria-label="Top" autocomplete="off" inputmode="numeric" prop:value=move ||top.get()
-                    on:input=move |e|top.set(event_target_value(&e))/></label>
+                <label>"Bottom"<input aria-label="Bottom" autocomplete="off" inputmode="numeric" placeholder="Auto" prop:value=move ||bottom.get()
+                    on:focus=move |_|heights.focus(0) on:blur=move |_|heights.blur(0)
+                    on:input=move |e|heights.edit(0,event_target_value(&e))/></label>
+                <label>"Top"<input aria-label="Top" autocomplete="off" inputmode="numeric" placeholder="Auto" prop:value=move ||top.get()
+                    on:focus=move |_|heights.focus(1) on:blur=move |_|heights.blur(1)
+                    on:input=move |e|heights.edit(1,event_target_value(&e))/></label>
                 <label><input type="checkbox" prop:checked=move ||detect.get()
                     on:change=move |e|detect.set(event_target_checked(&e))/>"Detect terrain"</label>
                 <button class="primary" type="submit" disabled=move ||footprint.valid().is_err()>"Continue"</button>
                 <button type="button" class="dismiss" aria-label="Clear footprint" title="Clear footprint" on:click=move |_|footprint.clear()>"×"</button>
             </div>
-            <p class="crop-error" role="alert" hidden=move ||footprint.valid().is_ok()||polygon.get()&&points.with(|p|p.len()<3)>{move ||footprint.valid().err()}</p>
+            <p class="crop-error" role="alert" hidden=move ||heights.pending.get()||footprint.valid().is_ok()||polygon.get()&&points.with(|p|p.len()<3)>{move ||heights.error.get().or_else(|| footprint.valid().err().map(str::to_owned))}</p>
         </form>
     }
 }

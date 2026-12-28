@@ -39,7 +39,10 @@ test(async({dir,pageFor})=>{
         assert.ok(await next.isDisabled())
         await shot(page,'polygon-crossing')
         await button(page,'Undo point').click()
+        await page.locator('.crop-tools button[type=submit]:enabled').waitFor({timeout:3000})
         assert.ok(await next.isEnabled())
+        assert.equal(await page.getByLabel('Bottom',{exact:true}).inputValue(),'0')
+        assert.equal(await page.getByLabel('Top',{exact:true}).inputValue(),'1')
         await clear.click()
         for(const [i,p] of points.entries()){
             await point(p)

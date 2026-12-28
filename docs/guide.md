@@ -10,8 +10,9 @@ Click **Open a world**. Choose a folder or ZIP containing `level.dat` and the Ov
 
 - Shift-drag or right-drag to pan. Scroll to zoom at the cursor. Enter signed coordinates such as `-17, -65` in the X, Z field and press Return. Spawn takes you back. If the world spawn is in another dimension, **Origin** returns to X 0, Z 0 in the Overworld.
 - Unexplored areas show the blue paper. Hatching and a warning indicate unreadable chunks. Point at one for its error. If it predates Java 1.21, select a different area or use Minecraft’s Optimize World on a copy of the save and open the copy. The lower left reports the surface height or missing terrain. Return to the library to open a different save.
-- Drag a rectangle to select blocks, or click for one column. Both corner blocks and both heights count. Edit Bottom and Top between -64 and 319. The dimensions show width × depth × height. Select at most 64 million positions across 4,096 chunks.
+- Drag a rectangle to select blocks, or click for one column. Both corner blocks and both heights count. The dimensions show width × depth × height. Select at most 64 million positions across 4,096 chunks.
 - For a nonrectangular outline, click **Polygon** and choose at least three corners. **Undo point** removes the last one. Continue closes the shape. Blocks with centers on an edge count. Zoom in to see which cells are shaded. The crop keeps the surrounding rectangle for later additions.
+- Check **Bottom** and **Top** before continuing. Bluecrafting estimates the ground, follows foundations down and includes the highest block or decoration anchor. For a buried room or a build on a steep slope, check the lowest floor. Type any height from -64 to 319. Redrawing updates only the fields you left alone. **Clear footprint** resets both.
 - **Detect terrain** suggests a build inside the crop. Uncheck it or choose **Skip** to start with the full selection. Use **Terrain options** in the editor to run it again or clear its suggestions. You can orbit, pan and zoom during detection. Cancel keeps the previous result. Manual changes survive either choice.
 
 ### Choose the game files
@@ -27,7 +28,7 @@ The app checks the version inside the archive and stores each version separately
 ### Inspect and measure
 
 - Continue opens the 3D preview. Drag to orbit, Shift-drag to pan and scroll to zoom. Click a block to inspect it. When zoomed in, drag to turn around the inspected block. Without a selection, start the drag on the block you want to keep in view. Fit resets the camera. Back restores the map and your outline.
-- **Preview** opens the viewer on the same canvas. Switch between **Complete model** and **Layers**. Drag or click the slider, use the arrow keys or step with Previous and Next. Layer 1 is the bottom of the crop. View options can dim or hide lower layers, reset the camera or simplify the original texture colors. Back returns to editing.
+- **Preview** opens the viewer on the same canvas. Switch between **Complete model** and **Layers**. Drag or click the slider, use the arrow keys or step with Previous and Next. Layer 1 contains the lowest included block or decoration. Empty layers between floors still count. View options can dim or hide lower layers, reset the camera or simplify the original texture colors. Back returns to editing.
 - **Inspect** shows the name beside the selected block. **Measure** takes two clicks. On a straight line the first number includes both endpoints and the second counts blocks between them. Diagonals use center distance. Click empty space or press Escape to clear.
 
 ### Plan supplies

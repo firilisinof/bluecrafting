@@ -1,8 +1,10 @@
 mod continuity;
+mod heights;
 mod kind;
 mod structure;
 
 use blueprint::{Class, Selection, Volume};
+pub use heights::suggest_heights;
 use kind::{Kind, kind};
 
 struct Ground {

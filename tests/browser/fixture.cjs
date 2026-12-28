@@ -112,7 +112,7 @@ function save(folder,{version=3953,release,chunkVersion=()=>version,dimension='m
     for(const [name,r] of regions)writeFileSync(join(base,name),bin(r.sectors))
 }
 
-async function outline(page,min,max,{zoom=0,jump=true,detect=false}={}){
+async function outline(page,min,max,{zoom=0,jump=true,detect=false,heights='manual'}={}){
     const x=Math.floor((min[0]+max[0])/2), z=Math.floor((min[2]+max[2])/2)
     if(jump){
         const field=page.getByLabel('X, Z')
@@ -128,8 +128,10 @@ async function outline(page,min,max,{zoom=0,jump=true,detect=false}={}){
     await page.mouse.down()
     await page.mouse.move(...point(max),{steps:5})
     await page.mouse.up()
-    await page.getByLabel('Bottom',{exact:true}).fill(String(min[1]))
-    await page.getByLabel('Top',{exact:true}).fill(String(max[1]))
+    if(heights==='manual'){
+        await page.getByLabel('Bottom',{exact:true}).fill(String(min[1]))
+        await page.getByLabel('Top',{exact:true}).fill(String(max[1]))
+    }
     // baseline renderer and placement fixtures need the complete unfiltered crop
     const terrain=page.getByRole('checkbox',{name:'Detect terrain'})
     if(detect==='default')require('node:assert/strict').ok(await terrain.isChecked())

@@ -39,7 +39,7 @@ One material per click takes too much in plain stone and too little in a decorat
 
 ## Tasks
 
-- [ ] **M10.1** Propose Bottom and Top from the ground and the blocks inside the outline. Leave underground terrain out and extend down when there is a built basement or foundation. Show the proposed heights in the existing fields so the player can change them. In the viewer, count layers from the first occupied layer to the last.
+- [x] **M10.1** Propose Bottom and Top from the ground and the blocks inside the outline. Leave underground terrain out and extend down when there is a built basement or foundation. Show the proposed heights in the existing fields so the player can change them. In the viewer, count layers from the first occupied layer to the last.
 - [ ] **M10.2** Label more buildings before changing the detector. Cover at least the lodge, the round tower, a building on a slope, one with a basement and one made of natural stone. Label whole small buildings where possible. Keep some of them unseen until the detector is final.
 - [ ] **M10.3** Replace the column rules with a detector that looks at the whole structure. Compare at least two approaches on the labels and record why one won. Reduce both the corrections and the share of uncertain blocks.
 - [ ] **M10.4** Make the wand select the part the player meant, such as a wall with its mixed materials, a roof, a floor or a patch of ground. Stop at the edges of that part. Let the player grow, shrink, add to and subtract from the selection before applying it. The default options must be useful on the clicks in the baseline.
@@ -61,4 +61,18 @@ The 30 corrections are a target proposed by the reviewer, about half the 1.0 res
 
 ## Evidence
 
-None yet.
+### M10.1 / 2026-12-28 / Height suggestions and guide layers
+
+Replayed the outlines on the 1.0.0 app and again after the [height change](../specifications/extraction.md#propose-heights). Used the same Java 1.21 ZIP, the local 1.21 client, temporary libraries, Apple silicon and Chrome 159. The detector is unchanged in these measurements.
+
+| Untouched outline | Included in 1.0 | Proposed Y, inclusive | Included after M10.1 | Layers before / after | Release of pointer to enabled Continue |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Lodge | 37,197 | 95 to 107 | 1,726 | 384 / 13 | 27 ms |
+| Round tower | 33,375 | 94 to 109 | 1,231 | 384 / 16 | 26 ms |
+| Academy | 2,023,907 | 62 to 318 | 315,279 | 384 / 257 | 182 ms |
+
+- From the map, entered X and Z, dragged one rectangle and clicked Continue. Accepted both heights and left detection on. The first run also needed the 1.21 file. Captured each map, crop, preview and first layer locally before and after the change. The tower includes the downhill edge at Y 94. With manual heights 95 through 200 it still includes 1,211 blocks and now shows 15 layers instead of 106. A saved guide and its library card use the same height.
+- The initial academy suggestion extended to Y 55. A chain, an underground room and the foundation had adjacent elevations but were far apart. Requiring a spatial connection kept the foundation from Y 63 with one supporting layer. Two smaller outlines over the masonry also started at 62. A controlled basement crossing both horizontal tile seams and a section boundary kept its stone floor at -9.
+- A delayed suggestion could insert a digit between focus and typing. Deferred that field until input or blur. Confirmed both cases, a superseded request, polygon changes, manual entry after a failed scan and Back. The viewer omits only exterior gaps. Checked the first and last included positions, a gap above a door, a free decoration, Find, material offsets, Undo, Save and offline reopening. The academy walkthrough now expects 249 occupied layers in the manual 250-layer crop. Y 319 is empty.
+- All 113 standard Rust tests, formatting and both Clippy targets passed. The new browser script passed three consecutive repeats. Footprint, Polygon, Layers, Draft, Saves, Walkthrough, Terrain, Crop, Notices, Raw and Performance passed. All 280 layer changes took at most 35.2 ms. The two camera paths averaged 59.99 and 60 FPS. Reviewed six [visual checks](../specifications/user-interface.md#visual-review) at 820 × 610 and 1280 × 840.
+- The lodge still includes a sheet of grass. The tower has stray hillside blocks. Next is M10.2, labeling these and other buildings before changing the detector.

@@ -220,7 +220,8 @@ async function correct(page,path){
 async function awkward(page){
     assert.equal(await page.locator('canvas').count(),1)
     await button(page,'Layers').click()
-    await dragToLayer(page,layer,250)
+    // occupied layers span Y 70 through 318, the crop still retains Y 319
+    await dragToLayer(page,layer,249)
     const target=await focus(page,stair,true)
     await page.mouse.click(...target(...stair))
     const label=page.locator('.pick-label')

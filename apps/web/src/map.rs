@@ -18,6 +18,7 @@ use crate::{
 pub struct Draft {
     view: MapView,
     bounds: Bounds,
+    manual: [bool; 2],
     pub detect: bool,
     pub polygon: Vec<Tile>,
     field: String,
@@ -295,11 +296,22 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
             footprint.polygon.set(true);
             footprint.points.set(draft.polygon.clone());
         }
-        footprint.bottom.set(y.to_string());
-        footprint.top.set(b.to_string());
+        footprint.heights.fields[0].set(y.to_string());
+        footprint.heights.fields[1].set(b.to_string());
+        footprint.heights.manual.set_value(draft.manual);
         field.set(draft.field.clone());
         footprint.detect.set(draft.detect);
     }
+    footprint.heights.watch(
+        footprint,
+        selecting,
+        world.draft.is_some(),
+        format!(
+            "/api/worlds/{}/{}/heights",
+            ui.job.get_untracked().unwrap(),
+            world.index
+        ),
+    );
     let previous = world.clone();
     Effect::new(move |_| {
         let current = footprint.valid().ok();
@@ -318,6 +330,7 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
             world.draft = Some(Draft {
                 view: view.get_untracked(),
                 bounds,
+                manual: footprint.heights.manual.get_value(),
                 polygon,
                 detect: footprint.detect.get_untracked(),
                 field: field.get_untracked(),

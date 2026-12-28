@@ -7,7 +7,7 @@ const {layer}=require('./harbor.cjs')
 
 test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
-    fixture(folder)
+    fixture(folder,{lintel:true})
     await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         const shot=async n=>{if(process.env.QA)await page.screenshot({path:join(process.env.QA,n+'.png')})}
@@ -115,16 +115,20 @@ test(async({dir,pageFor})=>{
         await button(page,'← Back').click()
         await button(page,'← Back').click()
         await ready(page)
-        await outline(page,[0,15,1],[0,17,1])
+        // leave a real gap above the door, with a lintel above it and empty crop padding
+        await outline(page,[0,15,1],[0,19,1])
         await button(page,'Continue').click()
         await button(page,'Preview').click()
         await button(page,'Layers').click()
         await layer(page,3)
+        assert.equal(await page.locator('.layer-count').innerText(),'Layer 3 of 4')
         await button(page,'Materials').click()
         await page.getByText('No items in this scope.',{exact:true}).waitFor()
         await shot('blocks-empty')
         assert.equal(await page.locator('.item-rows li').count(),0)
         await button(page,'Whole build').click()
+        await page.locator('.item-rows li').nth(1).waitFor()
+        assert.equal(await page.locator('.item-rows li').count(),2)
         assert.equal(await page.locator('.item-rows li span').last().innerText(),'1')
         await page.close()
         console.log('Incomplete mapping, survival and split warnings, cycling both locations, retry and reference to placement below passed')

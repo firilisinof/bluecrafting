@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Status** Version 1.0 is released. Next is [M10.1](milestones/10-selection.md#tasks), proposing heights and trimming empty exterior layers in the viewer. All five newer release lines have real save import coverage. The newer real client archives remain unverified.
+**Status** Version 1.0 is released. Next is [M10.2](milestones/10-selection.md#tasks), labeling buildings before changing terrain detection. All five newer release lines have real save import coverage. The newer real client archives remain unverified.
 
 Start with the [agent guide](README.md). Take the milestones in this order. The approved [interface](specifications/user-interface.md) and the [decisions](decisions/README.md) still apply unless a newer decision replaces them.
 

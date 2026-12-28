@@ -41,7 +41,7 @@ After [setup](../README.md#set-up-once), `./run.sh` builds the optimized Wasm cl
 ## Data flow
 
 1. **Discovery.** [Open a world](specifications/user-interface.md#library-and-extractor-layout) reads a folder or ZIP. The server returns world metadata and an ID. The browser requests [tiles](specifications/world-import.md) around the chosen location. The map works without a JAR.
-2. **Crop and edit.** The server decodes intersecting sections and retains full block states. The first 3D preview needs a local client JAR or a game cache for the world’s exact Java version. The server reads this archive as data. It computes [terrain suggestions](specifications/extraction.md) separately. Edits change membership. Revealing terrain changes only the view.
+2. **Crop and edit.** The server first [estimates heights](specifications/extraction.md#propose-heights) in tiles up to 128 × 128 columns, reading the full height of one tile at a time. Only the accepted crop retains full block states. The first 3D preview needs a local client JAR or a game cache for the world’s exact Java version. The server reads this archive as data. It computes [terrain suggestions](specifications/extraction.md) separately. Edits change membership. Revealing terrain changes only the view.
 3. **Save and reopen.** The server writes the [versioned blueprint](specifications/blueprint-format.md) and library record. Reopening restores the entire crop, including excluded blocks, without the input world. The game cache supplies models, textures and recipes.
 4. **Inspect and count.** The [renderer](specifications/rendering.md) draws the current view. The [material engine](specifications/materials.md) counts the full requested selection. Camera movement, clipping and dimming leave the quantities unchanged. Choosing a layer as the counting scope restricts the report to that layer.
 
@@ -54,7 +54,7 @@ After [setup](../README.md#set-up-once), `./run.sh` builds the optimized Wasm cl
 
 ## Resource limits
 
-The server runs decoding and counting on blocking workers. Six shared permits limit concurrent tile, crop, model, selection validation and counting work. Up to two terrain passes can run separately. Each source caches up to 24 recently used region files with a combined byte budget of 96 MiB. Active reads can hold references after eviction.
+The server runs decoding and counting on blocking workers. Six shared permits limit concurrent tile, height suggestion, crop, model, selection validation and counting work. Up to two terrain passes can run separately. Each source caches up to 24 recently used region files with a combined byte budget of 96 MiB. Active reads can hold references after eviction.
 
 The map issues up to five tile requests at a time and keeps up to 1,024 uploaded tiles with surface heights. Previewing a crop transfers compact sections and their palette, the selection and the models needed for that volume. The browser builds [spatial meshes and layer ranges](specifications/rendering.md#rendering-strategy). The [release measurements](milestones/archive/08-performance.md#evidence) include repeated visits, edits and changes of layer.
 

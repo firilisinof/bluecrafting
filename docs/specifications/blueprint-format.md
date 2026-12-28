@@ -28,7 +28,7 @@ Bounds describe the saved crop. The active build can be smaller. Show the crop s
 
 The source uses X increasing east, Z increasing south and Y increasing up. A player selects inclusive block endpoints in either order. Normalize the smaller coordinate on each axis as the origin. A span from -2 to 2 has five cells. The stored minimum and maximum are both inclusive.
 
-Store block positions relative to the crop origin. Restore source positions by adding the origin. Count the bottom layer as layer 1 in the interface. Keep empty intermediate layers so the height stays accurate.
+Store block positions relative to the crop origin. Restore source positions by adding the origin. Count the first occupied elevation as layer 1 in the viewer. End at the highest included block or free decoration anchor. Keep empty intermediate layers so the height stays accurate. Material requests and cuts continue to use zero-based crop offsets. Editing still has access to every saved layer.
 
 A build keeps its source position and orientation, as recorded in [D12](../decisions/README.md#d12-keep-the-original-position-and-orientation). Moving the camera must never rotate the blueprint. The viewer does not show coordinates.
 
