@@ -57,8 +57,35 @@ fn dyed(id: &str) -> Option<u32> {
     }
 }
 
+// average surface colors include the stone around the mineral
+fn ore_color(name: &str) -> u32 {
+    match name {
+        "gold" => 0x91866b,
+        "lapis" => 0x6b768d,
+        "iron" => 0x88817b,
+        "copper" => 0x7d7e78,
+        "diamond" => 0x798d8d,
+        "redstone" => 0x8c6e6e,
+        "emerald" => 0x6c8874,
+        "coal" => 0x6a6a69,
+        "deepslate_gold" => 0x73674e,
+        "deepslate_lapis" => 0x505b73,
+        "deepslate_iron" => 0x6b645f,
+        "deepslate_copper" => 0x5c5d59,
+        "deepslate_diamond" => 0x536a6b,
+        "deepslate_redstone" => 0x69494b,
+        "deepslate_emerald" => 0x4e6858,
+        "deepslate_coal" => 0x4a4a4c,
+        "nether_quartz" => 0x76423e,
+        "nether_gold" => 0x73372a,
+        _ => 0x838388,
+    }
+}
+
 fn material(id: &str) -> u32 {
-    if id.contains("copper") && !id.ends_with("_ore") {
+    if let Some(name) = id.strip_suffix("_ore") {
+        ore_color(name)
+    } else if id.contains("copper") {
         if id.starts_with("oxidized_") {
             0x4a9283
         } else if id.starts_with("weathered_") {
@@ -107,7 +134,7 @@ fn material(id: &str) -> u32 {
         0xe5d399
     } else if id.contains("snow") || id.contains("quartz") || id.contains("calcite") {
         0xe6e5df
-    } else if id.contains("diorite") || id.starts_with("iron_") && !id.ends_with("_ore") {
+    } else if id.contains("diorite") || id.starts_with("iron_") {
         0xbfc0bd
     } else if id.contains("glass") || id.contains("ice") {
         0x9dc6cb
@@ -130,13 +157,7 @@ fn material(id: &str) -> u32 {
         0x873936
     } else if id.starts_with("brick") || id.contains("granite") || id == "terracotta" {
         0xad6048
-    } else if id.contains("lapis") {
-        0x435fbb
-    } else if id.contains("gold")
-        || id.contains("hay")
-        || id.contains("torch")
-        || id.contains("lantern")
-    {
+    } else if id.contains("hay") || id.contains("torch") || id.contains("lantern") {
         0xe2b654
     } else if id.contains("purpur") || id.contains("amethyst") {
         0x986bb1
@@ -151,11 +172,7 @@ fn material(id: &str) -> u32 {
         || id.contains("wood")
     {
         0x735138
-    } else if id.contains("stone")
-        || id.contains("gravel")
-        || id.contains("andesite")
-        || id.ends_with("_ore")
-    {
+    } else if id.contains("stone") || id.contains("gravel") || id.contains("andesite") {
         0x838388
     } else {
         0xb3ada2
@@ -169,6 +186,9 @@ pub(crate) fn map_color(id: &str) -> [u8; 3] {
     let code = match id {
         "diamond_block" | "beacon" => 0x5edfd4,
         "emerald_block" => 0x28b764,
+        "gold_block" => 0xf6d03e,
+        "raw_gold_block" => 0xdea92f,
+        "lapis_block" => 0x1f438c,
         "end_portal" | "end_gateway" | "sculk" => 0x163537,
         "iron_block" | "sea_lantern" | "bone_block" | "white_tulip" | "oxeye_daisy"
         | "lily_of_the_valley" | "cobweb" => 0xe6e5df,
@@ -184,8 +204,6 @@ pub(crate) fn map_color(id: &str) -> [u8; 3] {
         "cactus" | "big_dripleaf" | "small_dripleaf" | "sweet_berry_bush" => 0x4c863e,
         "sugar_cane" | "melon" | "slime_block" | "potatoes" | "carrots" => 0x8dbf56,
         "nether_wart_block" | "netherrack" => 0x702d2e,
-        "nether_quartz_ore" => 0x76423e,
-        "nether_gold_ore" => 0x73372a,
         "poppy" | "red_tulip" | "redstone_block" | "red_mushroom" | "red_mushroom_block"
         | "rose_bush" | "tnt" => 0xb02e26,
         "pink_tulip" | "pink_petals" | "peony" | "spore_blossom" => 0xf38baa,
@@ -204,6 +222,31 @@ mod tests {
     use std::collections::BTreeSet;
 
     #[test]
+    fn ores_keep_the_stone_background() {
+        for name in [
+            "gold", "lapis", "copper", "iron", "coal", "diamond", "redstone", "emerald",
+        ] {
+            let block = map_color(&format!("{name}_block"));
+            let ore = map_color(&format!("{name}_ore"));
+            let deep = map_color(&format!("deepslate_{name}_ore"));
+            assert_ne!(block, ore, "{name}");
+            assert_ne!(block, deep, "{name}");
+            for rgb in [ore, deep] {
+                assert!(
+                    rgb.iter().max().unwrap() - rgb.iter().min().unwrap() < 50,
+                    "{name}"
+                );
+            }
+            assert!(
+                ore.iter().zip(deep).all(|(&light, dark)| light > dark),
+                "{name}"
+            );
+        }
+        assert_ne!(map_color("nether_quartz_ore"), map_color("quartz_block"));
+        assert_ne!(map_color("nether_gold_ore"), map_color("gold_block"));
+    }
+
+    #[test]
     fn distinguish_paving_from_grass_and_moss() {
         let grass = map_color("grass_block");
         let moss = map_color("moss_block");
@@ -220,8 +263,6 @@ mod tests {
             }
         }
         assert_ne!(map_color("mud"), map_color("mud_bricks"));
-        assert_ne!(map_color("nether_quartz_ore"), map_color("quartz_block"));
-        assert_ne!(map_color("nether_gold_ore"), map_color("gold_block"));
         let coral = ["tube", "brain", "bubble", "fire", "horn"];
         let live: BTreeSet<_> = coral.map(|c| map_color(&format!("{c}_coral_block"))).into();
         assert_eq!(live.len(), coral.len());

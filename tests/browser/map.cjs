@@ -10,6 +10,10 @@ async function garden(dir,pageFor){
     save(folder,{min:[-48,74,-32],max:[47,74,31],name:'Sunken garden',spawn:[0,75,0],block:(x,y,z)=>{
         if(y!==74)return
         const a=Math.abs(x),b=Math.abs(z)
+        if(a===2&&b===2){
+            if(x<0)return z<0?'gold_block':'gold_ore'
+            return z<0?'lapis_block':'lapis_ore'
+        }
         if(a<=2&&b<=2)return a===2||b===2?'stone_bricks':'water[level=0]'
         if(a<=14&&b<=9){
             if(a===14||b===9)return 'mossy_cobblestone'
@@ -30,8 +34,12 @@ async function garden(dir,pageFor){
         const at=(x,z)=>sample(page,Math.round(box.x+box.width/2+x*scale),Math.round(box.y+box.height/2+z*scale))
         const grass=await at(7,4),path=await at(7,0),edge=await at(7,9)
         console.log('Garden grass, mossy stone bricks and mossy cobblestone',grass,path,edge)
+        const gold=await at(-2,-2),goldOre=await at(-2,2),lapis=await at(2,-2),lapisOre=await at(2,2)
+        console.log('Gold and lapis blocks above their ores',gold,lapis,goldOre,lapisOre)
         await shot(page,'garden-map')
         for(const stone of [path,edge])assert.ok(grass[1]-stone[1]>30)
+        assert.ok(gold[0]-goldOre[0]>45&&goldOre[2]>gold[2])
+        assert.ok(lapisOre[0]-lapis[0]>30&&lapis[2]-lapis[0]>lapisOre[2]-lapisOre[0]+40)
         await page.close()
     })
 }
