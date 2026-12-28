@@ -92,7 +92,16 @@ impl Scene {
     }
 
     async fn run_detector(self, id: u32) -> Result<Selection, String> {
-        let d = self.edits.detection;
+        let e = self.edits;
+        let d = e.detection;
+        // a rejected upload or a lost confirmation can leave either side one revision ahead
+        if e.sequence.get_value() != e.confirmed.get_value() {
+            self.upload_selection().await?;
+            if !d.active(id) {
+                return Err("Detection stopped.".into());
+            }
+            self.acknowledge_selection();
+        }
         let url = self.detector_url(id);
         let request = Request::post(&url)
             .json(&self.edits.sequence.get_value())

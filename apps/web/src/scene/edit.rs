@@ -49,6 +49,7 @@ pub(super) struct Edits {
     pub dirty: RwSignal<bool>,
     pub confirm: RwSignal<bool>,
     sequence: StoredValue<u32>,
+    confirmed: StoredValue<u32>,
     pending: StoredValue<bool>,
     history: RwSignal<History>,
 }
@@ -90,6 +91,7 @@ impl Edits {
             dirty: RwSignal::new(false),
             confirm: RwSignal::new(false),
             sequence: StoredValue::new(0),
+            confirmed: StoredValue::new(0),
             pending: StoredValue::new(false),
             history: RwSignal::new(History::default()),
         }
@@ -243,29 +245,42 @@ impl Scene {
             .map(|pixels| STANDARD.encode(pixels))
     }
 
+    async fn upload_selection(self) -> Result<(), String> {
+        let path = self.project.with_value(|p| p.path.clone());
+        let e = self.edits;
+        let seq = e
+            .sequence
+            .try_update_value(|n| {
+                *n += 1;
+                *n
+            })
+            .unwrap();
+        let bytes = self
+            .grid
+            .with_value(|g| Uint8Array::from(g.as_ref().unwrap().selection.bytes()));
+        let request = Request::post(&format!("{path}/selection/{seq}"))
+            .header("Content-Type", "application/octet-stream")
+            .body(bytes)
+            .map_err(|_| "Cannot send the selection.")?;
+        draft_response(request.send().await).await?;
+        Ok(())
+    }
+
+    fn acknowledge_selection(self) {
+        let e = self.edits;
+        e.confirmed.set_value(e.sequence.get_value());
+        e.pending.set_value(false);
+    }
+
     async fn submit(self, action: Finish) -> Result<(), String> {
         let path = self.project.with_value(|p| p.path.clone());
         let e = self.edits;
         if e.pending.get_value() {
-            let seq = e
-                .sequence
-                .try_update_value(|n| {
-                    *n += 1;
-                    *n
-                })
-                .unwrap();
-            let bytes = self
-                .grid
-                .with_value(|g| Uint8Array::from(g.as_ref().unwrap().selection.bytes()));
-            let request = Request::post(&format!("{path}/selection/{seq}"))
-                .header("Content-Type", "application/octet-stream")
-                .body(bytes)
-                .map_err(|_| "Cannot send the selection.")?;
-            draft_response(request.send().await).await?;
+            self.upload_selection().await?;
             if self.viewer.is_disposed() {
                 return Ok(());
             }
-            e.pending.set_value(false);
+            self.acknowledge_selection();
         }
         if action != Finish::Preview {
             self.change_view(false);

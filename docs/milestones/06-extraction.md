@@ -131,3 +131,9 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 - On the synthetic gatehouse, all 103,633 sampled gray pixels stayed unchanged under the distant Box preview. The exterior changed 2,146 dark pixels to light. Cancel reproduced the original image exactly. On the private academy, 89,190 sampled gray pixels stayed unchanged. The Wand preview of 276,512 connected solids preserved the stone, foliage, roofs and windows. Box, inspect, distance and the offline academy audit passed.
 - The benchmark's synthetic pointer omitted the primary pointer flag after multi-pointer filtering was added. Set the test flag and retained the assertion on every submitted frame. Chrome 159 on Apple Metal at 1,280 × 840 drew all 175 orbit frames in each scene. Academy averaged 59.96 FPS, the full 3,276,800-block crop 60.01 FPS. None of the 280 layer changes exceeded 35.3 ms. Workspace tests, formatting and both Clippy checks passed.
 - Next, run the complete suite and review the changed screens with Opus 5.6.
+
+### M06.1 · 2026-12-28 · Retry detection after an interrupted selection upload
+
+- Reproduced a failed pass after rejecting the request to send an edit for Preview. The client had advanced the upload number and the server still had the previous number. Track the last confirmed upload separately. If a number is unconfirmed, send the latest selection with a new number before detection. Only the active pass can accept that confirmation.
+- The new Chrome test failed on the previous build. It passed after the change for both a rejected request and a lost reply. Canceling during a late confirmation preserved all later edits. Terrain, restore and disconnect passed. WebAssembly Clippy and the diff check passed.
+- Next, check the selection outline between distant and close views.
