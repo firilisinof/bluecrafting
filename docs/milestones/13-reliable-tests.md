@@ -63,7 +63,7 @@ Measured on 2026-12-28 with `cargo-mutants` 27.1.0 (`-- --locked`). `blueprint` 
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `crates/blueprint` | 442 | 341 | 1 | 84 | 16 | 80.3% (342 / 426) |
 | `crates/materials` | 376 | 272 | 1 | 93 | 10 | 74.6% (273 / 366) |
-| `crates/extraction` | Deferred until [M10](10-selection.md) is final | | | | | |
+| `crates/extraction` | [831 of 1,850](#m135--2026-12-28--extraction-boundaries) | 604 | 38 | 183 | 6 | Partial, no score |
 
 The caught share counts a timeout as caught (without timeouts: 80.2% for `blueprint` and 74.5% for `materials`).
 
@@ -293,7 +293,7 @@ Review of all 15 job logs found no personal paths, names, email addresses, token
 
 - A [height test](../../crates/extraction/tests/heights.rs) failed on a synthetic basement with a disconnected room. A single stone under that room made Bottom one block too low. The height scan counted stone supports across the entire level.
 - The [scan](../../crates/extraction/src/terrain/heights.rs) now records support by column and checks the lowest connected part of the basement. Stone under either end of the wall extends the suggested crop by one layer. Stone under the other room leaves it unchanged.
-- The regression failed before the fix and passed afterward. On `b7efaa2` all 214 regular workspace tests and Clippy for extraction passed. The clean macOS report covered 8,572 of 9,191 production lines (93.27%). Heights and Buildings passed. The three private building checks kept their original height suggestions. The extraction baseline started on `7fa9230`, before this fix. The changed file needs a separate measurement.
+- The regression failed before the fix and passed afterward. On `b7efaa2` all 214 regular workspace tests and Clippy for extraction passed. The clean macOS report covered 8,572 of 9,191 production lines (93.27%). Heights and Buildings passed. The three private building checks kept their original height suggestions. The partial extraction run on `7fa9230` stopped before reaching `heights.rs`. Only a later measurement covers the fix.
 
 ### M13.6 / 2026-12-28 / Push times and browser inventory
 
@@ -335,8 +335,15 @@ Review of all 15 job logs found no personal paths, names, email addresses, token
 - Five regression tests failed on the earlier code. With the fix, all 70 extraction tests and Clippy on both targets passed. All 1,245 labeled roof picks, 11 small-building clicks, five academy clicks and 20 steep-dome comparisons kept their original sets.
 - Across 2,000 wider profiles up to 257 blocks long, all 150,960 sampled picks agreed within each top at a limit of 10,000. At the default 4,096 limit a 65 by 65 top stops with a warning. A separate set of 16,856 picks moved one skylight, stair, upper slab or different wood through short platforms. Every pick kept the full top.
 - The two searches cover at most 33 by 33 and 17 by 17 columns before following the selection. In an optimized native check with a 1,024 by 1,024 flat roof, the median of 100 default-limit picks went from 0.582 to 0.690 ms. This measures the selection alone on a shared Mac.
-- An early fix took only the top of a thick wall when the player clicked the side of its top row. On walls two and three blocks thick it took 42 and 63 tiles instead of 147. Only a click from above now triggers the platform check. Three new tests failed on that early version. They cover both sides of the wall, a platform edge and a stair riser. All 73 pillar, wall, chimney, spire, terrace and platform cases match the original counts and height ranges.
+- An early fix took only the top of a thick wall when the player clicked the side of its top row. On walls two and three blocks thick it took 42 and 63 tiles instead of 147. Only a click from above now triggers the platform check. Three new tests failed on that early version. They cover both sides of the wall, a platform edge and a stair riser.
 - Repeated all 146,340 picks from the four sides, from below and without a face. All 878,040 selections and limit flags matched the original.
+
+### M13.5 / 2026-12-28 / Mixed floors on `97c414f`
+
+- A separate check of 73 groups had treated stair and slab rims as full blocks because the fixture omitted the properties. Set stair `half` and slab `type` explicitly. Compared every selected position and limit flag with `2c66f69`. All 1,770 picks matched. Adding inverted stairs and upper slabs gave 2,920 matching picks across 103 groups.
+- Checked the block ID and property at every pick in the two larger comparisons. Both already used the [roof helper](../../crates/extraction/tests/parts/roofs.rs). The 146,340 picks included 22,500 lower slabs, 13,536 upright stairs and 6,768 inverted stairs. The 54,252 picks included 12,140 lower slabs, 12,820 upper slabs and 15,796 upright stairs.
+- A new comparison covered 38 materials in seven arrangements, including rims, beams, hatches and overhanging leaves. It found a regression. On a 9 by 9 deck with a log rim, all 49 interior picks lost the rim, taking 49 blocks instead of 81. A closed trapdoor in the center of the floor disappeared from the selection on all 80 plank picks. On a 7 by 7 terrace with a rim of upright stairs and four descending rings, all four corners of the inner 5 by 5 square took 225 blocks instead of 49.
+- Of 25,080 top picks, 24,658 previously stayed on the level surface. Of those, 11,820 changed, including cases with leaves directly above the floor. All 150,480 side, underside and unspecified picks kept the original sets and limit flags. The Wand correction remains open.
 
 ### M13.5 / 2026-12-28 / Extraction boundaries
 
@@ -344,7 +351,7 @@ Review of all 15 job logs found no personal paths, names, email addresses, token
 - The [outline](../../crates/extraction/tests/polygon.rs) accepts 256 distinct corners. Another corner or contact with a nonadjacent edge fails. A free frame follows its anchor column. The 257th small edit evicts just the oldest operation. Undo and redo retain the other 256.
 - Checked the [height estimate](../../crates/extraction/tests/heights.rs) on either side of the lower fifth, over negative tile seams, along steps in all four directions and across row ends. [Wand and brush checks](../../crates/extraction/tests/tools.rs) compare packed preview words, individual decoration keys and material filters. [Part checks](../../crates/extraction/tests/parts.rs) cover edge and corner contacts, directional growth, shrinking and overlapping previews at the limit.
 - The [terrain tests](../../crates/extraction/tests/terrain) distinguish a path from a planting strip, a deck from a hillside, a pier from open ground and clipped leaves from furnishings. Water and lava cases vary bank contacts, walls, sheet length and the outline. The lower pool must be at least half covered. On a 4,096-chunk crop, progress covers every value from 0% to 100%. The detector also checks for Skip while following large groups of connected blocks.
-- The original extraction measurement is still running on its own copy of `7fa9230`. These results count passing tests only.
+- Stopped the local extraction measurement on `7fa9230` to free the shared Mac for the newer build. Checked the first 831 results against all 1,850 proposed changes. Tests failed for 604, timed out for 38 and passed for 183. Six changes did not compile. Some test processes approached the 20 s limit under load. One build paused during a separate performance check. The remaining 1,019 changes have no result. This partial run supplies no score toward the 80% target.
 
 ### M13.5 / 2026-12-28 / Model packet size
 
