@@ -1,6 +1,6 @@
 # M08 Performance and full workflow
 
-**Status** In progress
+**Status** Done
 
 **Depends on** [M07](07-crafting.md)
 
@@ -228,7 +228,7 @@ Cold values are medians of three trials. Wall times include polling. Page timing
 ### M08.4 · 2026-12-28 · Independent review and layer buffer release
 
 - Claude Opus 5.6 at high effort reviewed `39282f7..3d0fe2f` and gave **GREEN FLAG M08** with two optional suggestions. It checked the code, tests, evidence, 14 sheets covering all 165 captures and 25 full-size images. Both commits after `ddf035a` changed only documentation. The next review includes their file lists, the listening socket and the long session log.
-- Repeated `EDIT=1 ROUNDS=144 node tests/browser/session.cjs` at `3d0fe2f`. A cycle took a median 1,285 ms, including an academy edit, Undo, save, 252 block pictures, 93 resource pictures and ten layer changes. The Wasm heap held at 65,929,216 bytes from the second cycle and the listener count stayed at 65. Server, renderer and GPU process peaks were 142, 644 and 118 MiB. At cycle 144 they were 132, 433 and 108 MiB. These measurements cover the tested session length.
+- Repeated `EDIT=1 ROUNDS=144 node tests/browser/session.cjs` at `3d0fe2f`. A cycle took a median 1,285 ms, including an academy edit, Undo, save, 252 block pictures, 93 resource pictures and ten layer changes. The Wasm heap held at 65,929,216 bytes from the second cycle and the listener count stayed at 65. Server, renderer and GPU process peaks were 142, 644 and 118 MiB. At cycle 144 they were 132, 433 and 108 MiB. Renderer RSS rose from 434 MiB on cycle 22 to 450 MiB on cycle 125, then fell to 430 MiB on the next cycle. These measurements cover the tested session length.
 - Confirmed the layer buffer stayed reachable after Back to the editor with Terrain shown and 1,757 blocks excluded. In Chrome, recorded weak references to WebGPU vertex buffers and requested garbage collection at each transition. Before the fix the buffer stayed live until Complete model. The new `terrain.cjs` check failed on that build. The renderer now releases the plane even when rebuilding the terrain has already invalidated the cut. In the same check the first buffer became unreachable on Back, layer 3 allocated a fresh one and Complete model released it.
 - Passed 81 normal Rust tests, formatting and native and Wasm lint. Ran the optimized build with `terrain.cjs`, `layers.cjs`, `sections.cjs`, `inspect.cjs`, `brush.cjs`, `box.cjs`, `wand.cjs` and `performance.cjs`. All 280 layer changes on the academy and solid fixture reused their buffers. The longest took 35.5 ms.
 - Next, distinguish gold and lapis ore from solid blocks on the map.
@@ -269,5 +269,11 @@ Used the [same protocol](../verification.md#performance-protocol), optimized bui
 
 - All 1,680 layer changes arrived within 35.6 ms, including the next frame. None needed another vertex buffer. The slowest of 2,100 orbit intervals was 24.8 ms on the largest Retina view.
 - The solid fixture averaged 59.993 FPS, slightly below the strict 60 FPS target. All three academy averages exceeded 60. Individual runs ranged from 59.964 to 60.047 FPS. Five of twelve were below 60, two each on the standard academy and solid fixture and one on the largest Retina view.
-- In the page, the academy map took 197 to 299 ms and the preview took 296 to 363 ms. Median preview wall time for the standard academy fell from 1,321 ms on the corrected M03 build to 329 ms. This includes polling. The standard runs in the separate browser suite averaged 60.01 FPS on the academy and 60.05 FPS on the solid fixture, with a slowest layer change of 35.5 ms.
+- In the page, the academy map took 197 to 299 ms and the preview took 296 to 363 ms. Median preview wall time for the standard academy fell from 1,321 ms on the corrected M03 build to 329 ms. This includes polling. At 1280 × 840 and scale 2, the first academy preview took 829 ms on the wall clock and 363 ms in Chrome. The median wall time there was 330 ms. The standard runs in the separate browser suite averaged 60.01 FPS on the academy and 60.05 FPS on the solid fixture, with a slowest layer change of 35.5 ms.
 - Next, request a second independent review of the revised release.
+
+### M08 · 2026-12-28 · Complete
+
+- Claude Opus 5.6 at high effort reviewed `3d0fe2f..30256b2` and gave **GREEN FLAG M08** again. The reviewer confirmed both changes, the regression tests, loopback listener, memory log, source ZIP checks and reported performance misses. It inspected all 17 changed captures and four related states at full size. No blocking findings or visual exceptions. Linked the results from the rendering specification and recorded the slower preview and memory variation noted in review.
+- Repeated `EDIT=1 ROUNDS=144 node tests/browser/session.cjs` on the approved build. Median cycle time was 1,099.5 ms. The listener count was 65 and the Wasm heap held at 65,929,216 bytes from cycle two. Server, renderer and GPU process peaks were 118, 646 and 119 MiB. The renderer fell to 436 MiB on cycle 27, rose to 447 MiB by cycle 108 and ended there. This check covers 144 saves and 1,440 layer changes. Longer sessions could still use more memory.
+- Version 1.0.0 completes the eight implementation milestones. The [setup guide](../../README.md) describes the local launch, supported world version, editing workflow and limits. Check the extraction manually at terrain boundaries. The [final measurements](#measurements-after-review) include the missed frame rate target.
