@@ -280,6 +280,7 @@ dependencies = [
 name = "blueprint"
 version = "1.0.0"
 dependencies = [
+ "proptest",
  "serde",
  "serde_json",
 ]

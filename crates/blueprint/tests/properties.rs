@@ -4,168 +4,274 @@ use blueprint::{
     ATLAS_WIDTH, BOTTOM, Bounds, Class, Decoration, Detail, MAX_BLOCKS, MAX_CHUNKS, Models,
     Occupied, Position, Selection, Shape, State, TOP, Volume, WORLD_LIMIT, title,
 };
+use proptest::prelude::*;
+use proptest::test_runner::{FileFailurePersistence, RngSeed};
 
-// deterministic splitmix64 generator so every failure replays from one seed
-struct Rng(u64);
-
-impl Rng {
-    fn seeded(salt: u64) -> (Self, u64) {
+fn prop_config(cases: u32, salt: u64) -> ProptestConfig {
+    let default = ProptestConfig::default();
+    let rng_seed = if std::env::var_os("PROPTEST_RNG_SEED").is_some() {
+        default.rng_seed
+    } else {
         let seed = std::env::var("BLUECRAFTING_PROP_SEED")
             .ok()
-            .and_then(|s| s.parse().ok())
+            .and_then(|s| s.parse::<u64>().ok())
             .unwrap_or(0x5e3d_b10c_c2a7_9411)
             ^ salt;
-        (Self(seed), seed)
-    }
-
-    fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-        z ^ (z >> 31)
-    }
-
-    fn usize(&mut self, upper: usize) -> usize {
-        (self.next() % upper as u64) as usize
-    }
-
-    fn range_i32(&mut self, lo: i32, hi: i32) -> i32 {
-        let span = lo.abs_diff(hi) as u64 + 1;
-        lo.wrapping_add((self.next() % span) as i32)
-    }
-
-    fn bool(&mut self) -> bool {
-        self.next() & 1 == 1
-    }
-
-    fn u8(&mut self) -> u8 {
-        self.next() as u8
-    }
-
-    fn anchor(&mut self) -> i32 {
-        match self.usize(6) {
-            0 => self.range_i32(-32, 32),
-            1 => self.range_i32(-20, -1),
-            2 => self.range_i32(-WORLD_LIMIT, -WORLD_LIMIT + 64),
-            3 => self.range_i32(WORLD_LIMIT - 64, WORLD_LIMIT),
-            4 => self.range_i32(-512, 512),
-            _ => self.range_i32(-100_000, 100_000),
-        }
-    }
-}
-
-fn small_bounds(rng: &mut Rng) -> Bounds {
-    let x0 = rng.anchor().clamp(-WORLD_LIMIT, WORLD_LIMIT - 35);
-    let z0 = rng.anchor().clamp(-WORLD_LIMIT, WORLD_LIMIT - 35);
-    let y0 = rng.range_i32(BOTTOM, TOP - 35);
-    let dx = rng.range_i32(0, 34);
-    let dy = rng.range_i32(0, 34);
-    let dz = rng.range_i32(0, 34);
-    Bounds {
-        min: [x0, y0, z0],
-        max: [x0 + dx, y0 + dy, z0 + dz],
-    }
-}
-
-fn sample_palette(rng: &mut Rng) -> Vec<State> {
-    let names = [
-        "minecraft:air",
-        "minecraft:cave_air",
-        "minecraft:void_air",
-        "minecraft:stone",
-        "minecraft:oak_planks",
-        "minecraft:stone_brick_stairs",
-        "minecraft:glass",
-        "minecraft:water",
-    ];
-    let mut palette = vec![State {
-        name: "minecraft:air".into(),
-        properties: BTreeMap::new(),
-    }];
-    let extras = rng.usize(7);
-    for i in 0..extras {
-        let name = names[rng.usize(names.len())].to_string();
-        let mut properties = BTreeMap::new();
-        if rng.bool() {
-            properties.insert(
-                "facing".into(),
-                ["north", "east", "south", "west"][i % 4].into(),
-            );
-        }
-        palette.push(State { name, properties });
-    }
-    palette
-}
-
-fn sample_volume(rng: &mut Rng, max_edge: i32) -> Volume {
-    let x0 = rng.anchor().clamp(-WORLD_LIMIT, WORLD_LIMIT - max_edge);
-    let z0 = rng.anchor().clamp(-WORLD_LIMIT, WORLD_LIMIT - max_edge);
-    let y0 = rng.range_i32(BOTTOM, TOP - max_edge);
-    let bounds = Bounds {
-        min: [x0, y0, z0],
-        max: [
-            x0 + rng.range_i32(0, max_edge),
-            y0 + rng.range_i32(0, max_edge),
-            z0 + rng.range_i32(0, max_edge),
-        ],
-    }
-    .validate()
-    .unwrap();
-    let palette = sample_palette(rng);
-    let mut sections = Vec::with_capacity(bounds.sections().volume() as usize);
-    for slot in 0..bounds.sections().volume() {
-        let count = bounds.section(slot).volume() as usize;
-        if rng.bool() || count == 1 {
-            sections.push(vec![rng.usize(palette.len()) as u16]);
-        } else {
-            sections.push(
-                (0..count)
-                    .map(|_| rng.usize(palette.len()) as u16)
-                    .collect(),
-            );
-        }
-    }
-    let kinds = [
-        "minecraft:sign",
-        "minecraft:banner",
-        "minecraft:decorated_pot",
-        "minecraft:item_frame",
-        "minecraft:painting",
-        "minecraft:armor_stand",
-    ];
-    let mut decorations = Vec::new();
-    for i in 0..rng.usize(8) {
-        let anchor = bounds.point(rng.usize(bounds.volume() as usize) as u32);
-        let mut details = BTreeMap::new();
-        if rng.bool() {
-            details.insert("Item".into(), r#"{"id":"minecraft:diamond"}"#.into());
-        }
-        decorations.push(Decoration {
-            id: format!("dec-{i}"),
-            kind: kinds[rng.usize(kinds.len())].into(),
-            anchor,
-            position: anchor.map(|c| f64::from(c) + 0.5),
-            rotation: [(rng.range_i32(-180, 180)) as f32, 0.0],
-            details,
-        });
-    }
-    let volume = Volume {
-        bounds,
-        palette,
-        decorations,
-        sections,
+        RngSeed::Fixed(seed)
     };
-    volume.validate().unwrap();
-    volume
+    ProptestConfig {
+        cases,
+        max_shrink_iters: 10_000,
+        rng_seed,
+        failure_persistence: Some(Box::new(FileFailurePersistence::WithSource(
+            "proptest-regressions",
+        ))),
+        ..default
+    }
 }
 
-#[test]
-fn bounds_coordinate_bijection_and_section_partition() {
-    let (mut rng, seed) = Rng::seeded(1);
-    for case in 0..300 {
-        let b = small_bounds(&mut rng);
-        assert_eq!(
+fn anchor_coord(max_edge: i32) -> impl Strategy<Value = i32> {
+    let hi = WORLD_LIMIT - max_edge;
+    prop_oneof![
+        -32i32..=32,
+        -20i32..=-1,
+        -WORLD_LIMIT..=(-WORLD_LIMIT + 64).min(hi),
+        (hi - 64).max(-WORLD_LIMIT)..=hi,
+        -512i32..=512,
+        -100_000i32..=100_000,
+    ]
+    .prop_map(move |v| v.clamp(-WORLD_LIMIT, hi))
+}
+
+fn small_bounds(max_edge: i32) -> impl Strategy<Value = Bounds> {
+    (
+        anchor_coord(max_edge),
+        BOTTOM..=(TOP - max_edge),
+        anchor_coord(max_edge),
+        0i32..=max_edge,
+        0i32..=max_edge,
+        0i32..=max_edge,
+    )
+        .prop_map(|(x0, y0, z0, dx, dy, dz)| Bounds {
+            min: [x0, y0, z0],
+            max: [x0 + dx, y0 + dy, z0 + dz],
+        })
+}
+
+#[derive(Clone, Debug)]
+struct PaletteEntrySpec {
+    name_idx: usize,
+    with_facing: bool,
+}
+
+#[derive(Clone, Debug)]
+struct DecorationSpec {
+    kind_idx: usize,
+    anchor_raw: u32,
+    yaw: i32,
+    with_item: bool,
+}
+
+#[derive(Clone, Debug)]
+struct VolumeSpec {
+    bounds: Bounds,
+    extras: Vec<PaletteEntrySpec>,
+    section_uniform: Vec<bool>,
+    section_values: Vec<u16>,
+    decorations: Vec<DecorationSpec>,
+}
+
+impl VolumeSpec {
+    fn build(&self) -> Volume {
+        let names = [
+            "minecraft:air",
+            "minecraft:cave_air",
+            "minecraft:void_air",
+            "minecraft:stone",
+            "minecraft:oak_planks",
+            "minecraft:stone_brick_stairs",
+            "minecraft:glass",
+            "minecraft:water",
+        ];
+        let mut palette = vec![State {
+            name: "minecraft:air".into(),
+            properties: BTreeMap::new(),
+        }];
+        for (i, spec) in self.extras.iter().enumerate() {
+            let mut properties = BTreeMap::new();
+            if spec.with_facing {
+                properties.insert(
+                    "facing".into(),
+                    ["north", "east", "south", "west"][i % 4].into(),
+                );
+            }
+            palette.push(State {
+                name: names[spec.name_idx % names.len()].into(),
+                properties,
+            });
+        }
+        let p_len = palette.len() as u16;
+        let bounds = self.bounds.validate().unwrap();
+        let mut cursor = 0usize;
+        let mut next_val = || {
+            let v = self.section_values[cursor % self.section_values.len()] % p_len;
+            cursor += 1;
+            v
+        };
+        let mut sections = Vec::with_capacity(bounds.sections().volume() as usize);
+        for slot in 0..bounds.sections().volume() {
+            let count = bounds.section(slot).volume() as usize;
+            let uniform = self.section_uniform[slot as usize % self.section_uniform.len()];
+            if uniform || count == 1 {
+                sections.push(vec![next_val()]);
+            } else {
+                sections.push((0..count).map(|_| next_val()).collect());
+            }
+        }
+        let kinds = [
+            "minecraft:sign",
+            "minecraft:banner",
+            "minecraft:decorated_pot",
+            "minecraft:item_frame",
+            "minecraft:painting",
+            "minecraft:armor_stand",
+        ];
+        let vol = bounds.volume();
+        let decorations = self
+            .decorations
+            .iter()
+            .enumerate()
+            .map(|(i, d)| {
+                let anchor = bounds.point(d.anchor_raw % vol);
+                let mut details = BTreeMap::new();
+                if d.with_item {
+                    details.insert("Item".into(), r#"{"id":"minecraft:diamond"}"#.into());
+                }
+                Decoration {
+                    id: format!("dec-{i}"),
+                    kind: kinds[d.kind_idx % kinds.len()].into(),
+                    anchor,
+                    position: anchor.map(|c| f64::from(c) + 0.5),
+                    rotation: [d.yaw as f32, 0.0],
+                    details,
+                }
+            })
+            .collect();
+        let v = Volume {
+            bounds,
+            palette,
+            decorations,
+            sections,
+        };
+        v.validate().unwrap();
+        v
+    }
+}
+
+fn volume_spec(max_edge: i32) -> impl Strategy<Value = VolumeSpec> {
+    let entry = (0usize..8, any::<bool>()).prop_map(|(name_idx, with_facing)| PaletteEntrySpec {
+        name_idx,
+        with_facing,
+    });
+    let dec = (0usize..6, 0u32..8192, -180i32..=180, any::<bool>()).prop_map(
+        |(kind_idx, anchor_raw, yaw, with_item)| DecorationSpec {
+            kind_idx,
+            anchor_raw,
+            yaw,
+            with_item,
+        },
+    );
+    (
+        small_bounds(max_edge),
+        prop::collection::vec(entry, 0..=6),
+        prop::collection::vec(any::<bool>(), 1..=16),
+        prop::collection::vec(0u16..16, 1..=128),
+        prop::collection::vec(dec, 0..=7),
+    )
+        .prop_map(
+            |(bounds, extras, section_uniform, section_values, decorations)| VolumeSpec {
+                bounds,
+                extras,
+                section_uniform,
+                section_values,
+                decorations,
+            },
+        )
+}
+
+#[derive(Clone, Debug)]
+enum SelectionOp {
+    Suggest {
+        key_raw: usize,
+        class_idx: usize,
+        outside: bool,
+    },
+    Override {
+        key_raw: usize,
+        decision: Option<bool>,
+    },
+}
+
+fn selection_op() -> impl Strategy<Value = SelectionOp> {
+    prop_oneof![
+        (0usize..4096, 0usize..4, any::<bool>()).prop_map(|(key_raw, class_idx, outside)| {
+            SelectionOp::Suggest {
+                key_raw,
+                class_idx,
+                outside,
+            }
+        }),
+        (
+            0usize..4096,
+            prop_oneof![Just(None), Just(Some(false)), Just(Some(true))],
+        )
+            .prop_map(|(key_raw, decision)| SelectionOp::Override { key_raw, decision }),
+    ]
+}
+
+fn extreme_bounds() -> impl Strategy<Value = Bounds> {
+    let general = (
+        (-WORLD_LIMIT - 20)..=(WORLD_LIMIT + 20),
+        (BOTTOM - 5)..=(TOP + 5),
+        (-WORLD_LIMIT - 20)..=(WORLD_LIMIT + 20),
+        any::<bool>(),
+        -5i32..=2000,
+        (-WORLD_LIMIT - 20)..=(WORLD_LIMIT + 20),
+        -5i32..=400,
+        any::<bool>(),
+        -5i32..=2000,
+        (-WORLD_LIMIT - 20)..=(WORLD_LIMIT + 20),
+    )
+        .prop_map(|(x0, y0, z0, rel_x, dx, x1, dy, rel_z, dz, z1)| Bounds {
+            min: [x0, y0, z0],
+            max: [
+                if rel_x { x0.saturating_add(dx) } else { x1 },
+                y0.saturating_add(dy),
+                if rel_z { z0.saturating_add(dz) } else { z1 },
+            ],
+        });
+    // exercise exact MAX_BLOCKS (500 * 320 * 400 = 64,000,000) and MAX_CHUNKS (64 * 64 = 4,096) limits
+    let near_max_blocks = (-1i32..=1, -1i32..=1).prop_map(|(dw, dd)| Bounds {
+        min: [0, BOTTOM, 0],
+        max: [499 + dw, BOTTOM + 319, 399 + dd],
+    });
+    let near_max_chunks = (-1i32..=1, -1i32..=1).prop_map(|(dx, dz)| Bounds {
+        min: [0, 0, 0],
+        max: [64 * 16 - 1 + dx, 0, 64 * 16 - 1 + dz],
+    });
+    prop_oneof![
+        8 => general,
+        1 => near_max_blocks,
+        1 => near_max_chunks,
+    ]
+}
+
+proptest! {
+    #![proptest_config(prop_config(512, 1))]
+
+    #[test]
+    fn bounds_coordinate_bijection_and_section_partition(b in small_bounds(22)) {
+        prop_assert_eq!(
             Bounds::from_corners(
                 [b.min[0], b.min[2]],
                 [b.max[0], b.max[2]],
@@ -177,65 +283,43 @@ fn bounds_coordinate_bijection_and_section_partition() {
                 [b.min[0], b.min[2]],
                 b.min[1],
                 b.max[1]
-            ),
-            "seed={seed} case={case} bounds={b:?}"
+            )
         );
-        assert_eq!(b.validate(), Ok(b), "seed={seed} case={case} bounds={b:?}");
+        prop_assert_eq!(b.validate(), Ok(b));
 
         let [w, h, d] = b.size();
-        assert_eq!(b.volume(), w * h * d, "seed={seed} case={case}");
-        assert_eq!(
-            b.sections().size(),
-            b.section_counts(),
-            "seed={seed} case={case} bounds={b:?}"
-        );
+        prop_assert_eq!(b.volume(), w * h * d);
+        prop_assert_eq!(b.sections().size(), b.section_counts());
 
-        // verify every point inside the crop round-trips through key and offset
         for key in 0..b.volume() {
             let p = b.point(key);
-            assert!(b.contains(p), "seed={seed} case={case} key={key} p={p:?}");
-            assert_eq!(b.key(p), Some(key), "seed={seed} case={case} p={p:?}");
-            assert_eq!(b.offset(p), key, "seed={seed} case={case} p={p:?}");
+            prop_assert!(b.contains(p), "key={} p={:?}", key, p);
+            prop_assert_eq!(b.key(p), Some(key));
+            prop_assert_eq!(b.offset(p), key);
         }
 
-        // points just outside each of the six faces must be rejected
         for axis in 0..3 {
             let mut below = b.min;
             below[axis] = below[axis].saturating_sub(1);
             if below[axis] < b.min[axis] {
-                assert!(
-                    !b.contains(below),
-                    "seed={seed} case={case} below={below:?}"
-                );
-                assert_eq!(b.key(below), None, "seed={seed} case={case}");
+                prop_assert!(!b.contains(below));
+                prop_assert_eq!(b.key(below), None);
             }
             let mut above = b.max;
             above[axis] = above[axis].saturating_add(1);
             if above[axis] > b.max[axis] {
-                assert!(
-                    !b.contains(above),
-                    "seed={seed} case={case} above={above:?}"
-                );
-                assert_eq!(b.key(above), None, "seed={seed} case={case}");
+                prop_assert!(!b.contains(above));
+                prop_assert_eq!(b.key(above), None);
             }
         }
 
-        // sections must form a disjoint partition covering every cell exactly once
         let mut seen = vec![0u8; b.volume() as usize];
         let mut total = 0u32;
         for slot in 0..b.sections().volume() {
             let sec = b.section(slot);
-            assert_eq!(
-                sec.validate(),
-                Ok(sec),
-                "seed={seed} case={case} slot={slot}"
-            );
+            prop_assert_eq!(sec.validate(), Ok(sec));
             for axis in 0..3 {
-                assert_eq!(
-                    sec.min[axis].div_euclid(16),
-                    sec.max[axis].div_euclid(16),
-                    "seed={seed} case={case} sec={sec:?}"
-                );
+                prop_assert_eq!(sec.min[axis].div_euclid(16), sec.max[axis].div_euclid(16));
             }
             total += sec.volume();
             for local in 0..sec.volume() {
@@ -244,41 +328,20 @@ fn bounds_coordinate_bijection_and_section_partition() {
                 seen[key as usize] += 1;
             }
         }
-        assert_eq!(total, b.volume(), "seed={seed} case={case}");
-        assert!(
-            seen.iter().all(|&c| c == 1),
-            "seed={seed} case={case} bounds={b:?}"
-        );
+        prop_assert_eq!(total, b.volume());
+        prop_assert!(seen.iter().all(|&c| c == 1));
     }
 }
 
-#[test]
-fn bounds_validation_matches_limits_across_extremes() {
-    let (mut rng, seed) = Rng::seeded(2);
-    for case in 0..500 {
-        let min = [
-            rng.range_i32(-WORLD_LIMIT - 20, WORLD_LIMIT + 20),
-            rng.range_i32(BOTTOM - 5, TOP + 5),
-            rng.range_i32(-WORLD_LIMIT - 20, WORLD_LIMIT + 20),
-        ];
-        let max = [
-            if rng.bool() {
-                min[0].saturating_add(rng.range_i32(-5, 2000))
-            } else {
-                rng.range_i32(-WORLD_LIMIT - 20, WORLD_LIMIT + 20)
-            },
-            min[1].saturating_add(rng.range_i32(-5, 400)),
-            if rng.bool() {
-                min[2].saturating_add(rng.range_i32(-5, 2000))
-            } else {
-                rng.range_i32(-WORLD_LIMIT - 20, WORLD_LIMIT + 20)
-            },
-        ];
-        let b = Bounds { min, max };
-        let height_ok = min[1] >= BOTTOM && max[1] <= TOP && min[1] <= max[1];
+proptest! {
+    #![proptest_config(prop_config(1024, 2))]
+
+    #[test]
+    fn bounds_validation_matches_limits_across_extremes(b in extreme_bounds()) {
+        let height_ok = b.min[1] >= BOTTOM && b.max[1] <= TOP && b.min[1] <= b.max[1];
         let horiz_ok = [0, 2]
             .into_iter()
-            .all(|i| min[i] >= -WORLD_LIMIT && max[i] <= WORLD_LIMIT && min[i] <= max[i]);
+            .all(|i| b.min[i] >= -WORLD_LIMIT && b.max[i] <= WORLD_LIMIT && b.min[i] <= b.max[i]);
         let expected_ok = if height_ok && horiz_ok {
             let [w, h, d] = b.size();
             let [sx, _, sz] = b.section_counts();
@@ -287,74 +350,73 @@ fn bounds_validation_matches_limits_across_extremes() {
         } else {
             false
         };
-        assert_eq!(
-            b.validate().is_ok(),
-            expected_ok,
-            "seed={seed} case={case} bounds={b:?}"
+        prop_assert_eq!(b.validate().is_ok(), expected_ok, "bounds={:?}", b);
+    }
+
+    #[test]
+    fn title_validation_matches_trimmed_length_and_control_rules(
+        chars in prop::collection::vec(
+            prop::sample::select(vec![
+                'a', 'Z', '0', ' ', '\t', '\n', '\r', '\0', 'é', '中', '🏰', '-', '_', '.',
+            ]),
+            0..=115,
+        )
+    ) {
+        let s: String = chars.into_iter().collect();
+        let trimmed = s.trim();
+        let valid = !trimmed.is_empty()
+            && trimmed.chars().count() <= 100
+            && !trimmed.chars().any(char::is_control);
+        prop_assert_eq!(
+            title(&s),
+            if valid {
+                Ok(trimmed)
+            } else {
+                Err("Use a name with 1 to 100 characters on one line.")
+            }
         );
     }
 }
 
-#[test]
-fn volume_encode_decode_expand_and_rows_round_trip() {
-    let (mut rng, seed) = Rng::seeded(3);
-    for case in 0..160 {
-        let v = sample_volume(&mut rng, 20);
-        let bytes = v
-            .encode()
-            .unwrap_or_else(|e| panic!("seed={seed} case={case}: {e}"));
-        let decoded =
-            Volume::decode(&bytes).unwrap_or_else(|e| panic!("seed={seed} case={case}: {e}"));
-        assert_eq!(decoded, v, "seed={seed} case={case}");
+proptest! {
+    #![proptest_config(prop_config(256, 3))]
 
-        // any truncation or trailing byte must be rejected cleanly
+    #[test]
+    fn volume_encode_decode_expand_and_rows_round_trip(spec in volume_spec(18)) {
+        let v = spec.build();
+        let bytes = v.encode().unwrap();
+        let decoded = Volume::decode(&bytes).unwrap();
+        prop_assert_eq!(&decoded, &v);
+
         for cut in [0, 1, 3, 4, bytes.len() / 2, bytes.len() - 1] {
-            assert!(
-                Volume::decode(&bytes[..cut]).is_err(),
-                "seed={seed} case={case} cut={cut}"
-            );
+            prop_assert!(Volume::decode(&bytes[..cut]).is_err(), "cut={}", cut);
         }
         let mut extended = bytes.clone();
         extended.push(0);
-        assert!(
-            Volume::decode(&extended).is_err(),
-            "seed={seed} case={case} trailing byte accepted"
-        );
+        prop_assert!(Volume::decode(&extended).is_err());
 
         let expanded = v.expand();
-        assert_eq!(expanded.len(), v.bounds.volume() as usize);
+        prop_assert_eq!(expanded.len(), v.bounds.volume() as usize);
         let mut brute_nonempty = v.decorations.iter().filter(|d| !d.attached()).count() as u32;
         for (key, &slot) in expanded.iter().enumerate() {
             let p = v.bounds.point(key as u32);
             let state = v.at(p).expect("point inside bounds");
-            assert_eq!(
-                state, &v.palette[slot as usize],
-                "seed={seed} case={case} p={p:?}"
-            );
-            assert_eq!(v.identifier(key as u32), Some(state.name.as_str()));
+            prop_assert_eq!(state, &v.palette[slot as usize]);
+            prop_assert_eq!(v.identifier(key as u32), Some(state.name.as_str()));
             if !state.air() {
                 brute_nonempty += 1;
             }
         }
-        assert_eq!(
-            v.nonempty_count(),
-            brute_nonempty,
-            "seed={seed} case={case}"
-        );
+        prop_assert_eq!(v.nonempty_count(), brute_nonempty);
 
         for (i, d) in v.decorations.iter().enumerate() {
             let dk = v.decoration_key(i);
-            assert_eq!(
-                v.anchor(dk),
-                Some(d.anchor),
-                "seed={seed} case={case} dec={i}"
-            );
+            prop_assert_eq!(v.anchor(dk), Some(d.anchor));
             if !d.attached() {
-                assert_eq!(v.identifier(dk), Some(d.kind.as_str()));
+                prop_assert_eq!(v.identifier(dk), Some(d.kind.as_str()));
             }
         }
 
-        // layer row visits must cover every cell in that layer once with matching palette slots
         let [w, h, d] = v.bounds.size();
         let plane = (w * d) as usize;
         for layer in [0, h / 2, h - 1] {
@@ -363,17 +425,14 @@ fn volume_encode_decode_expand_and_rows_round_trip() {
                 for i in 0..width {
                     let key = start as usize + i;
                     let slot = row[if row.len() == 1 { 0 } else { i }];
-                    assert_eq!(expanded[key], slot, "seed={seed} case={case} layer={layer}");
+                    assert_eq!(expanded[key], slot);
                     let offset = key - layer as usize * plane;
                     visited[offset] += 1;
                 }
                 Ok(())
             })
             .unwrap();
-            assert!(
-                visited.iter().all(|&c| c == 1),
-                "seed={seed} case={case} layer={layer}"
-            );
+            prop_assert!(visited.iter().all(|&c| c == 1));
         }
         let mut out_of_range = 0usize;
         v.try_visit_rows(Some(h), |_, _, _| -> Result<(), ()> {
@@ -381,21 +440,25 @@ fn volume_encode_decode_expand_and_rows_round_trip() {
             Ok(())
         })
         .unwrap();
-        assert_eq!(out_of_range, 0, "seed={seed} case={case}");
+        prop_assert_eq!(out_of_range, 0);
     }
-}
 
-#[test]
-fn selection_masks_decode_and_occupied_invariants() {
-    let (mut rng, seed) = Rng::seeded(4);
-    let classes = [
-        Class::Unassessed,
-        Class::Construction,
-        Class::Terrain,
-        Class::Uncertain,
-    ];
-    for case in 0..160 {
-        let v = sample_volume(&mut rng, 18);
+    #[test]
+    fn selection_masks_decode_and_occupied_invariants(
+        spec in volume_spec(16),
+        ops in prop::collection::vec(selection_op(), 0..=40),
+        same_proposal in any::<bool>(),
+        proposal_classes in prop::collection::vec(0usize..4, 1..=64),
+        flip_raw in 0usize..4096,
+        bad_raw in 0usize..4096,
+    ) {
+        let classes = [
+            Class::Unassessed,
+            Class::Construction,
+            Class::Terrain,
+            Class::Uncertain,
+        ];
+        let v = spec.build();
         let expanded = v.expand();
         let total_keys = v.bounds.volume() as usize + v.decorations.len();
         let mut s = Selection::new(&v);
@@ -403,7 +466,6 @@ fn selection_masks_decode_and_occupied_invariants() {
         let mut exp_outside = vec![false; total_keys];
         let mut exp_decision = vec![None::<bool>; total_keys];
 
-        // track which keys are editable (non-air blocks and free decorations)
         let editable = |k: usize| -> bool {
             if k < expanded.len() {
                 !v.palette[expanded[k] as usize].air()
@@ -412,59 +474,48 @@ fn selection_masks_decode_and_occupied_invariants() {
             }
         };
 
-        for _ in 0..80 {
-            let k = rng.usize(total_keys);
-            if k >= expanded.len() && v.decorations[k - expanded.len()].attached() {
-                continue;
-            }
-            if rng.bool() {
-                let class = classes[rng.usize(4)];
-                let outside = rng.bool();
-                s.set_suggestion(k as u32, class, outside);
-                exp_class[k] = class;
-                exp_outside[k] = outside;
-            } else if editable(k) {
-                let decision = match rng.usize(3) {
-                    0 => None,
-                    1 => Some(false),
-                    _ => Some(true),
-                };
-                s.set_override(k as u32, decision);
-                exp_decision[k] = decision;
+        for op in ops {
+            match op {
+                SelectionOp::Suggest {
+                    key_raw,
+                    class_idx,
+                    outside,
+                } => {
+                    let k = key_raw % total_keys;
+                    if k >= expanded.len() && v.decorations[k - expanded.len()].attached() {
+                        continue;
+                    }
+                    let class = classes[class_idx];
+                    s.set_suggestion(k as u32, class, outside);
+                    exp_class[k] = class;
+                    exp_outside[k] = outside;
+                }
+                SelectionOp::Override { key_raw, decision } => {
+                    let k = key_raw % total_keys;
+                    if editable(k) {
+                        s.set_override(k as u32, decision);
+                        exp_decision[k] = decision;
+                    }
+                }
             }
         }
 
-        // check every bitmask accessor against the independent model
         for k in 0..total_keys {
             let ku = k as u32;
-            assert_eq!(s.class(ku), exp_class[k], "seed={seed} case={case} k={k}");
-            assert_eq!(
-                s.outside(ku),
-                exp_outside[k],
-                "seed={seed} case={case} k={k}"
-            );
-            assert_eq!(
-                s.decision(ku),
-                exp_decision[k],
-                "seed={seed} case={case} k={k}"
-            );
+            prop_assert_eq!(s.class(ku), exp_class[k]);
+            prop_assert_eq!(s.outside(ku), exp_outside[k]);
+            prop_assert_eq!(s.decision(ku), exp_decision[k]);
             let want_included = match exp_decision[k] {
                 Some(b) => b,
                 None => !exp_outside[k] && exp_class[k] != Class::Terrain,
             };
-            assert_eq!(
-                s.included(ku),
-                want_included,
-                "seed={seed} case={case} k={k}"
-            );
+            prop_assert_eq!(s.included(ku), want_included);
         }
-        assert_eq!(
+        prop_assert_eq!(
             s.assessed(),
-            exp_class.iter().any(|&c| c != Class::Unassessed),
-            "seed={seed} case={case}"
+            exp_class.iter().any(|&c| c != Class::Unassessed)
         );
 
-        // occupied must match brute-force scan of included solid blocks and free decorations
         let mut min = [i32::MAX; 3];
         let mut max = [i32::MIN; 3];
         let mut count = 0u32;
@@ -490,23 +541,19 @@ fn selection_masks_decode_and_occupied_invariants() {
             bounds: Bounds { min, max },
             count,
         });
-        assert_eq!(s.occupied(&v), expected_occupied, "seed={seed} case={case}");
+        prop_assert_eq!(s.occupied(&v), expected_occupied);
+        prop_assert_eq!(Selection::decode(s.bytes().to_vec(), &v), Ok(s.clone()));
 
-        // valid selection round-trips through decode
-        assert_eq!(
-            Selection::decode(s.bytes().to_vec(), &v),
-            Ok(s.clone()),
-            "seed={seed} case={case}"
-        );
-
-        // apply_suggestions preserves manual overrides and footprint, updates only class
+        // exercise both identical and differing proposals so unchanged returns Ok(false)
         let mut proposal = Selection::new(&v);
         let mut any_class_diff = false;
         for k in 0..total_keys {
-            let class = if k >= expanded.len() && v.decorations[k - expanded.len()].attached() {
+            let class = if same_proposal {
+                exp_class[k]
+            } else if k >= expanded.len() && v.decorations[k - expanded.len()].attached() {
                 Class::Unassessed
             } else {
-                classes[rng.usize(4)]
+                classes[proposal_classes[k % proposal_classes.len()]]
             };
             proposal.set_suggestion(k as u32, class, exp_outside[k]);
             if class != exp_class[k] {
@@ -514,45 +561,38 @@ fn selection_masks_decode_and_occupied_invariants() {
             }
         }
         let mut applied = s.clone();
-        assert_eq!(
-            applied.apply_suggestions(&proposal),
-            Ok(any_class_diff),
-            "seed={seed} case={case}"
-        );
+        prop_assert_eq!(applied.apply_suggestions(&proposal), Ok(any_class_diff));
         for k in 0..total_keys {
             let ku = k as u32;
-            assert_eq!(applied.decision(ku), exp_decision[k]);
-            assert_eq!(applied.outside(ku), exp_outside[k]);
-            assert_eq!(applied.class(ku), proposal.class(ku));
+            prop_assert_eq!(applied.decision(ku), exp_decision[k]);
+            prop_assert_eq!(applied.outside(ku), exp_outside[k]);
+            prop_assert_eq!(applied.class(ku), proposal.class(ku));
         }
 
-        // changing any footprint bit causes apply_suggestions to fail without mutating self
         let mut mismatch = proposal.clone();
-        let flip = rng.usize(total_keys);
+        let flip = flip_raw % total_keys;
         mismatch.set_suggestion(flip as u32, Class::Unassessed, !exp_outside[flip]);
         let before = applied.clone();
-        assert!(applied.apply_suggestions(&mismatch).is_err());
-        assert_eq!(applied, before);
+        prop_assert!(applied.apply_suggestions(&mismatch).is_err());
+        prop_assert_eq!(&applied, &before);
 
-        // clear_suggestions clears class only, preserving overrides and footprint
         applied.clear_suggestions();
-        assert!(!applied.assessed());
+        prop_assert!(!applied.assessed());
         for k in 0..total_keys {
             let ku = k as u32;
-            assert_eq!(applied.class(ku), Class::Unassessed);
-            assert_eq!(applied.decision(ku), exp_decision[k]);
-            assert_eq!(applied.outside(ku), exp_outside[k]);
+            prop_assert_eq!(applied.class(ku), Class::Unassessed);
+            prop_assert_eq!(applied.decision(ku), exp_decision[k]);
+            prop_assert_eq!(applied.outside(ku), exp_outside[k]);
         }
 
-        // invalid bytes: high bits, conflicting manual bits, or manual override on air
+        let idx = bad_raw % total_keys;
         let mut bad = s.bytes().to_vec();
-        let idx = rng.usize(total_keys);
         bad[idx] |= 0x20;
-        assert!(Selection::decode(bad, &v).is_err());
+        prop_assert!(Selection::decode(bad, &v).is_err());
 
         let mut both_manual = s.bytes().to_vec();
         both_manual[idx] = (both_manual[idx] & !24) | 24;
-        assert!(Selection::decode(both_manual, &v).is_err());
+        prop_assert!(Selection::decode(both_manual, &v).is_err());
 
         if let Some(air_key) = expanded
             .iter()
@@ -560,53 +600,60 @@ fn selection_masks_decode_and_occupied_invariants() {
         {
             let mut air_edit = s.bytes().to_vec();
             air_edit[air_key] = (air_edit[air_key] & !24) | 8;
-            assert!(
-                Selection::decode(air_edit, &v).is_err(),
-                "seed={seed} case={case} air edit accepted at {air_key}"
-            );
+            prop_assert!(Selection::decode(air_edit, &v).is_err());
         }
     }
-}
 
-#[test]
-fn models_encode_decode_round_trip_and_reject_corrupt_bytes() {
-    let (mut rng, seed) = Rng::seeded(5);
-    for case in 0..100 {
-        let v = sample_volume(&mut rng, 10);
-        let face_count = rng.usize(12) + 1;
+    #[test]
+    fn models_encode_decode_round_trip_and_reject_corrupt_bytes(
+        spec in volume_spec(10),
+        face_count in 1usize..=12,
+        face_vals in prop::collection::vec(-100i32..=100, 1..=32),
+        shape_seeds in prop::collection::vec((0u32..32, 0u32..32, 0u8..64, 0u8..4, 0u8..8, any::<u16>(), any::<bool>()), 1..=16),
+        include_extras in prop::collection::vec(any::<bool>(), 1..=8),
+        rows in 1usize..=3,
+        pixel_fill in any::<u8>(),
+        cut_raw in 0usize..65536,
+    ) {
+        let v = spec.build();
+        let mut fi = 0usize;
         let faces: Vec<_> = (0..face_count)
             .map(|_| {
                 std::array::from_fn(|_| {
-                    std::array::from_fn(|_| rng.range_i32(-100, 100) as f32 * 0.25)
+                    std::array::from_fn(|_| {
+                        let val = face_vals[fi % face_vals.len()] as f32 * 0.25;
+                        fi += 1;
+                        val
+                    })
                 })
             })
             .collect();
-        let make_shape = |rng: &mut Rng| {
-            let a = rng.usize(face_count + 1) as u32;
-            let b = rng.usize(face_count + 1) as u32;
+        let make_shape = |i: usize| {
+            let (a, b, opaque, liquid, level, join, missing) = shape_seeds[i % shape_seeds.len()];
+            let lo = a % (face_count as u32 + 1);
+            let hi = b % (face_count as u32 + 1);
             Shape {
-                start: a.min(b),
-                end: a.max(b),
-                opaque: rng.u8() & 63,
-                liquid: rng.u8() & 3,
-                level: rng.u8() & 7,
-                join: rng.next() as u16,
-                missing: rng.bool(),
+                start: lo.min(hi),
+                end: lo.max(hi),
+                opaque,
+                liquid,
+                level,
+                join,
+                missing,
             }
         };
-        let states = (0..v.palette.len()).map(|_| make_shape(&mut rng)).collect();
+        let states = (0..v.palette.len()).map(&make_shape).collect();
         let mut extras = Vec::new();
         for (i, d) in v.decorations.iter().enumerate() {
-            if rng.bool() {
+            if include_extras[i % include_extras.len()] {
                 extras.push(Detail {
-                    shape: make_shape(&mut rng),
+                    shape: make_shape(v.palette.len() + i),
                     key: v.decoration_key(i),
                     anchor: v.bounds.offset(d.anchor),
                 });
             }
         }
-        let rows = rng.usize(3) + 1;
-        let pixels = vec![rng.u8(); rows * ATLAS_WIDTH * 4];
+        let pixels = vec![pixel_fill; rows * ATLAS_WIDTH * 4];
         let mut names = BTreeMap::new();
         names.insert("minecraft:stone".into(), "Stone".into());
         let models = Models {
@@ -616,68 +663,29 @@ fn models_encode_decode_round_trip_and_reject_corrupt_bytes() {
             extras,
             pixels,
         };
-        let encoded = models
-            .encode()
-            .unwrap_or_else(|e| panic!("seed={seed} case={case}: {e}"));
-        let decoded =
-            Models::decode(&encoded, &v).unwrap_or_else(|e| panic!("seed={seed} case={case}: {e}"));
-        assert_eq!(decoded.names, models.names);
-        assert_eq!(decoded.faces, models.faces);
-        assert_eq!(decoded.pixels, models.pixels);
-        assert_eq!(decoded.states.len(), models.states.len());
-        assert_eq!(decoded.extras.len(), models.extras.len());
+        let encoded = models.encode().unwrap();
+        let decoded = Models::decode(&encoded, &v).unwrap();
+        prop_assert_eq!(&decoded.names, &models.names);
+        prop_assert_eq!(&decoded.faces, &models.faces);
+        prop_assert_eq!(&decoded.pixels, &models.pixels);
+        prop_assert_eq!(decoded.states.len(), models.states.len());
+        prop_assert_eq!(decoded.extras.len(), models.extras.len());
 
-        // icons decode succeeds iff extras is empty
-        assert_eq!(
+        prop_assert_eq!(
             Models::icons(&encoded, v.palette.len()).is_ok(),
-            models.extras.is_empty(),
-            "seed={seed} case={case}"
+            models.extras.is_empty()
         );
 
-        // any truncation (including whole missing texture rows) or trailing data must fail cleanly
-        let cut = rng.usize(encoded.len());
-        assert!(
-            Models::decode(&encoded[..cut], &v).is_err(),
-            "seed={seed} case={case} cut={cut}"
-        );
+        let cut = cut_raw % encoded.len();
+        prop_assert!(Models::decode(&encoded[..cut], &v).is_err(), "cut={}", cut);
         if models.pixels.len() >= 2 * ATLAS_WIDTH * 4 {
-            assert!(
-                Models::decode(&encoded[..encoded.len() - ATLAS_WIDTH * 4], &v).is_err(),
-                "seed={seed} case={case} missing full texture row accepted"
-            );
+            prop_assert!(Models::decode(&encoded[..encoded.len() - ATLAS_WIDTH * 4], &v).is_err());
         }
         let mut extra_row = encoded.clone();
         extra_row.resize(encoded.len() + ATLAS_WIDTH * 4, 255);
-        assert!(Models::decode(&extra_row, &v).is_err());
+        prop_assert!(Models::decode(&extra_row, &v).is_err());
         let mut unaligned = encoded.clone();
         unaligned.push(1);
-        assert!(Models::decode(&unaligned, &v).is_err());
-    }
-}
-
-#[test]
-fn title_validation_matches_trimmed_length_and_control_rules() {
-    let (mut rng, seed) = Rng::seeded(6);
-    let alphabet = [
-        'a', 'Z', '0', ' ', '\t', '\n', '\r', '\0', 'é', '中', '🏰', '-', '_', '.',
-    ];
-    for case in 0..400 {
-        let len = rng.usize(120);
-        let s: String = (0..len)
-            .map(|_| alphabet[rng.usize(alphabet.len())])
-            .collect();
-        let trimmed = s.trim();
-        let valid = !trimmed.is_empty()
-            && trimmed.chars().count() <= 100
-            && !trimmed.chars().any(char::is_control);
-        assert_eq!(
-            title(&s),
-            if valid {
-                Ok(trimmed)
-            } else {
-                Err("Use a name with 1 to 100 characters on one line.")
-            },
-            "seed={seed} case={case} input={s:?}"
-        );
+        prop_assert!(Models::decode(&unaligned, &v).is_err());
     }
 }
