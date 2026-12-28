@@ -8,7 +8,7 @@ Answer two questions separately. What should the player bring to the build? What
 
 The [Materials panel](user-interface.md#viewer-layout) starts closed and opens from the left. Blocks and Raw resources share the same scope, either the whole build or the current layer. Use included block coordinates and distinct decorative entity identities. Count each position and decoration once. Include hidden interior blocks. Excluded terrain, inventory contents and transient previews contribute nothing.
 
-Keep occupied positions, placeable items and raw resources separate. Group items by what the player must carry. Two stairs with different orientations use the same item. Preserve their orientations for [rendering](rendering.md). Show a small 3D block icon, the name and one total for each item, without a stack breakdown or a summary count, as recorded in [D14](../decisions/README.md#d14-show-only-what-the-player-needs-in-the-viewer).
+Keep occupied positions, placeable items and raw resources separate. Group items by what the player must carry. Use the item name for supplies, even when it shares an ID with a block. For example, inspect Wheat Crops, plant Wheat Seeds and gather nine Wheat for one Hay Bale. Two stairs with different orientations use the same item. Preserve their orientations for [rendering](rendering.md). Show a small 3D block icon, the name and one total for each item, without a stack breakdown or a summary count, as recorded in [D14](../decisions/README.md#d14-show-only-what-the-player-needs-in-the-viewer).
 
 ### Counting rules
 

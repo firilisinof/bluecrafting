@@ -100,7 +100,7 @@ fn label(game: &GameData, id: &str) -> String {
     match id {
         "water" => "Water source".into(),
         "lava" => "Lava source".into(),
-        _ => game.label(id),
+        _ => game.item_label(id),
     }
 }
 

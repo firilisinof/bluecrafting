@@ -73,3 +73,11 @@ Starting with no stock, nine stone brick stairs require 20 stone. Adding two bri
 - Both lists now sort every total from largest to smallest. Unknown amounts come last. The [example](../specifications/materials.md#harbor-gate) records the difference in order. The reopened academy starts with 173,374 cobblestone, 26,166 andesite and 23,193 coal. The tab, layer scope and whole-build scope each start at the top after a switch. Stepping from layer 1 to 2 kept a 200 px offset. Verified all 93 academy rows and reran the separate layer plans, Harbor Gate, smithy, missing recipe and registry checks.
 - Used a saved wall with 16 spruce planks and two frames in the browser. Saw 4 spruce logs, 2 oak logs, 2 leather, 1 rabbit's foot and an unknown written book. Verified each layer separately. The original 47 browser checks passed before the changes. The 75 workspace tests, both Clippy checks, formatting and the diff check passed after them.
 - Next, repeat all checks at the revised commit and request the M07 review.
+
+### M07.4 · 2026-12-28 · Distinguish item names from block names
+
+- Claude Opus 5.6 at high effort requested changes on `f5895ea..82a6243`. A hay bale cost 9 Wheat Crops. Found the same wrong name at row 8, column 29 of the picture index. Reproduced it with a two-name Rust fixture and in Chrome 159 on the M1 Max. Of six keys with both a block and an item name in the local English language file, only wheat has different names.
+- The two supply lists now prefer the item name. Picks and warnings keep the block name. Checked 9 Wheat from one bale alongside 12 Wheat Seeds from 12 growing plants. The inspected plant still read Wheat Crops. The rebuilt picture index reads Wheat and Wheat Seeds side by side.
+- Addressed both optional comments. Added 12 px below a picture failure and checked the gap above the first row in both lists. Added the framed drop and unknown book to the browser suite alongside framed Wheat. Verified all three names and quantities for the whole wall and both occupied frame layers. Reviewed the new screenshots. No visual exceptions.
+- Formatting, all 76 workspace tests, native and WebAssembly Clippy, the diff check and the Harvest, Missing-recipe, Materials and Catalog browser checks passed.
+- Next, repeat the affected cases and ask for the M07 re-review.

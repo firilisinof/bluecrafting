@@ -111,6 +111,8 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
         })
         const resources=await pictures(page)
         console.log('Verified icons for',resources.length,'distinct raw or unresolved items')
+        assert.ok(resources.some(m=>m.name==='Wheat'))
+        assert.ok(!resources.some(m=>m.name==='Wheat Crops'))
         assert.deepEqual(await page.locator('.item-rows li').filter({hasText:'?'}).locator('span:first-of-type').allInnerTexts(),
             ['Chipped Anvil','Damaged Anvil'])
         assert.equal(await page.locator('.materials .placement-notes').count(),1)

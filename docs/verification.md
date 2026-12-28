@@ -84,6 +84,7 @@ target/debug/examples/check_plan "$BLUEPRINTS_JAR"
 node tests/browser/raw.cjs
 node tests/browser/missing-recipe.cjs
 node tests/browser/smithy.cjs
+node tests/browser/harvest.cjs
 node tests/browser/resources.cjs
 cargo run --locked -p materials --example check_items -- "$BLUEPRINTS_JAR"
 ```
@@ -100,7 +101,7 @@ Sections samples adjacent uncertain and removed faces on light calcite and dark 
 
 Academy compares detection with hand labels from the private ZIP at Z 1,199. The path includes grass along its edges. The hill sample omits a torch and the pillars omit leaves. Cross-check an upright slice through the tower at X 704. Use a separate comparison at Z 1,250 for the mixed foundation, high walk, natural rock and the edge of a sloped path. Count the material inside the mixed foundation as part of the build, including ore. Exclude soil under the path. Use Box to exclude the entire revealed crop. Compare the count and history size across Undo and Redo. Revert that edit, correct only the disagreements, rerun detection and save. Disconnect both inputs, restart and compare the crop, all decisions, both sets of labels and all material totals. Keep world data outside the repository.
 
-Check_plan starts with the reported raw items and produces the requested items using a running inventory of spares and furnace capacity. Exercise each default alone at three quantities and all products together in both orders. Raw switches tabs on all six Harbor Gate layers, changes the cut and scope independently and checks updates after an edit and Undo. Missing-recipe removes a model and its conversion routes in a temporary archive, then checks the question mark, known totals and image retry. Smithy checks a saved build with four-digit quantities, two unknowns and a long list on a smaller desktop. Catalog includes a separate sheet for the raw resources.
+Check_plan starts with the reported raw items and produces the requested items using a running inventory of spares and furnace capacity. Exercise each default alone at three quantities and all products together in both orders. Raw switches tabs on all six Harbor Gate layers, changes the cut and scope independently and checks updates after an edit and Undo. Missing-recipe removes a model and its conversion routes in a temporary archive, then checks the question mark, known totals and image retry. Smithy checks a saved build with four-digit quantities, two unknowns and a long list on a smaller desktop. Harvest distinguishes the crop label from the gathered item in a hay bale. It checks both scopes for a wall with framed wheat, a rabbit’s foot and a written book. Catalog includes a separate sheet for the raw resources.
 
 Resources checks tower layer 78 against the [M04 hand count](milestones/04-materials.md#evidence). Compare the complex as a full rectangle, then as a saved selection after detection. Repeat offline and replay all 250 layer plans and each combined plan. Check every row and picture in the reopened Raw resources tab against the report. The browser test invokes the local check_plan executable. Set `CHECK_PLAN` if it is in a different target directory.
 

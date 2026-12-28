@@ -359,6 +359,7 @@ progress::-webkit-progress-value { background:var(--chalk); }
 .item-rows span:first-of-type { overflow-wrap:anywhere; }
 .item-rows span:last-child { padding-right:3px; font-weight:600; text-align:right; }
 .materials-error { display:flex; gap:8px; align-items:center; color:var(--pencil); }
+.materials-error:not(:last-child) { margin-bottom:12px; }
 .materials-error button { background:var(--button); }
 @media (max-width:980px) {
     .materials { top:120px; max-height:calc(100% - 205px); width:286px; padding:10px; }

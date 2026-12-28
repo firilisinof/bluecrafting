@@ -151,8 +151,16 @@ impl GameData {
     }
 
     pub fn label(&self, name: &str) -> String {
+        self.translated(name, ["block", "item", "entity"])
+    }
+
+    pub fn item_label(&self, name: &str) -> String {
+        self.translated(name, ["item", "block", "entity"])
+    }
+
+    fn translated(&self, name: &str, prefixes: [&str; 3]) -> String {
         let id = name.strip_prefix("minecraft:").unwrap_or(name);
-        for prefix in ["block", "item", "entity"] {
+        for prefix in prefixes {
             if let Some(label) = self.language.get(&format!("{prefix}.minecraft.{id}"))
                 && !label.is_empty()
                 && label.len() <= 160

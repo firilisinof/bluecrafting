@@ -29,8 +29,27 @@ fn game() -> GameData {
       skeleton_skull horn_coral_fan redstone string wheat_seeds carrot cocoa_beans glow_berries melon_seeds kelp seagrass twisting_vines
       snow pink_petals sea_pickle turtle_egg vine glow_lichen sculk_vein white_candle cake flower_pot dandelion
       sunflower large_fern small_dripleaf pitcher_plant cauldron powder_snow_bucket dirt stone_bricks stone_brick_stairs
-      item_frame glow_item_frame armor_stand diamond diamond_helmet painting rabbit_foot written_book".split_whitespace() {
+      item_frame glow_item_frame armor_stand diamond diamond_helmet painting rabbit_foot written_book hay_block".split_whitespace() {
         zip.start_file(format!("assets/minecraft/models/item/{id}.json"),SimpleFileOptions::default()).unwrap();
+    }
+    for (name, data) in [
+        (
+            "assets/minecraft/lang/en_us.json",
+            r#"{
+            "block.minecraft.wheat":"Wheat Crops","item.minecraft.wheat":"Wheat",
+            "block.minecraft.hay_block":"Hay Bale"
+        }"#,
+        ),
+        (
+            "data/minecraft/recipe/hay_block.json",
+            r#"{
+            "type":"minecraft:crafting_shaped","pattern":["www","www","www"],
+            "key":{"w":{"item":"minecraft:wheat"}},"result":{"id":"minecraft:hay_block"}
+        }"#,
+        ),
+    ] {
+        zip.start_file(name, SimpleFileOptions::default()).unwrap();
+        zip.write_all(data.as_bytes()).unwrap();
     }
     zip.finish().unwrap();
     GameData::load(&path, |_| Ok(())).unwrap()
@@ -301,6 +320,21 @@ fn orientations_hidden_interiors_and_multiple_decorations() {
     let v = volume(&["stone_bricks"; 70], 35);
     assert_eq!(report(&v, &g, None).items[0].total, 70);
     assert_eq!(report(&v, &g, Some(1)).items[0].total, 35);
+}
+
+#[test]
+fn one_hay_bale_uses_nine_harvested_items_and_a_crop_uses_seeds() {
+    let g = game();
+    let v = volume(&["hay_block", "wheat age=7"], 2);
+    let r = report(&v, &g, None);
+    assert_eq!(g.label("minecraft:wheat"), "Wheat Crops");
+    assert_eq!(
+        totals(&r),
+        BTreeMap::from([("hay_block", 1), ("wheat_seeds", 1)])
+    );
+    let wheat = r.resources.iter().find(|row| row.id == "wheat").unwrap();
+    assert_eq!(wheat.total, Some(9));
+    assert_eq!(wheat.name, "Wheat");
 }
 
 #[test]
