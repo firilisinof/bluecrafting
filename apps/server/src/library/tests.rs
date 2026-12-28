@@ -183,6 +183,28 @@ async fn corrupted_revisions_never_replace_a_good_build() {
 }
 
 #[tokio::test]
+async fn decompression_checks_the_declared_size_and_consumes_one_stream() {
+    let dir = tempdir().unwrap();
+    let library = Library::new(crate::open_database(dir.path()).await.unwrap(), dir.path());
+    let saved = library.save(sample(), "Pier", None, None).await.unwrap();
+    let file = format::path(&library.dir, &saved.token).unwrap();
+    let mut bytes = fs::read(&file).unwrap();
+    let size = u32::from_le_bytes(bytes[8..12].try_into().unwrap());
+    // recompute checksums so these cases reach the size and stream checks
+    for declared in [0, size - 1, size + 1, u32::MAX] {
+        bytes[8..12].copy_from_slice(&declared.to_le_bytes());
+        fs::write(&file, &bytes).unwrap();
+        assert!(format::load(&file, crc32fast::hash(&bytes), &saved).is_err());
+    }
+    bytes[8..12].copy_from_slice(&size.to_le_bytes());
+    bytes.push(0);
+    let crc = crc32fast::hash(&bytes[16..]);
+    bytes[12..16].copy_from_slice(&crc.to_le_bytes());
+    fs::write(&file, &bytes).unwrap();
+    assert!(format::load(&file, crc32fast::hash(&bytes), &saved).is_err());
+}
+
+#[tokio::test]
 async fn reject_empty_builds_and_invalid_titles() {
     let dir = tempdir().unwrap();
     let library = Library::new(crate::open_database(dir.path()).await.unwrap(), dir.path());

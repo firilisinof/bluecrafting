@@ -72,12 +72,12 @@ pub(super) fn read(path: &Path, checksum: u32) -> Result<Vec<u8>> {
         meta.is_file() && meta.len() <= LIMIT as u64,
         "Invalid blueprint file"
     );
-    let mut bytes = Vec::new();
+    let mut bytes = Vec::with_capacity(meta.len() as usize + 1);
     File::open(path)?
-        .take(LIMIT as u64 + 1)
+        .take(meta.len() + 1)
         .read_to_end(&mut bytes)?;
     ensure!(
-        bytes.len() >= PREFIX && bytes.len() <= LIMIT && &bytes[..4] == MAGIC,
+        bytes.len() >= PREFIX && bytes.len() == meta.len() as usize && &bytes[..4] == MAGIC,
         "Invalid blueprint header"
     );
     ensure!(bytes[4..8] == FORMAT.to_le_bytes(), UNSUPPORTED);
@@ -94,7 +94,8 @@ pub(super) fn load(path: &Path, checksum: u32, saved: &Saved) -> Result<Draft> {
     let len = u32::from_le_bytes(bytes[8..12].try_into()?) as usize;
     ensure!((4..=LIMIT).contains(&len), "Invalid blueprint size");
     let mut decoder = ZlibDecoder::new(&bytes[PREFIX..]);
-    let mut raw = Vec::new();
+    // allow one overflow byte without repeatedly doubling the decompression buffer
+    let mut raw = Vec::with_capacity(len + 1);
     (&mut decoder).take(len as u64 + 1).read_to_end(&mut raw)?;
     ensure!(
         raw.len() == len && decoder.total_in() as usize == bytes.len() - PREFIX,

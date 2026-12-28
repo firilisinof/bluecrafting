@@ -1,6 +1,5 @@
 const assert=require('node:assert/strict')
-const {execFile}=require('node:child_process')
-const {promisify}=require('node:util')
+const {processMemory}=require('./memory.cjs')
 const {join}=require('node:path')
 const {test,button,ready,serve,origin}=require('./runtime.cjs')
 const {save,outline}=require('./fixture.cjs')
@@ -40,17 +39,8 @@ async function memory(browser,server){
     const peak={}
     let reading
     const record=async()=>{
-        const {processInfo}=await cdp.send('SystemInfo.getProcessInfo')
-        const groups=new Map(processInfo.map(p=>[p.id,p.type==='GPU'||p.type==='renderer'?p.type:'other']))
-        groups.set(server.pid,'server')
-        const {stdout}=await promisify(execFile)('ps',['-o','pid=,rss=','-p',Array.from(groups.keys()).join(',')])
-        const sum={}
-        for(const row of stdout.trim().split('\n')){
-            const [pid,kib]=row.trim().split(/\s+/).map(Number)
-            const group=groups.get(pid)
-            sum[group]=(sum[group]||0)+kib
-        }
-        for(const [k,v] of Object.entries(sum))peak[k]=Math.max(peak[k]||0,Math.round(v/1024))
+        const sum=await processMemory(cdp,server)
+        for(const [k,v] of Object.entries(sum))peak[k]=Math.max(peak[k]||0,v)
     }
     await record()
     const interval=setInterval(()=>{if(!reading)reading=record().finally(()=>{reading=null})},250)
