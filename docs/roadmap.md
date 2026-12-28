@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Status** Version 1.0 is released. [M09 passed](milestones/09-minecraft-versions.md#final-review) with all 19 Java releases. [M10 passed](milestones/10-selection.md#final-review) with six corrections on the academy sections and no missed construction there. Review stone supports and crossings by hand. [M11 passed](milestones/11-interface.md#follow-up-review) with 41 desktop scenarios and the corrections for mixed floors and keyboard focus. [M12.1](milestones/12-mac-app.md#tasks) is measuring the academy in a Tauri window.
+**Status** Version 1.0 is released. [M09 passed](milestones/09-minecraft-versions.md#final-review) with all 19 Java releases. [M10 passed](milestones/10-selection.md#final-review) with six corrections on the academy sections and no missed construction there. Review stone supports and crossings by hand. [M11 passed](milestones/11-interface.md#follow-up-review) with 41 desktop scenarios and the corrections for mixed floors and keyboard focus. [M12.1](milestones/12-mac-app.md#system-web-view) passed the WebGPU checks at 2×. Next is M12.2, the Mac app and library import.
 
 Start with the [agent guide](README.md). Take the milestones in this order. The approved [interface](specifications/user-interface.md) and the [decisions](decisions/README.md) still apply unless a newer decision replaces them.
 

@@ -12,7 +12,7 @@ Install the app with Homebrew or Nix and open it like any other Mac app, without
 
 ## Tasks
 
-- [ ] **M12.1** Test the riskiest part first. Tauri draws pages with the system web view, while 1.0 was only measured in Chrome. Show the academy in a small Tauri window and check WebGPU, picking, frame rate, layer changes and memory against the [1.0 measurements](archive/08-performance.md#measurements-after-review). Record the oldest macOS version that works. If the web view falls short, compare the alternatives inside Tauri before going on.
+- [x] **M12.1** Test the riskiest part first. Tauri draws pages with the system web view, while 1.0 was only measured in Chrome. Show the academy in a small Tauri window and check WebGPU, picking, frame rate, layer changes and memory against the [1.0 measurements](archive/08-performance.md#measurements-after-review). Record the oldest macOS version that works. If the web view falls short, compare the alternatives inside Tauri before going on.
 - [ ] **M12.2** Build the Tauri app around the existing client and server. Keep the server on loopback only and use a free port. Use the native file dialogs. Keep the library in the user's Application Support folder and offer to import an existing `data/` folder without changing it. Ask before closing with unsaved edits.
 - [ ] **M12.3** Add a Nix flake with a package, an app for `nix run` and a development shell that pins Rust and `wasm-bindgen`. Build from the lockfile and run the checks with `nix flake check`.
 - [ ] **M12.4** Keep a Homebrew formula or cask in this repository and test it locally. Produce a local release build with checksums. Compare a prebuilt app with a build from source. Record how macOS treats a quarantined build and document the signing and notarization steps for a future release.
@@ -34,4 +34,52 @@ The local Homebrew package and Nix flake each install a Mac app that opens and r
 
 ## Evidence
 
-The [M11 follow-up review](11-interface.md#follow-up-review) passed. M12.1 is checking the system web view before choosing the app layout.
+The [M11 follow-up review](11-interface.md#follow-up-review) passed. M12.1 cleared the system web view. M12.2 will use it with a private local server.
+
+### System web view
+
+M12.1, 2026-12-28. Use Tauri 2 and the system WebKit with WebGPU. [WebKit requires macOS Tahoe 26 or later](https://bugs.webkit.org/show_bug.cgi?id=299237#c3) for `navigator.gpu`. A Safari update on an older OS is insufficient. Set the Mac app minimum to 26.0 and check for a working adapter at runtime. The oldest system tested here was 27.3 on an M1 Max with 32 GiB. Testing the exact minimum still needs a Mac on 26.
+
+The isolated Tauri 2.13.1 window loaded the optimized client over IPv4 loopback. WebKit reported a secure context, an Apple adapter and a BGRA8 surface without experimental flags. Three fresh processes and empty data folders per scene. JAR import first, then the [performance protocol](../verification.md#performance-protocol) with the same in-page GPU and frame probes, orbit gestures and layer sequences as Chrome. The window had 1280 × 840 CSS pixels at 2×. Background builds paused. The operating system could retain file and shader caches.
+
+| Scene | Page ms, button / map / first 3D frame | Orbit ms, median / p95 / max | Mean FPS | Layer changes ms, median / p95 / max |
+| --- | --- | --- | ---: | --- |
+| [Chrome 159, academy in 1.0](archive/08-performance.md#measurements-after-review) | 57 / 198 / 298 | 16.6 / 18.6 / 22.5 | 60.029 | 33.3 / 35.0 / 35.6 |
+| WebKit, academy | 45 / 181 / 338 | 17 / 18 / 21 | 60.000 | 33 / 35 / 36 |
+| WebKit, solid fixture | 42 / 75 / 189 | 17 / 18 / 19 | 60.048 | 33 / 35 / 36 |
+
+- The academy had 1,711,461 non-air blocks and 960,792 exposed faces, including two worn skulls added since 1.0. The solid fixture had 3,276,800 blocks and 133,120 faces. Median JAR setup took 166 ms in each case.
+- First 3D frame times for the academy were 338, 481 and 333 ms. The median was 40 ms slower than Chrome in 1.0. The map took 17 ms less. Check startup again after installation. WebKit reported whole milliseconds. The six runs ranged from 59.973 to 60.137 FPS. Three fell slightly below 60. Each scene had 525 orbit intervals, 180 steps, 120 jumps and 120 reversals. All 840 cuts showed the requested layer in under 100 ms without allocating another vertex buffer.
+- Peak sampled resident memory in MiB, rounded up, was 93 server, 174 web content, 55 GPU, 39 network and 92 window for the academy. The highest simultaneous total was 444 MiB. The solid scene peaked at 331 MiB. Chrome recorded 91 server, 418 renderers and 115 GPU on the academy. Process boundaries and shared pages differ across engines.
+- Native snapshots measured 2560 × 1680. The 1280 × 788 scene had a 2560 × 1576 drawing buffer. Text, the pick outline, hatching and stair edges stayed sharp at native scale. With detection on, the [stair check](../../tests/browser/walkthrough.cjs) hit both upper quarters and the lower east foot. The empty lower west quarter cleared the label.
+
+WebKit meets the navigation and layer targets on this Mac. Keep the existing renderer and repeat these checks in the installed app.
+
+#### Academy runs
+
+The first three rows reproduce the individual [M08 measurements](archive/08-performance.md#measurements-after-review) for the released version. M08 kept category peaks only. The next nine runs use the same in-page script in Chrome and Tauri, including in-page input dispatch and polling. Chrome ran headless. “M11” means the client and server at the end of M11. Each row has 175 orbit intervals and 140 cuts. The frame and cut columns show median, p95 and maximum.
+
+Process peaks in MiB are server / web content / GPU / other browser processes. Tauri splits the last category into window / network. For the new runs, sampled process RSS together roughly every 220 ms. Grouped Chrome children by their most frequent process role and counted the new WebKit processes for each isolated window. The final column is the highest **simultaneous** sum, rounded up. RSS can include shared pages.
+
+| Engine and run | JAR ms | Button / map / 3D ms | Orbit ms | FPS | Cut ms | Process peaks MiB | Together MiB |
+| --- | ---: | --- | --- | ---: | --- | --- | ---: |
+| M08 Chrome 1 | 150 | 60 / 198 / 363 | 16.6 / 18.6 / 21.5 | 60.020 | 33.3 / 35 / 35.6 | 90 / 418 / 115 / 277 | Unknown |
+| M08 Chrome 2 | 173 | 55 / 197 / 298 | 16.6 / 18.7 / 22.5 | 60.040 | 33.3 / 35 / 35.5 | 91 / 417 / 114 / 277 | Unknown |
+| M08 Chrome 3 | 173 | 57 / 199 / 297 | 16.6 / 18.4 / 21.9 | 60.026 | 33.3 / 35 / 35.6 | 90 / 417 / 114 / 280 | Unknown |
+| Chrome 1.0 1 | 186 | 62 / 148 / 382 | 16.7 / 16.8 / 18.3 | 60.005 | 33.3 / 33.4 / 34.1 | 92 / 417 / 115 / 276 | 895 |
+| Chrome 1.0 2 | 164 | 46 / 142 / 348 | 16.7 / 16.9 / 18.4 | 60.005 | 33.3 / 33.4 / 33.6 | 90 / 417 / 115 / 290 | 894 |
+| Chrome 1.0 3 | 162 | 40 / 148 / 349 | 16.7 / 18.1 / 19.4 | 60.016 | 33.3 / 34.9 / 35.2 | 90 / 419 / 115 / 276 | 897 |
+| Chrome M11 1 | 163 | 51 / 146 / 350 | 16.7 / 18.4 / 18.8 | 60.045 | 33.3 / 35.2 / 35.4 | 90 / 429 / 114 / 276 | 907 |
+| Chrome M11 2 | 160 | 50 / 147 / 351 | 16.6 / 18.5 / 19 | 60.018 | 33.3 / 34.8 / 35.2 | 91 / 430 / 116 / 289 | 910 |
+| Chrome M11 3 | 160 | 51 / 164 / 348 | 16.7 / 16.8 / 19.2 | 60.010 | 33.3 / 33.4 / 33.5 | 92 / 426 / 122 / 298 | 907 |
+| Tauri M11 1 | 166 | 59 / 181 / 338 | 17 / 18 / 19 | 60.034 | 33.0 / 35 / 36 | 93 / 174 / 55 / 91 / 39 | 444 |
+| Tauri M11 2 | 165 | 45 / 201 / 481 | 17 / 19 / 19 | 59.993 | 33.0 / 35 / 36 | 91 / 172 / 55 / 92 / 33 | 441 |
+| Tauri M11 3 | 190 | 45 / 163 / 333 | 17 / 18 / 21 | 59.973 | 33.0 / 35 / 35 | 91 / 173 / 54 / 91 / 33 | 440 |
+
+The same sampling method put the 1.0 Chrome peak at 897 MiB and the current Chrome peak at 910 MiB. The new in-page runs put median first 3D frames at 349, 350 and 338 ms for Chrome 1.0, Chrome M11 and Tauri M11 respectively. Keep the 481 ms observation in the comparison. Three trials give limited evidence about slow starts.
+
+#### System requirements
+
+[WebKit shipped WebGPU in 26.0](https://webkit.org/blog/17333/webkit-features-in-safari-26-0/#webgpu). The [device request](../../crates/renderer/src/gpu.rs) asks for default limits and no optional features. The [scene](../../crates/renderer/src/scene.rs) uses two color outputs, a depth attachment, integer picking and read-only storage. Its [model limits](../../crates/blueprint/src/models.rs) cap the atlas at 1024 × 4096 and the face table at 500,000 × 96 bytes. These fit the [WebGPU core limits](https://www.w3.org/TR/webgpu/#limits) of 8192 per texture dimension, 128 MiB per storage binding and eight color attachments. The [formats](https://www.w3.org/TR/webgpu/#texture-format-caps) need no extension. This inspection found no required feature missing from the baseline. A working adapter and shader execution on WebKit 26 still need direct testing.
+
+Use the same 26.0 floor for the bundle, Homebrew and Nix. On an older Mac keep the local server with Chrome through `./run.sh`. With no WebGPU adapter, explain the issue and keep the library accessible.
