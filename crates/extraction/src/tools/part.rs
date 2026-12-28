@@ -382,6 +382,17 @@ pub(super) fn select(work: &Work, seed: u32, wand: Wand, hit: Option<Position>) 
         patch: None,
     };
     faces.patch = faces.patch_at(start, surface(state));
+    // a top pick can mistake the edge of a platform for a slope or dome.
+    // never replace a level selection, even one cut short by the wand options
+    let check_crown = |picked: Targets| {
+        if hit == Some(Y)
+            && picked.keys().any(|k| v.bounds.point(k)[1] != start[1])
+            && let Some(cap) = roof::cap(&faces, start, wand, roof::Center::Crown)
+        {
+            return cap;
+        }
+        picked
+    };
     let shaped = state.id().ends_with("_slab") || state.id().ends_with("_stairs");
     let mut best = None;
     let mut strength = (false, 0);
@@ -417,8 +428,8 @@ pub(super) fn select(work: &Work, seed: u32, wand: Wand, hit: Option<Position>) 
         }
     }
     if faces.patch.is_none() && faces.open_above(start) {
-        if let Some(cap) = roof::dome_or_platform(&faces, start, wand, hit == Some(Y)) {
-            return cap;
+        if let Some(cap) = roof::cap(&faces, start, wand, roof::Center::Pick) {
+            return check_crown(cap);
         }
         for (along, v) in [(X, Z), (Z, X)] {
             for u in [along, neg(along)] {
@@ -450,7 +461,12 @@ pub(super) fn select(work: &Work, seed: u32, wand: Wand, hit: Option<Position>) 
         return cap;
     }
     if let Some(plane) = best {
-        return plane.follow(&faces, start, span, wand);
+        let picked = plane.follow(&faces, start, span, wand);
+        return if plane.pitch.is_some() {
+            check_crown(picked)
+        } else {
+            picked
+        };
     }
     // a partial block can be picked through the gap in an adjacent model
     let mut single = Targets::new(v);

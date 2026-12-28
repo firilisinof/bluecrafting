@@ -345,7 +345,7 @@ Review of all 15 job logs found no personal paths, names, email addresses, token
 - A separate check of 73 groups had treated stair and slab rims as full blocks because the fixture omitted the properties. Set stair `half` and slab `type` explicitly. Compared every selected position and limit flag with `2c66f69`. All 1,770 picks matched. Adding inverted stairs and upper slabs gave 2,920 matching picks across 103 groups.
 - Checked the block ID and property at every pick in the two larger comparisons. Both already used the [roof helper](../../crates/extraction/tests/parts/roofs.rs). The 146,340 picks included 22,500 lower slabs, 13,536 upright stairs and 6,768 inverted stairs. The 54,252 picks included 12,140 lower slabs, 12,820 upper slabs and 15,796 upright stairs.
 - A new comparison covered 38 materials in seven arrangements, including rims, beams, hatches and overhanging leaves. It found a regression. On a 9 by 9 deck with a log rim, all 49 interior picks lost the rim, taking 49 blocks instead of 81. A closed trapdoor in the center of the floor disappeared from the selection on all 80 plank picks. On a 7 by 7 terrace with a rim of upright stairs and four descending rings, all four corners of the inner 5 by 5 square took 225 blocks instead of 49.
-- Of 25,080 top picks, 24,658 previously stayed on the level surface. Of those, 11,820 changed, including cases with leaves directly above the floor. All 150,480 side, underside and unspecified picks kept the original sets and limit flags. The Wand correction remains open.
+- Of 25,080 top picks, 24,658 previously stayed on the level surface. Of those, 11,820 changed, including cases with leaves directly above the floor. All 150,480 side, underside and unspecified picks kept the original sets and limit flags. See the [correction and comparison](#m135--2026-12-28--keeping-level-selections).
 
 ### M13.5 / 2026-12-28 / Extraction boundaries
 
@@ -388,3 +388,24 @@ Review of all 15 job logs found no personal paths, names, email addresses, token
 - In Chrome 159 on Apple silicon, repeated seven clicks on each of eight platforms, from 3 by 7 to 12 by 12. Exact matches went from 23 of 56 to 56 of 56. Applied and undid each selection. On walls one, two and three blocks thick, all 12 clicks still took the 147 blocks on the chosen side. On the stepped hip roof all ten eave clicks again took 66 or 42 blocks, including the corner that briefly took all 165.
 - In a native comparison, all 1,208,928 side, underside and unspecified-face picks kept the original positions and limit flags. That includes 878,040 checks on the platforms, 325,512 on gables, hip roofs and domes and 5,376 on wide surfaces at four limits. On top faces the 896 wide checks went from 462 errors to zero. The [M10 roof and academy checks](10-selection.md#m104--2026-12-28--slabs-steep-roofs-domes-and-wall-details) still passed.
 - Repeated the Wand, Parts, Refine, Buildings and Harvest checks with local inputs. A saved cliff edit and its material list matched after a restart without the source files. The ten checks used on GitHub also passed locally. A clean coverage run measured 93.8% overall and 91.2% on the server. The [desktop fixes](11-interface.md#m113--2026-12-28--camera-keys-during-detection) and this test are ready for a fresh series on a single revision. The next product task is [M12.1](12-mac-app.md#tasks).
+
+### M13.5 / 2026-12-28 / Keeping level selections
+
+The platform fix on `97c414f` could treat a deck like a roof. A click on a plank skipped flush log beams and closed hatches. The earlier [platform table](#m135--2026-12-28--platforms-and-domes) records that intermediate version. The [Wand](../../crates/extraction/src/tools/part.rs) now checks the original result first. It only reconsiders a slope or dome picked from above when the result crosses heights. A corrected platform uses the ordinary exposed panel.
+
+Compared positions, counts and limit flags with `24a785d`. All 33,840 picks on steps matched.
+
+| Top picks | Picks | Originally level | Changed a level result | Corrected to level |
+| --- | ---: | ---: | ---: | ---: |
+| Platforms and domes, including steps | 146,340 | 89,237 | 0 | 14,859 |
+| Gables, hip roofs and domes | 54,252 | 2,611 | 0 | 1,509 |
+| Wide roofs at four limits | 896 | 434 | 0 | 462 |
+| Longer profiles up to 257 blocks | 150,960 | 129,428 | 0 | 21,244 |
+| Seven arrangements of 38 materials | 25,080 | 24,658 | 0 | 240 |
+| Random mixed decks and terraces | 107,656 | 94,406 | 0 | 5,423 |
+
+- All 100,092 picks on broad crowns in the first set and 150,624 in the longer set took the full top. All 16,856 inlay checks passed. On crowns below a quarter we deliberately kept the old 1,196 level picks in the first set. That leaves 112 of 2,000 shapes where a different click can take the dome. For example, four of 49 clicks on a 7 by 7 crown with four rings take the top. The other 45 take the dome. The [test](../../crates/extraction/tests/parts/platforms.rs) checks those exact positions. A covered skylight stays out of an exposed deck unless picked directly. Seven level picks already excluded it.
+- Repeated all 36 deck examples and 103 groups of pillar, wall, stair, slab and platform checks with actual properties. All 103 deck picks and 2,920 other picks matched. In the seven arrangements above, 182 picks still left the level surface, all of which did so before. Separate comparisons matched all 1,208,928 side, underside and unspecified picks on roofs and 150,480 on mixed decks.
+- Generated 1,200 more decks, with seed `0x202612280182`, sides from 3 to 14 and all 38 accent types. Tried random inlays, rims, grids, holes, leaves and up to four step rings. The total includes 18,318 picks with one direction off and a limit between 1 and 256.
+- The [browser test](../../tests/browser/wand.cjs) failed with 21 of 81 blocks selected. Clicking the planks, beam or frame now picks the same 81 blocks. Compared every position after Apply and restored the original crop and totals with Undo. In Chrome 159 the rim, beam, hatch, grid and slab examples went from 10 of 20 exact picks to 20 of 20. The 56 platform, 12 wall and ten eave picks passed again. The 1,245 labeled roof checks, 11 small-building picks and five academy picks still matched.
+- All 282 regular Rust tests, formatting and both Clippy targets passed. Seven affected browser scripts and the ten checks used on GitHub passed locally. Next, recheck the complete browser suite and request the follow-up review before [M12.1](12-mac-app.md#tasks).

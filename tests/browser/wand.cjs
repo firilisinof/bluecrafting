@@ -36,28 +36,36 @@ async function check(page,n,truncated=false){
 }
 module.exports={min,max,apply,cancel,check,filter,promenade}
 
-// a 4 by 6 top and the nearer slope can both give a preview of 24 blocks
-async function platform(page){
-    const crop=await enter(page,[0,0,0],[7,2,9],false)
+async function topPanel(page,[w,h,d],picks,includes){
+    const crop=await enter(page,[0,0,0],[w-1,h-1,d-1],false)
+    await ready3d(page)
     const original=await preview(page,crop)
     const expected=Buffer.from(original.bytes)
-    for(let z=2;z<=7;z++)for(let x=2;x<=5;x++)expected[x+8*(z+10*2)]|=8
+    let size=0
+    for(let z=0;z<d;z++)for(let x=0;x<w;x++)if(includes(x,z)){
+        expected[x+w*(z+d*(h-1))]|=8
+        size++
+    }
 
-    // aim at the top face of the nearest corner at (5, 2, 7) in the fitted view
+    // aim at the center of each top face in the fitted view
     const box=await page.locator('canvas').boundingBox()
-    const width=18*Math.SQRT1_2
-    const scale=Math.min((box.width-100)/width,(box.height-164)/(3*Math.cos(.54)+width*Math.sin(.54)))
-    const x=box.x+box.width/2-Math.SQRT1_2*scale
-    const y=box.y+box.height/2+(4*Math.SQRT1_2*Math.sin(.54)-1.5*Math.cos(.54))*scale
-    await button(page,'Wand').click()
-    await frames(page)
-    await page.mouse.click(x,y)
-    await check(page,24)
-    await apply(page)
-    assert.deepEqual((await preview(page,crop)).bytes,expected)
-    await button(page,'Undo').click()
-    assert.deepEqual(await preview(page,crop),original)
-    console.log('Platform corner selected exactly the 24 top blocks. Undo restored the crop and materials')
+    const a=Math.SQRT1_2,width=(w+d)*a
+    const scale=Math.min(112,(box.width-100)/width,(box.height-164)/(h*Math.cos(.54)+width*Math.sin(.54)))
+    for(const [x,z] of picks){
+        const u=x+.5-w/2,v=z+.5-d/2
+        await button(page,'Wand').click()
+        await frames(page)
+        await page.mouse.click(box.x+box.width/2+(u-v)*a*scale,
+            box.y+box.height/2+((u+v)*a*Math.sin(.54)-h*.5*Math.cos(.54))*scale)
+        await check(page,size)
+        await apply(page)
+        assert.deepEqual((await preview(page,crop)).bytes,expected)
+        await button(page,'Undo').click()
+        await page.keyboard.press('Escape')
+        assert.deepEqual(await preview(page,crop),original)
+    }
+    console.log(picks.length,picks.length===1?'pick':'picks','selected exactly the',size,'top blocks. Undo restored the crop and materials')
+    await page.close()
 }
 
 if(require.main===module)test(async({dir,pageFor})=>{
@@ -204,6 +212,18 @@ if(require.main===module)test(async({dir,pageFor})=>{
         if(y>=0&&y<=2&&(drop===0||y===2-drop))return 'oak_planks'
     }})
     await serve({BLUECRAFTING_WORLD:terrace,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
-        await platform(await pageFor())
+        // the nearer slope and the top can both give a preview of 24 blocks
+        await topPanel(await pageFor(),[8,3,10],[[5,7]],(x,z)=>x>=2&&x<=5&&z>=2&&z<=7)
+    })
+    const deck=join(dir,'deck')
+    save(deck,{min:[0,0,0],max:[8,1,8],name:'Deck',block:(x,y,z)=>{
+        if(y===0)return 'stone_bricks'
+        if(y!==1)return
+        if(x===0||x===4||x===8)return 'oak_log[axis=z]'
+        if(z===0||z===8)return 'oak_log[axis=x]'
+        return 'oak_planks'
+    }})
+    await serve({BLUECRAFTING_WORLD:deck,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
+        await topPanel(await pageFor(),[9,2,9],[[2,2],[4,4],[8,8]],()=>true)
     })
 })

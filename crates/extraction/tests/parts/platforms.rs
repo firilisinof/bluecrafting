@@ -1,5 +1,146 @@
 use super::{Bounds, Selection, Volume, Wand, Work, check, roofs::roof, volume, work};
 
+fn check_deck(v: &Volume, top: i32, edge: i32) {
+    let b = v.bounds;
+    let cells = v.expand();
+    let selection = Selection::new(v);
+    let w = work(v, &cells, &selection);
+    for x in -edge..=edge {
+        for z in -edge..=edge {
+            let found = w
+                .wand_face(b.offset([x, top, z]), Wand::default(), Some([0, 1, 0]))
+                .unwrap();
+            check(&w, &found, |[x, y, z]| {
+                y == top && x.abs().max(z.abs()) <= edge
+            });
+        }
+    }
+}
+
+#[test]
+fn flat_decks_include_their_borders_even_when_raised() {
+    // a log or a closed hatch can be part of a deck even if it is not a roof tile
+    for (name, properties) in [
+        ("oak_log", &[("axis", "x")][..]),
+        ("oak_log", &[("axis", "y")]),
+        ("stripped_oak_log", &[("axis", "z")]),
+        ("oak_wood", &[("axis", "z")]),
+        ("stripped_oak_wood", &[("axis", "y")]),
+        ("oak_leaves", &[("persistent", "true")]),
+        ("oak_door", &[("half", "lower"), ("open", "false")]),
+        ("oak_fence_gate", &[("open", "false")]),
+        ("iron_trapdoor", &[("half", "top"), ("open", "false")]),
+        ("oak_trapdoor", &[("half", "top"), ("open", "false")]),
+        ("glass_pane", &[]),
+        ("oak_fence", &[]),
+        ("iron_bars", &[]),
+        ("oak_slab", &[("type", "top")]),
+        ("oak_slab", &[("type", "bottom")]),
+        ("oak_planks", &[]),
+        ("stone_bricks", &[]),
+        ("glass", &[]),
+    ] {
+        for raised in [false, true] {
+            let b = Bounds::from_corners([-5, -5], [5, 5], 0, 3);
+            let mut v = volume(b, |[x, y, z]| {
+                let d = x.abs().max(z.abs());
+                match y {
+                    0 if raised => "stone",
+                    1 if !raised => "air",
+                    1 | 2 if d == 4 => name,
+                    1 | 2 if d < 4 => "oak_planks",
+                    _ => "air",
+                }
+            });
+            let border = v.palette.iter_mut().find(|s| s.id() == name).unwrap();
+            for &(key, value) in properties {
+                border.properties.insert(key.into(), value.into());
+            }
+            v.validate().unwrap();
+            check_deck(&v, 2, 4);
+        }
+    }
+}
+
+#[test]
+fn signs_on_the_rim_stay_separate_from_the_planks() {
+    let b = Bounds::from_corners([-4, -4], [4, 4], 0, 0);
+    let mut v = volume(b, |[x, _, z]| {
+        if x.abs().max(z.abs()) == 4 {
+            "oak_sign"
+        } else {
+            "oak_planks"
+        }
+    });
+    let sign = v.palette.iter_mut().find(|s| s.id() == "oak_sign").unwrap();
+    sign.properties.insert("rotation".into(), "0".into());
+    v.validate().unwrap();
+    check_deck(&v, 0, 3);
+    let cells = v.expand();
+    let selection = Selection::new(&v);
+    let w = work(&v, &cells, &selection);
+    let found = w
+        .wand_face(b.offset([4, 0, 0]), Wand::default(), Some([0, 1, 0]))
+        .unwrap();
+    check(&w, &found, |[x, _, z]| x.abs().max(z.abs()) == 4);
+}
+
+#[test]
+fn beams_and_a_closed_hatch_do_not_split_the_floor() {
+    let b = Bounds::from_corners([-5, -5], [5, 5], 0, 0);
+    for (beams, grid, hatch) in [
+        (true, false, false),
+        (false, false, true),
+        (true, true, true),
+    ] {
+        let mut v = volume(b, |[x, _, z]| {
+            if hatch && x == 0 && z == 0 {
+                "oak_trapdoor"
+            } else if beams && x.rem_euclid(3) == 1 || grid && z.rem_euclid(3) == 1 {
+                "oak_log"
+            } else {
+                "oak_planks"
+            }
+        });
+        for state in &mut v.palette {
+            match state.id() {
+                "oak_trapdoor" => {
+                    state.properties.insert("half".into(), "top".into());
+                    state.properties.insert("open".into(), "false".into());
+                }
+                "oak_log" => {
+                    state.properties.insert("axis".into(), "z".into());
+                }
+                _ => {}
+            }
+        }
+        v.validate().unwrap();
+        check_deck(&v, 0, 5);
+    }
+}
+
+#[test]
+fn the_log_rim_of_a_roof_terrace_belongs_to_the_flat_top() {
+    let b = Bounds::from_corners([-7, -7], [7, 7], 0, 6);
+    let mut v = roof(b, |[x, y, z]| {
+        let radius = x.abs().max(z.abs());
+        match radius {
+            0..=2 if y == 4 => "spruce_planks",
+            3 if y == 4 => "spruce_log",
+            4.. if y == 7 - radius => "tread",
+            _ => "air",
+        }
+    });
+    let log = v
+        .palette
+        .iter_mut()
+        .find(|s| s.id() == "spruce_log")
+        .unwrap();
+    log.properties.insert("axis".into(), "y".into());
+    v.validate().unwrap();
+    check_deck(&v, 4, 3);
+}
+
 #[test]
 fn a_flat_crown_covering_one_quarter_of_the_sample_is_a_platform() {
     let b = Bounds::from_corners([-4, -4], [4, 4], 0, 6);
@@ -108,8 +249,10 @@ fn the_middle_and_every_edge_use_the_same_quarter_of_the_roof() {
                 let found = w
                     .wand_face(b.offset([x, steps, z]), Wand::default(), Some([0, 1, 0]))
                     .unwrap();
+                // below a quarter, preserve the four picks that already gave the flat top
+                let already_level = matches!((x, z), (1 | 5, 1 | 5));
                 check(&w, &found, |[x, y, z]| {
-                    if platform {
+                    if platform || already_level {
                         y == steps && (0..width).contains(&x) && (0..length).contains(&z)
                     } else {
                         // on the small dome each lower course is a square ring
@@ -141,7 +284,7 @@ fn a_pick_on_the_stairs_stays_on_its_slope() {
 }
 
 #[test]
-fn a_platform_includes_a_skylight_under_leaves_and_obeys_the_wand_options() {
+fn a_platform_follows_the_exposed_deck_and_obeys_the_wand_options() {
     let b = Bounds::from_corners([-4, -4], [4, 4], 0, 6);
     let crown = |x, z: i32| (-2..=1).contains(&x) && z.abs() <= 3;
     let top = |x: i32, z| {
@@ -167,7 +310,10 @@ fn a_platform_includes_a_skylight_under_leaves_and_obeys_the_wand_options() {
             let found = w
                 .wand_face(b.offset([x, 4, z]), Wand::default(), Some([0, 1, 0]))
                 .unwrap();
-            check(&w, &found, |[x, y, z]| y == 4 && crown(x, z));
+            let picked_glass = [x, z] == [0, 1];
+            check(&w, &found, |[x, y, z]| {
+                y == 4 && crown(x, z) && (picked_glass || [x, z] != [0, 1])
+            });
         }
     }
     let seed = b.offset([0, 4, 0]);
@@ -183,8 +329,10 @@ fn a_platform_includes_a_skylight_under_leaves_and_obeys_the_wand_options() {
     assert_eq!(limited.count(), 20);
     assert!(limited.truncated());
     options.directions[0] = false;
+    // without a westward step the search cannot go around the covered skylight.
+    // the single tile beside it is a fringe, not a bridge to the other side
     check(&w, &pick(&w, options), |[x, y, z]| {
-        y == 4 && x >= 0 && crown(x, z)
+        y == 4 && x >= 0 && crown(x, z) && z <= x
     });
     w.filter = "minecraft:spruce_planks";
     check(&w, &pick(&w, Wand::default()), |[x, y, z]| {

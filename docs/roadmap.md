@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Status** Version 1.0 is released. [M09 passed](milestones/09-minecraft-versions.md#final-review) with all 19 Java releases. [M10 passed](milestones/10-selection.md#final-review) with six corrections on the academy sections and no missed construction there. Review stone supports and crossings by hand. [M11 passed](milestones/11-interface.md#final-review) with 41 desktop scenarios. Next is [M12.1](milestones/12-mac-app.md#tasks), measuring the academy in a Tauri window.
+**Status** Version 1.0 is released. [M09 passed](milestones/09-minecraft-versions.md#final-review) with all 19 Java releases. [M10 passed](milestones/10-selection.md#final-review) with six corrections on the academy sections and no missed construction there. Review stone supports and crossings by hand. [M11 passed](milestones/11-interface.md#final-review) with 41 desktop scenarios. A follow-up review found [a regression on mixed floors](milestones/13-reliable-tests.md#m135--2026-12-28--keeping-level-selections). Recheck the corrections before [M12.1](milestones/12-mac-app.md#tasks).
 
 Start with the [agent guide](README.md). Take the milestones in this order. The approved [interface](specifications/user-interface.md) and the [decisions](decisions/README.md) still apply unless a newer decision replaces them.
 
