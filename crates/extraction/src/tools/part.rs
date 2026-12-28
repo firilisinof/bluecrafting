@@ -417,7 +417,7 @@ pub(super) fn select(work: &Work, seed: u32, wand: Wand, hit: Option<Position>) 
         }
     }
     if faces.patch.is_none() && faces.open_above(start) {
-        if let Some(cap) = roof::dome(&faces, start, wand) {
+        if let Some(cap) = roof::dome_or_platform(&faces, start, wand, hit == Some(Y)) {
             return cap;
         }
         for (along, v) in [(X, Z), (Z, X)] {

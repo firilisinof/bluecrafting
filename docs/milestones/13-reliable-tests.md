@@ -296,3 +296,23 @@ The clean macOS report after the preview and recipe tests covered 8,553 of 9,172
 - Ran `cargo test --locked --offline --workspace` 20 times on macOS at `2c66f69`, with two build jobs and the default property-test seeds. The checkout stayed clean at the same revision before and after each run.
 - Checked all 20 logs by test name and status. Each run passed the same 215 tests across 33 groups and skipped the same five [local client audits](../verification.md#local-java-client-audits). All 4,300 results passed on the first attempt. The series took 155 s.
 - The browser series on the same revision is still running.
+
+### M13.5 / 2026-12-28 / Platforms and domes
+
+- A pick on a level 4 by 5 top surrounded by steps selected 32 blocks, only ten of them on top. The old check rejected a dome and then tried slopes. On an 8 by 8 or 12 by 12 top with four rings of steps, different picks could select different faces of the same roof.
+- The [Wand](../../crates/extraction/src/tools/part/roof.rs) now centers the [bounded sample](../specifications/extraction.md) on the connected crown. The [platform tests](../../crates/extraction/tests/parts/platforms.rs) cover the quarter threshold, every top position in both orientations, a skylight under leaves, a hole, an L shape, a section cut and the preview limit. The [roof tests](../../crates/extraction/tests/parts/roofs.rs) keep a low gable and an oblong hip roof sloped.
+- Compared the sets of selected positions with `2c66f69`. For each width and length from 3 to 12, tried one to four rings with five combinations of solid blocks, slabs, stairs and fill. Checked each top pick against the expected horizontal panel or the complete stepped surface. All 2,000 shapes gave one result per top. For the smaller shapes, also checked every step against the original selection.
+
+| Pick in the centered sample | Unchanged | Wrong selection corrected | Top alone became a dome | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Step | 33,840 | 0 | 0 | 33,840 |
+| Crown at or above a quarter | 85,233 | 14,859 | 0 | 100,092 |
+| Crown below a quarter | 8,392 | 2,820 | 1,196 | 12,408 |
+| Total | 127,465 | 17,679 | 1,196 | 146,340 |
+
+- The old window centered on the pick classified 100,690 picks as broad by geometry alone. Of those, 95,130 also cover a quarter of the full footprint. The centered window clips the far rim for 1,860 more. In 740 others the adjacent stairs are five quarter blocks below the top, too far to join the sample. The remaining 2,960 looked broad only from the edge and now agree with the dome at the center. The same gap above the stairs puts another 2,362 picks on platforms. Those picks looked narrow by geometry alone.
+- Five regression tests failed on the earlier code. With the fix, all 70 extraction tests and Clippy on both targets passed. All 1,245 labeled roof picks, 11 small-building clicks, five academy clicks and 20 steep-dome comparisons kept their original sets.
+- Across 2,000 wider profiles up to 257 blocks long, all 150,960 sampled picks agreed within each top at a limit of 10,000. At the default 4,096 limit a 65 by 65 top stops with a warning. A separate set of 16,856 picks moved one skylight, stair, upper slab or different wood through short platforms. Every pick kept the full top.
+- The two searches cover at most 33 by 33 and 17 by 17 columns before following the selection. In an optimized native check with a 1,024 by 1,024 flat roof, the median of 100 default-limit picks went from 0.582 to 0.690 ms. This measures the selection alone on a shared Mac.
+- An early fix took only the top of a thick wall when the player clicked the side of its top row. On walls two and three blocks thick it took 42 and 63 tiles instead of 147. Only a click from above now triggers the platform check. Three new tests failed on that early version. They cover both sides of the wall, a platform edge and a stair riser. All 73 pillar, wall, chimney, spire, terrace and platform cases match the original counts and height ranges.
+- Repeated all 146,340 picks from the four sides, from below and without a face. All 878,040 selections and limit flags matched the original.

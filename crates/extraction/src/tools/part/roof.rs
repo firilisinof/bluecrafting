@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 
-use super::{Faces, Position, State, Targets, Wand, X, Y, Z, add, allowed, neg};
+use super::{Faces, Plane, Position, Span, State, Targets, Wand, X, Y, Z, add, allowed, neg};
 
 // heights in quarter blocks. sample an upright stair between its two treads
 #[derive(Clone, Copy)]
@@ -131,33 +131,89 @@ fn neighbors(faces: &Faces, p: Position, h: i32) -> impl Iterator<Item = (Positi
     })
 }
 
-// a dome drops on all four sides of its crown. a gable continues along a
-// ridge instead. bound the probe separately from the player's selection
-pub(super) fn dome(faces: &Faces, start: Position, wand: Wand) -> Option<Targets> {
-    const SIDE: usize = 17;
-    const MID: usize = SIDE / 2;
-    let seed = height(faces, start)?;
-    let mut peak = seed;
+// one connected sample per column, even if the click lies off center
+fn profile<const SIDE: usize>(
+    faces: &Faces,
+    start: Position,
+    seed: i32,
+    center: Position,
+    keep: impl Fn(i32) -> bool,
+) -> Vec<(Position, i32)> {
     let mut samples = vec![(start, seed)];
     let mut seen = [[false; SIDE]; SIDE];
-    seen[MID][MID] = true;
+    let slot = |p: Position, i: usize| (p[i] - center[i] + (SIDE / 2) as i32) as usize;
+    seen[slot(start, 0)][slot(start, 2)] = true;
     let mut head = 0;
     while let Some(&(p, h)) = samples.get(head) {
         head += 1;
         for (q, other) in neighbors(faces, p, h) {
-            let slot = |i: usize| (q[i] - start[i] + MID as i32) as usize;
-            let (x, z) = (slot(0), slot(2));
-            if x < SIDE && z < SIDE && !seen[x][z] {
+            let (x, z) = (slot(q, 0), slot(q, 2));
+            if x < SIDE && z < SIDE && !seen[x][z] && keep(other) {
                 seen[x][z] = true;
-                peak = peak.max(other);
                 samples.push((q, other));
             }
         }
     }
+    samples
+}
+
+// a shallow ridge has two high and two low tiles in each square.
+// allow a single stair among three level neighbors on a platform
+fn level_square(faces: &Faces, start: Position) -> bool {
+    [X, neg(X)].into_iter().any(|u| {
+        [Z, neg(Z)].into_iter().any(|v| {
+            let square = [start, add(start, u), add(start, v), add(add(start, u), v)];
+            let [Some(a), Some(b), Some(c), Some(d)] =
+                square.map(|p| faces.roof(p, Y).map(|tile| tile.height))
+            else {
+                return false;
+            };
+            let mut heights = [a, b, c, d];
+            heights.sort_unstable();
+            heights[3] - heights[0] <= 1 && heights[1] == heights[2]
+        })
+    })
+}
+
+// a dome drops on all four sides of its crown. a gable continues along a
+// ridge instead. bound the probe separately from the player's selection
+pub(super) fn dome_or_platform(
+    faces: &Faces,
+    start: Position,
+    wand: Wand,
+    top_pick: bool,
+) -> Option<Targets> {
+    let seed = height(faces, start)?;
+    let flat = top_pick && level_square(faces, start);
+    let center = if flat {
+        // a pick on the edge still sees an entire 17-block top. its midpoint
+        // stays within eight columns of the pick, even on a much wider roof
+        let level = profile::<33>(faces, start, seed, start, |h| h.abs_diff(seed) <= 1);
+        std::array::from_fn(|i| {
+            let coords = level.iter().map(|(p, _)| p[i]);
+            // the sample always includes the picked tile. round toward the lower coordinate
+            let low = coords.clone().min().unwrap();
+            low + (coords.max().unwrap() - low) / 2
+        })
+    } else {
+        start
+    };
+    let samples = profile::<17>(faces, start, seed, center, |_| true);
+    let peak = samples.iter().map(|(_, h)| *h).max()?;
     // a broad level platform can have a flight of stairs on every side
     let crown = samples.iter().filter(|(_, h)| *h >= peak - 1).count();
     if 4 * crown >= samples.len() {
-        return None;
+        if seed < peak - 1 || !flat {
+            return None;
+        }
+        // a flat roof has zero rise. keep its tiles visible under overhanging leaves
+        let top = Plane {
+            normal: Y,
+            u: X,
+            v: Z,
+            pitch: Some(Pitch::new(start, X, Y, 0, 0)),
+        };
+        return Some(top.follow(faces, start, Span::Panel, wand));
     }
     // an isolated step on a flat floor has no intermediate course
     let low = samples.iter().map(|&(_, h)| h).min()?;

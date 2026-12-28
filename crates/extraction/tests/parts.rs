@@ -1,3 +1,5 @@
+#[path = "parts/platforms.rs"]
+mod platforms;
 #[path = "parts/roofs.rs"]
 mod roofs;
 mod support;

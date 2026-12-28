@@ -1,6 +1,6 @@
 use super::{Bounds, Class, Position, Selection, Volume, Wand, check, volume, work};
 
-fn roof(b: Bounds, block: impl Fn(Position) -> &'static str) -> Volume {
+pub(super) fn roof(b: Bounds, block: impl Fn(Position) -> &'static str) -> Volume {
     let mut v = volume(b, block);
     for s in &mut v.palette {
         let (name, key, value) = match s.id() {
@@ -228,6 +228,66 @@ fn steps_on_four_sides_stay_separate_from_a_platform_indoors_and_out() {
                     y == 3 && x.abs().max(z.abs()) <= 4
                 });
             }
+        }
+    }
+}
+
+#[test]
+fn the_top_courses_of_a_long_low_gable_still_belong_to_their_slopes() {
+    // one row of upper slabs and two rows of upright stairs share the top quarter
+    for axis in [0, 2] {
+        let b = Bounds::from_corners([-11, -11], [11, 11], 0, 6);
+        let on_roof = |p: Position| p[axis].abs() <= 4 && p[1] == 4 - p[axis].abs() / 2;
+        let v = roof(b, |p| {
+            if !on_roof(p) {
+                "air"
+            } else if p[axis] % 2 == 0 {
+                "upper"
+            } else {
+                "tread"
+            }
+        });
+        let cells = v.expand();
+        let s = Selection::new(&v);
+        let w = work(&v, &cells, &s);
+        for side in [-1, 1] {
+            for along in [-10, 0, 10] {
+                let mut seed = [0, 4, 0];
+                seed[axis] = side;
+                seed[2 - axis] = along;
+                let found = w
+                    .wand_face(b.offset(seed), Wand::default(), Some([0, 1, 0]))
+                    .unwrap();
+                check(&w, &found, |p| on_roof(p) && p[axis] * side >= 0);
+            }
+        }
+    }
+}
+
+#[test]
+fn the_narrow_ridge_of_an_oblong_hip_roof_keeps_the_two_long_slopes_separate() {
+    for axis in [0, 2] {
+        let b = Bounds::from_corners([-13, -13], [13, 13], 0, 6);
+        let drop = |p: Position| p[axis].abs().max(p[2 - axis].abs() - 9);
+        let v = volume(b, |p| {
+            if drop(p) <= 4 && p[1] == 4 - drop(p) {
+                "bricks"
+            } else {
+                "air"
+            }
+        });
+        let cells = v.expand();
+        let s = Selection::new(&v);
+        let w = work(&v, &cells, &s);
+        for side in [-1, 1] {
+            let mut seed = [0, 3, 0];
+            seed[axis] = side;
+            let found = w
+                .wand_face(b.offset(seed), Wand::default(), Some([0, 1, 0]))
+                .unwrap();
+            check(&w, &found, |p| {
+                p[axis] * side == drop(p) && p[1] == 4 - drop(p)
+            });
         }
     }
 }

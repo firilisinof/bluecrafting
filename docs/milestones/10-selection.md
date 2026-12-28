@@ -261,6 +261,7 @@ On the round tower, the wand from `e14691f` took 138 blocks from either the ston
 - In the same 1440 × 900 view, (780, 560) now selects 25 positions at Y 97 on the eastern landing. The pick at (735, 530) selects the nine blocks of the stairwell at Z 891. The [browser replay](../../tests/browser/parts.cjs) verifies each position and undoes both edits. The lower entrance steps stay in place.
 - Checked platforms with both stair orientations and three courses down on all four sides. Repeated with and without a glass ceiling. The 14 part tests and both Clippy targets passed. The 1,245 roof probes, all nine prior small-building clicks and the five original academy clicks still match. Reviewed the edited views alongside the outlines.
 - Next, repeat the full browser suite and speed checks for the milestone review.
+- [M13 found a later exception](13-reliable-tests.md#m135--2026-12-28--platforms-and-domes). An oblong top or a pick near the edge of a wide platform could still select a slope. Centering the sample on the crown keeps the top together.
 
 ### M10.4 / 2026-12-28 / Steep dome
 
