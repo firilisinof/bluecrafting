@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use blueprint::{Bounds, Class, Decoration, Position, Selection, State, Volume, WORLD_LIMIT};
 use extraction::{
+    detect,
     history::{Edit, History},
     polygon::{self, Point},
     tools::{Match, Targets, Wand, Work},
@@ -751,6 +752,233 @@ fn rectangle_is_corner_symmetric_and_agrees_with_brush_paint() {
                 assert_eq!(painted.count(), 0, "seed={seed} case={case}");
             }
             _ => panic!("seed={seed} case={case} rectangle(a,b) != rectangle(b,a)"),
+        }
+    }
+}
+
+fn transform_xz([x, y, z]: [u32; 3], [w, _, d]: [u32; 3], sym: usize) -> ([u32; 3], [u32; 2]) {
+    match sym {
+        0 => ([x, y, z], [w, d]),
+        1 => ([w - 1 - x, y, z], [w, d]),
+        2 => ([x, y, d - 1 - z], [w, d]),
+        3 => ([w - 1 - x, y, d - 1 - z], [w, d]),
+        4 => ([z, y, x], [d, w]),
+        5 => ([d - 1 - z, y, x], [d, w]),
+        6 => ([z, y, w - 1 - x], [d, w]),
+        _ => ([d - 1 - z, y, w - 1 - x], [d, w]),
+    }
+}
+
+fn build_volume_from_cells(bounds: Bounds, palette: Vec<State>, cells: &[u16]) -> Volume {
+    let sections = (0..bounds.sections().volume())
+        .map(|slot| {
+            let sec = bounds.section(slot);
+            (0..sec.volume())
+                .map(|local| cells[bounds.offset(sec.point(local)) as usize])
+                .collect()
+        })
+        .collect();
+    let v = Volume {
+        bounds,
+        palette,
+        decorations: vec![],
+        sections,
+    };
+    v.validate().unwrap();
+    v
+}
+
+#[test]
+fn detector_preserves_overrides_outside_mask_translation_and_horizontal_symmetry() {
+    let (mut rng, seed) = Rng::seeded(15);
+    let palette: Vec<State> = [
+        "air",
+        "stone",
+        "dirt",
+        "grass_block",
+        "bricks",
+        "oak_planks",
+        "short_grass",
+        "oak_log",
+        "oak_leaves",
+        "glow_lichen",
+        "water",
+    ]
+    .into_iter()
+    .map(|id| State {
+        name: format!("minecraft:{id}"),
+        properties: BTreeMap::new(),
+    })
+    .collect();
+
+    for case in 0..45 {
+        let w = rng.range_i32(4, 9) as u32;
+        let h = rng.range_i32(4, 9) as u32;
+        let d = rng.range_i32(4, 9) as u32;
+        let min = [
+            rng.range_i32(-20, 4),
+            rng.range_i32(-20, 4),
+            rng.range_i32(-20, 4),
+        ];
+        let bounds = Bounds {
+            min,
+            max: [
+                min[0] + w as i32 - 1,
+                min[1] + h as i32 - 1,
+                min[2] + d as i32 - 1,
+            ],
+        };
+        let mut cells = vec![0u16; bounds.volume() as usize];
+        // lay down a ground slab with random caves, walls, and vegetation
+        let grade = rng.range_i32(1, (h as i32 - 2).max(1)) as u32;
+        for y in 0..h {
+            for z in 0..d {
+                for x in 0..w {
+                    let k = ((y * d + z) * w + x) as usize;
+                    cells[k] = if y < grade {
+                        if rng.usize(7) == 0 {
+                            0
+                        } else if rng.bool() {
+                            1
+                        } else {
+                            2
+                        }
+                    } else if y == grade {
+                        match rng.usize(6) {
+                            0 => 0,
+                            1 => 3,
+                            2 => 1,
+                            3 => 4,
+                            _ => 2,
+                        }
+                    } else {
+                        match rng.usize(10) {
+                            0..=5 => 0,
+                            6 => 4,
+                            7 => 1,
+                            8 => 6 + rng.usize(4) as u16,
+                            _ => 10,
+                        }
+                    };
+                }
+            }
+        }
+        let v = build_volume_from_cells(bounds, palette.clone(), &cells);
+        let mut previous = Selection::new(&v);
+        for (k, &slot) in cells.iter().enumerate() {
+            let ku = k as u32;
+            if rng.usize(6) == 0 {
+                previous.set_suggestion(ku, Class::Unassessed, true);
+            } else if slot != 0 && rng.usize(5) == 0 {
+                previous.set_override(ku, Some(rng.bool()));
+            }
+        }
+        let snapshot = previous.clone();
+
+        // progress must be monotonic within 0..=100 and end at 100
+        let mut last = 0u8;
+        let proposed = detect(&v, &previous, |p| -> Result<(), ()> {
+            assert!(
+                p >= last && p <= 100,
+                "seed={seed} case={case} progress {last} -> {p}"
+            );
+            last = p;
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(last, 100, "seed={seed} case={case}");
+        assert_eq!(previous, snapshot);
+        assert!(
+            Selection::decode(proposed.bytes().to_vec(), &v).is_ok(),
+            "seed={seed} case={case}"
+        );
+
+        // outside bytes stay untouched, overrides stay untouched, and air stays Unassessed
+        for (k, &slot) in cells.iter().enumerate() {
+            let ku = k as u32;
+            if previous.outside(ku) {
+                assert_eq!(
+                    proposed.bytes()[k],
+                    previous.bytes()[k],
+                    "seed={seed} case={case} outside mutated at {k}"
+                );
+            } else {
+                assert_eq!(proposed.decision(ku), previous.decision(ku));
+                assert!(!proposed.outside(ku));
+                if palette[slot as usize].air() {
+                    assert_eq!(proposed.class(ku), Class::Unassessed);
+                } else {
+                    assert_ne!(proposed.class(ku), Class::Unassessed);
+                }
+            }
+        }
+
+        // cancellation at an arbitrary percent leaves input unchanged and returns the error
+        let stop = (rng.usize(101)) as u8;
+        let cancelled = detect(
+            &v,
+            &previous,
+            |p| if p >= stop { Err(stop) } else { Ok(()) },
+        );
+        assert_eq!(cancelled, Err(stop));
+        assert_eq!(previous, snapshot);
+
+        // 3D translation across zero and section boundaries must yield identical bytes
+        let shift = [
+            rng.range_i32(-40, 40),
+            rng.range_i32(-30, 30),
+            rng.range_i32(-40, 40),
+        ];
+        let shifted_bounds = Bounds {
+            min: std::array::from_fn(|i| bounds.min[i] + shift[i]),
+            max: std::array::from_fn(|i| bounds.max[i] + shift[i]),
+        };
+        if shifted_bounds.validate().is_ok() {
+            let sv = build_volume_from_cells(shifted_bounds, palette.clone(), &cells);
+            let sp = detect(&sv, &previous, |_| Ok::<_, ()>(())).unwrap();
+            assert_eq!(
+                sp.bytes(),
+                proposed.bytes(),
+                "seed={seed} case={case} translation changed detection"
+            );
+        }
+
+        // horizontal reflection and 90-degree rotation symmetry (D4 group)
+        let sym = 1 + rng.usize(7);
+        let (_, [tw, td]) = transform_xz([0, 0, 0], [w, h, d], sym);
+        let tbounds = Bounds {
+            min: [0, 0, 0],
+            max: [tw as i32 - 1, h as i32 - 1, td as i32 - 1],
+        };
+        let mut tcells = vec![0u16; tbounds.volume() as usize];
+        let mut tprev_bytes = vec![0u8; tbounds.volume() as usize];
+        for y in 0..h {
+            for z in 0..d {
+                for x in 0..w {
+                    let src = ((y * d + z) * w + x) as usize;
+                    let ([tx, ty, tz], _) = transform_xz([x, y, z], [w, h, d], sym);
+                    let dst = ((ty * td + tz) * tw + tx) as usize;
+                    tcells[dst] = cells[src];
+                    tprev_bytes[dst] = previous.bytes()[src];
+                }
+            }
+        }
+        let tv = build_volume_from_cells(tbounds, palette.clone(), &tcells);
+        let tprev = Selection::decode(tprev_bytes, &tv).unwrap();
+        let tprop = detect(&tv, &tprev, |_| Ok::<_, ()>(())).unwrap();
+        for y in 0..h {
+            for z in 0..d {
+                for x in 0..w {
+                    let src = (y * d + z) * w + x;
+                    let ([tx, ty, tz], _) = transform_xz([x, y, z], [w, h, d], sym);
+                    let dst = (ty * td + tz) * tw + tx;
+                    assert_eq!(
+                        tprop.class(dst),
+                        proposed.class(src),
+                        "seed={seed} case={case} sym={sym} at [{x},{y},{z}]"
+                    );
+                }
+            }
         }
     }
 }
