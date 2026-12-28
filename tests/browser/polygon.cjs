@@ -51,7 +51,7 @@ test(async({dir,pageFor})=>{
         }
         await page.getByLabel('Bottom',{exact:true}).fill('-1')
         await page.getByLabel('Top',{exact:true}).fill('1')
-        assert.equal(await page.locator('.crop-summary').innerText(),'6 corners · X -3 to 3 · Z -1 to 2 · 7 × 4 × 3')
+        assert.equal(await page.locator('.crop-summary').innerText(),'6 corners X -3 to 3 Z -1 to 2 7 × 4 × 3')
         const path=page.locator('.polygon .edge')
         const edge=await path.getAttribute('d')
         assert.equal((edge.match(/L/g)||[]).length,5)

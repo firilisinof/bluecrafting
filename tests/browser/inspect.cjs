@@ -60,20 +60,20 @@ test(async({dir,pageFor})=>{
         await expect(readout,'Pick the second block')
         await shot('measure-first')
         await pick(6,1)
-        await expect(readout,'7 blocks · 5 between')
+        await expect(readout,'7 blocks with 5 between')
         await frames()
         await shot('measure')
         await drag(45,-51)
-        await expect(readout,'7 blocks · 5 between')
+        await expect(readout,'7 blocks with 5 between')
         await drag(-45,51)
         await pick(2,3)
         await expect(readout,'Pick the second block')
         await pick(4,3)
-        await expect(readout,'3 blocks · 1 between')
+        await expect(readout,'3 blocks with 1 between')
         await layer(page,3)
         await expect(readout,'Pick the first block')
         await layer(page,4)
-        await expect(readout,'3 blocks · 1 between')
+        await expect(readout,'3 blocks with 1 between')
         await mouse.click(44,178)
         await expect(readout,'Pick the first block')
         await pick(0,1)
@@ -141,7 +141,7 @@ test(async({dir,pageFor})=>{
         }
         const stairAt=async()=>{
             await mouse.click(px,py)
-            await label.filter({hasText:/stone brick stairs · X 6 · Y 3 · Z 3/i}).waitFor({timeout:1800})
+            await label.filter({hasText:/stone brick stairs X 6 Y 3 Z 3/i}).waitFor({timeout:1800})
             await page.keyboard.press('Escape')
             await label.waitFor({state:'hidden'})
         }
@@ -160,7 +160,7 @@ test(async({dir,pageFor})=>{
         await drag(-174,0,'left',1300,220)
         await mouse.click(px,py)
         await frames()
-        assert.doesNotMatch(await label.innerText(),/X 6 · Y 3 · Z 3/)
+        assert.doesNotMatch(await label.innerText(),/X 6 Y 3 Z 3/)
         await page.keyboard.press('Escape')
         // delay one real GPU pick past pointerup. the browser also fires lostpointercapture
         const hold=async()=>page.evaluate(()=>{

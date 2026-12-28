@@ -116,32 +116,32 @@ impl Footprint {
         )
     }
 
-    fn summary(self) -> String {
+    fn summary(self) -> Vec<String> {
         let Some([a, b]) = self.extent() else {
-            return String::new();
+            return vec![];
         };
         let Bounds {
             min: [x, _, z],
             max: [u, _, v],
         } = Bounds::from_corners(a, b, 0, 0);
-        let mut label = format!("X {x} to {u} · Z {z} to {v}");
+        let mut parts = Vec::with_capacity(4);
         if self.polygon.get() {
             let n = self.points.with(Vec::len);
             if n < 3 {
-                return "Choose at least three corners".into();
+                return vec!["Choose at least three corners".into()];
             }
-            label = format!("{n} corners · {label}");
+            parts.push(format!("{n} corners"));
         }
+        parts.extend([format!("X {x} to {u}"), format!("Z {z} to {v}")]);
         if self.heights.pending.get() {
-            return format!("{label} · Finding heights…");
-        }
-        if let Ok(bounds) = self.bounds()
+            parts.push("Finding heights…".into());
+        } else if let Ok(bounds) = self.bounds()
             && bounds.max[1] >= bounds.min[1]
         {
             let [w, h, d] = bounds.size();
-            label.push_str(&format!(" · {w} × {d} × {h}"));
+            parts.push(format!("{w} × {d} × {h}"));
         }
-        label
+        parts
     }
 }
 
@@ -177,10 +177,14 @@ pub fn CropTools(
                 on:click=move|_|polygon.update(|v| *v = !*v)>"Polygon"</button>
         </div>
         <small class="map-hint" hidden=move ||footprint.extent().is_some()>
-            {move||if polygon.get(){"Click corners · Continue closes the polygon"}else{"Drag to select · Shift-drag to pan · Scroll to zoom"}}
+            {move||crate::details(if polygon.get(){
+                ["Click corners","Continue closes the polygon",""]
+            }else{
+                ["Drag to select","Shift-drag to pan","Scroll to zoom"]
+            })}
         </small>
         <form class="crop-tools" hidden=move ||footprint.extent().is_none() on:submit=submit>
-            <output class="crop-summary" title="Width × depth × height in blocks">{move ||footprint.summary()}</output>
+            <output class="crop-summary" title="Width × depth × height in blocks">{move ||crate::details(footprint.summary())}</output>
             <div class="row">
                 <label>"Bottom"<input aria-label="Bottom" autocomplete="off" inputmode="numeric" placeholder="Auto" prop:value=move ||bottom.get()
                     on:focus=move |_|heights.focus(0) on:blur=move |_|heights.blur(0)

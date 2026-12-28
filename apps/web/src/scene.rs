@@ -393,7 +393,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     let bounds = volume.bounds;
     let [x, y, z] = bounds.min;
     let [a, b, c] = bounds.max;
-    let info = format!("X {x} to {a} · Z {z} to {c} · Y {y} to {b}");
+    let info = format!("X {x} to {a}\nZ {z} to {c}\nY {y} to {b}");
     let size = format!("{w} × {d} × {h}");
     let canvas = NodeRef::<html::Canvas>::new();
     let scene = Scene {
@@ -598,7 +598,9 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             <materials::Panel scene/>
             <div class="scene-nav row" class:viewer=move ||scene.viewer.get() hidden=move ||!usable()>
                 <section::Scrub scene/>
-                <small hidden=move ||scene.viewer.get()||scene.section.get().is_some()>{move||if editing(){"Right-drag to orbit · Shift-drag to pan · Scroll to zoom"}else{"Drag to orbit · Shift-drag to pan · Scroll to zoom"}}</small>
+                <small hidden=move ||scene.viewer.get()||scene.section.get().is_some()>{move||crate::details([
+                    if editing(){"Right-drag to orbit"}else{"Drag to orbit"}, "Shift-drag to pan", "Scroll to zoom"
+                ])}</small>
                 <button hidden=move ||scene.viewer.get() title="Reset camera" on:click=move |_|scene.reset()>"Fit"</button>
                 <button aria-expanded=move ||scene.options.get().to_string() aria-controls="view-options"
                     on:click=move |_|{edits.detection.menu.set(false);tools.menu.set(false);scene.options.update(|v| *v = !*v)}>"View options"</button>

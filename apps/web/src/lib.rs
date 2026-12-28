@@ -249,6 +249,17 @@ impl Ui {
     }
 }
 
+// keep the words separated in copied text and accessible names as well as on screen
+fn details(parts: impl IntoIterator<Item = impl Into<String>>) -> impl IntoView {
+    parts
+        .into_iter()
+        .map(Into::into)
+        .filter(|text: &String| !text.is_empty())
+        .enumerate()
+        .map(|(i, text)| view! { {if i == 0 {""} else {" "}}<span class="detail">{text}</span> })
+        .collect_view()
+}
+
 #[component]
 fn Icon(name: &'static str) -> impl IntoView {
     view! {<span class="icon" aria-hidden="true" style:mask-image=format!("url(/icons/{name}.svg)")/>}
@@ -322,9 +333,9 @@ fn App() -> impl IntoView {
                     <h1>"Choose a world"</h1>
                     <div class="choices">{worlds.into_iter().enumerate().map(|(index,info)|{
                         let version = info.version;
-                        let path = (!info.root.is_empty()).then(|| format!(" / {}", info.root));
+                        let source = details([format!("Java {version}"), info.root.clone()]);
                         let name=info.name.clone();
-                        view!{<button on:click=move |_| ui.activate(World{index,info:info.clone(),draft:None})>{name}<small>"Java "{version.to_string()}{path}</small></button>}
+                        view!{<button on:click=move |_| ui.activate(World{index,info:info.clone(),draft:None})>{name}<small>{source}</small></button>}
                     }).collect_view()}</div>
                     {warnings.into_iter().map(|w|view!{<p role="alert">{w}</p>}).collect_view()}
                     <button on:click=move |_|ui.cancel_import()>"Cancel"</button>

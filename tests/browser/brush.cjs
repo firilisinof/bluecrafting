@@ -90,6 +90,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
         assert.ok(!await button(page,'Redo').isEnabled())
         await button(page,'Brush options').click()
         await button(page,'Clear override').click()
+        assert.deepEqual(await page.locator('.filter-label span').allInnerTexts(),['Clear override','Stone'])
         await shot(page,'clear-override')
         await start(page)
         await finish(page)

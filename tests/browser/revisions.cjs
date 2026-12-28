@@ -60,11 +60,11 @@ test(async ({dir,pageFor})=>{
         }
         await page.mouse.click(640,444)
         await page.locator('.pick-label').waitFor()
-        assert.match(await page.locator('.pick-label').innerText(),/copper block · X 1 · Y 2 · Z 1/i)
+        assert.match(await page.locator('.pick-label').innerText(),/copper block X 1 Y 2 Z 1/i)
         await button(page,'← Back').click()
         await ready(page)
         assert.equal(await page.locator('main').getAttribute('data-world'),id)
-        assert.equal(await page.locator('.crop-summary').innerText(),'X 1 to 1 · Z 1 to 1 · 1 × 1 × 1')
+        assert.equal(await page.locator('.crop-summary').innerText(),'X 1 to 1 Z 1 to 1 1 × 1 × 1')
         await page.close()
         console.log('Late responses arrived in reverse order. Only revision 3 rendered and picked')
     })

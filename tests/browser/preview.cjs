@@ -55,8 +55,8 @@ test(async ({dir,pageFor})=>{
                 const u=(x-7.5)*Math.cos(a)-(z-7.5)*Math.sin(a)
                 const v=(y-7.5)*Math.cos(p)-Math.sin(p)*((x-7.5)*Math.sin(a)+(z-7.5)*Math.cos(a))
                 await mouse.click(Math.round(cx+scale*u),Math.round(cy-scale*v))
-                await page.waitForFunction(([x,y,z])=>document.querySelector('.pick-label')?.innerText.includes('X '+x+' · Y '+y+' · Z '+z),[x,y,z],{timeout:2500})
-                const actual=(await label.innerText()).split(' · ')[0].toLowerCase()
+                await page.waitForFunction(([x,y,z])=>document.querySelector('.pick-label')?.innerText.includes('X '+x+' Y '+y+' Z '+z),[x,y,z],{timeout:2500})
+                const actual=(await label.locator('.detail').first().innerText()).toLowerCase()
                 assert.equal(actual,corners[index(x,y,z)].replaceAll('_',' '))
             }
         }
@@ -65,7 +65,7 @@ test(async ({dir,pageFor})=>{
         await mouse.click(45,180)
         await label.waitFor({state:'hidden'})
         await back()
-        assert.equal(await page.locator('.crop-summary').innerText(),'X -1 to 16 · Z -1 to 16 · 18 × 18 × 18')
+        assert.equal(await page.locator('.crop-summary').innerText(),'X -1 to 16 Z -1 to 16 18 × 18 × 18')
         assert.equal(await page.getByLabel('X, Z').inputValue(),'7, 7')
         await outline(page,[0,0,0],[0,0,0])
         await enter()
@@ -80,7 +80,7 @@ test(async ({dir,pageFor})=>{
         await page.waitForTimeout(100)
         await mouse.click(cx+275,cy-122)
         await label.waitFor()
-        assert.match(await label.innerText(),/gold block · X 0 · Y 0 · Z 0/i)
+        assert.match(await label.innerText(),/gold block X 0 Y 0 Z 0/i)
         await page.setViewportSize({width:980,height:700})
         await button(page,'Fit').click()
         await frames(page)

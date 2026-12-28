@@ -356,17 +356,17 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
             .tiles
             .with_value(|t| t.failed.contains_key(&pos.map(|n| n.div_euclid(TILE))))
         {
-            " · Unreadable".to_owned()
+            "Unreadable".to_owned()
         } else {
             match map.tiles.with_value(|t| t.height(pos)) {
-                Some(UNGENERATED) => " · Ungenerated".into(),
-                Some(UNREADABLE) => " · Unreadable".into(),
-                Some(EMPTY) => " · Empty".into(),
-                Some(y) => format!(" · Y {y}"),
+                Some(UNGENERATED) => "Ungenerated".into(),
+                Some(UNREADABLE) => "Unreadable".into(),
+                Some(EMPTY) => "Empty".into(),
+                Some(y) => format!("Y {y}"),
                 None => String::new(),
             }
         };
-        format!("X {} · Z {}{suffix}", pos[0], pos[1])
+        crate::details([format!("X {}", pos[0]), format!("Z {}", pos[1]), suffix])
     };
 
     canvas.on_load(move |el| {

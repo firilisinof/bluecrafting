@@ -76,7 +76,7 @@ async function cropCycle(page){
     await ready3d(page)
     await page.mouse.click(640,446)
     await page.locator('.pick-label').waitFor()
-    assert.match(await page.locator('.pick-label').innerText(),/X 677 · Y 201 · Z 1204/)
+    assert.match(await page.locator('.pick-label').innerText(),/X 677 Y 201 Z 1204/)
     await button(page,'Preview').click()
     await scrub(page)
     await button(page,'← Back').click()

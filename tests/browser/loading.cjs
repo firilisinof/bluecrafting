@@ -105,7 +105,7 @@ test(async({dir,pageFor})=>{
         await button(page,'Fit').click()
         await frames(page)
         await page.mouse.click(640,446)
-        await page.locator('.pick-label').filter({hasText:'X 677 · Y 201 · Z 1204'}).waitFor()
+        await page.locator('.pick-label').filter({hasText:'X 677 Y 201 Z 1204'}).waitFor()
         console.log('Orbit, pan, zoom and Cancel during detection. Late result preserved every original decision, 253 item totals and pick after Fit')
         await page.close()
     })

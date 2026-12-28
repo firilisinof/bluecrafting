@@ -74,6 +74,12 @@ button:disabled, input:disabled { background:#1b3b74; color:#a3b7d6; cursor:defa
 h1, h2 { font-size:18px; font-weight:600; line-height:24px; }
 strong { font-size:17px; font-weight:600; }
 small { color:var(--chalk-muted); font-size:14px; }
+.detail + .detail { margin-inline-start:8px; }
+:is(.map-hint,.scene-nav small) .detail + .detail { margin-inline-start:16px; }
+:is(.map-hint,.scene-nav small,.map-status,.crop-summary) .detail { white-space:nowrap; }
+.pick-label:not(.beside) .detail:nth-child(n+2):nth-child(-n+4) { color:var(--chalk-muted); white-space:nowrap; }
+.filter-label .detail { display:block; }
+.filter-label .detail + .detail { margin:2px 0 0; color:var(--chalk); }
 main { height:100dvh; display:flex; flex-direction:column; isolation:isolate; }
 main::before {
     content:"";

@@ -46,9 +46,9 @@ pub(super) fn Options(scene: Scene) -> impl IntoView {
             <select aria-label="Cross section" prop:value=move||scene.section.get().map_or("",name)
                 on:change=move|e|scene.orient(&event_target_value(&e))>
                 <option value="">"Off"</option>
-                <option value="Y">"Y · Horizontal"</option>
-                <option value="X">"X · Vertical"</option>
-                <option value="Z">"Z · Vertical"</option>
+                <option value="Y">"Horizontal at Y"</option>
+                <option value="X">"Vertical at X"</option>
+                <option value="Z">"Vertical at Z"</option>
             </select>
         </label>
         <button hidden=move||scene.viewer.get()||scene.section.get().is_none_or(|c|c.axis!=1)

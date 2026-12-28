@@ -13,7 +13,7 @@ Make every screen feel finished. Keep the blueprint look, the approved layouts a
 ## Tasks
 
 - [x] **M11.1** Review every screen and state in a real browser with Playwright. Look at each screenshot, then test the main action, the keyboard path, reduced motion, console errors, failed requests, overflow, long names and missing data. List the defects as blocking or minor, with the screen, the window size and a screenshot. Finish the list before fixing anything.
-- [ ] **M11.2** Remove the centered dot as a separator. It appears in the map hints and coordinates, the footprint label, the block label in the editor, the measurement, the section list, the tool messages and the world details. Separate the parts with layout, spacing or wording. Do not swap the dot for another symbol.
+- [x] **M11.2** Remove the centered dot as a separator. It appears in the map hints and coordinates, the footprint label, the block label in the editor, the measurement, the section list, the tool messages and the world details. Separate the parts with layout, spacing or wording. Do not swap the dot for another symbol.
 - [ ] **M11.3** Fix the blocking defects, then the minor ones that a player would notice in normal use. Repeat the review on what changed. Stop after three rounds and record what remains.
 - [ ] **M11.4** Update the approved layouts in the specification, the [user guide](../guide.md) and the screenshots in the main README.
 
@@ -55,7 +55,17 @@ Exercised first launch, multi-world choice, search, missing thumbnails and damag
 | U14 | Minor | Editor, 820 × 610 at 125% | Wand options cover part of the tool row and require scrolling to reach Clear override. | `zoom-limit-warning-656.png` |
 | U15 | Minor | Viewer, resized to 820 × 610 | At close zoom a picked stair can move almost entirely out of view, leaving a leader to the bottom edge. | `stair-below-820.png` |
 | U16 | Minor | Map and viewer, all | Tab jumps across the map before visiting the coordinate field and down to layer controls before the top Materials button. | `materials-tab-1280.png` |
+| U17 | Minor | Library, 1,280 × 840 | A card and its open menu can share a blue fill on hover. The menu disappears into the thumbnail. | `menu-1280.png` |
+| U18 | Minor | Viewer, 1,280 × 840 | The outer grid has gaps looking down at the layer at both 1× and 2×. Check the measurement line too. | `measure-2x.png` |
+| U19 | Minor | Delete, all | The confirmation looks like a normal Save. The menu uses the warning color for the same action. | `delete-1280.png` |
+| U20 | Minor | Editor and viewer, all | Fit changes from a button next to View options to an item inside it on entering the viewer. | `measure-materials-view-1280.png` |
 
 No page overflow or off-device requests. No animation ran in the 238 states checked at each width with reduced motion. Also exercised normal motion. Search, 100-character names, missing data, text wrapping, layer keys, material tabs, focus return from Materials and library menus passed. The brightest paper pixel was RGB 34, 85, 160. Minimum text contrast was 4.71 to 1 on paper and 4.78 to 1 on button hover. Field edges on paper reached 3.39 to 1. The snow checks above used the actual RGB 213, 212, 206 behind the controls.
 
 The other failed requests were expected failures exercised by the recovery tests, including malformed chunks, deliberately unavailable files, conflicting revisions and a stopped server. Height requests were also canceled on redraw. The test that samples material icon pixels logged one Canvas 2D readback warning. No other uncaught error appeared outside U04.
+
+### M11.2 Labels and hints, 2026-12-28
+
+U12. Added space between fields, kept each coordinate with its value and gave the action and filter separate lines. Measurements read “7 blocks with 5 between”. The world chooser separates version and folder with space. Copied text and accessible names keep word boundaries.
+
+The source search found no centered dots in the apps, crates or tests. Checked 64 captures of 16 changed states in Chrome 159 across the four sizes. No centered dot appeared in visible text or titles, no controls overlapped and no page overflowed. All 178 Rust tests, both Clippy checks, 12 synthetic browser scenarios and four academy workflows passed. The delayed status request in U05 still failed on Cancel. Next, fix cancellation, focus and keyboard access in M11.3.

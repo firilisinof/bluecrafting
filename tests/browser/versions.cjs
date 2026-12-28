@@ -22,7 +22,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
             const open=button(page,'Open a world')
             await open.click()
             await select(page).waitFor()
-            assert.match(await select(page).innerText(),/Java 26\.4\.1/)
+            assert.deepEqual(await select(page).locator('small span').allInnerTexts(),['Java 26.4.1','garden'])
             await page.getByText(/Java 1\.21\.1/).waitFor()
             await page.getByText(/26\.5-test \(5143\)/).waitFor()
             await page.emulateMedia({reducedMotion:'reduce'})

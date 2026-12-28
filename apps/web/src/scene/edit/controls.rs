@@ -48,14 +48,14 @@ pub(super) fn Toolbar(scene: Scene) -> impl IntoView {
                         let mut parts=vec![];
                         if t.decision.get().is_none(){parts.push("Clear override".to_string())}
                         if !t.filter.with(String::is_empty){parts.push(material(&t.filter.get()))}
-                        parts.join(" · ")
+                        crate::details(parts)
                     }}
                 </small>
                 {move||t.menu.get().then(||view!{<Options scene tool/>})}
             </div>
         })}
         <div class="target-panel panel row" hidden=move||t.first.get().is_none()||t.menu.get()>
-            <span>{move||t.first.get().map(|p|format!("From {} · Pick the other corner",coordinate(p)))}</span>
+            <span>{move||t.first.get().map(|p|format!("Pick the corner opposite {}",coordinate(p)))}</span>
             <button on:click=move|_|scene.discard_targets()>"Cancel"</button>
         </div>
         <div class="target-panel panel row" class:refining=move||t.active.get()==Some(Tool::Wand)

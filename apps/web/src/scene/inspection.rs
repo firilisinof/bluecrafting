@@ -80,7 +80,7 @@ impl Scene {
             0 => "1 block".into(),
             1 => {
                 let d = delta.into_iter().sum::<u32>();
-                format!("{} blocks · {} between", d + 1, d - 1)
+                format!("{} blocks with {} between", d + 1, d - 1)
             }
             _ => {
                 let d = delta
@@ -93,37 +93,43 @@ impl Scene {
         }
     }
 
-    fn label(self) -> String {
+    fn label(self) -> Vec<String> {
         let Some(key) = self.visible() else {
-            return String::new();
+            return vec![];
         };
         self.project.with_value(|p| {
             let Some([x, y, z]) = p.volume.anchor(key) else {
-                return String::new();
+                return vec![];
             };
             let id = p.volume.identifier(key).unwrap_or_default();
             if self.viewer.get() {
-                return self.grid.with_value(|grid| {
+                return vec![self.grid.with_value(|grid| {
                     grid.as_ref()
                         .and_then(|grid| grid.models.names.get(id))
                         .cloned()
                         .unwrap_or_else(|| "Unknown block".into())
-                });
+                })];
             }
             let name = id.trim_start_matches("minecraft:").replace('_', " ");
             let status = self.grid.with_value(|g| {
                 let Some(g) = g else { return "" };
                 if !g.selection.included(key) {
-                    " · Excluded"
+                    "Excluded"
                 } else if g.selection.decision(key).is_some() {
-                    " · Added"
+                    "Added"
                 } else if g.selection.class(key) == blueprint::Class::Uncertain {
-                    " · Uncertain"
+                    "Uncertain"
                 } else {
                     ""
                 }
             });
-            format!("{name} · X {x} · Y {y} · Z {z}{status}")
+            vec![
+                name,
+                format!("X {x}"),
+                format!("Y {y}"),
+                format!("Z {z}"),
+                status.into(),
+            ]
         })
     }
 
@@ -192,7 +198,7 @@ pub(super) fn Readout(scene: Scene) -> impl IntoView {
     view! {
         <output class="pick-label" class:beside=move ||scene.viewer.get()
             style=move ||scene.label_style()
-            hidden=move ||!ready()||scene.visible().is_none()>{move ||scene.label()}</output>
+            hidden=move ||!ready()||scene.visible().is_none()>{move ||crate::details(scene.label())}</output>
         <output class="measurement" hidden=move ||!ready()||!scene.measuring()>
             {move ||scene.measuring().then(||scene.distance())}
         </output>

@@ -49,7 +49,7 @@ async function importZip(page){
     assert.equal(await page.locator('.crop-size').innerText(),'39 × 42 × 150')
     await button(page,'← Back').click()
     await ready(page)
-    assert.equal(await page.locator('.crop-summary').innerText(),'X 685 to 723 · Z 1186 to 1227 · 39 × 42 × 150')
+    assert.equal(await page.locator('.crop-summary').innerText(),'X 685 to 723 Z 1186 to 1227 39 × 42 × 150')
     await outline(page,min,max,{detect:true})
     const data=page.waitForResponse(r=>r.url().endsWith('/data'))
     await button(page,'Continue').click()
@@ -76,7 +76,7 @@ async function inspectStair(page){
         await label.waitFor({state:'hidden'})
         await page.mouse.click(...target(stair[0]+x,stair[1]+y,stair[2]))
         await frames(page)
-        if(hit)await label.filter({hasText:/cobblestone stairs · X 690 · Y 138 · Z 1207/i}).waitFor({timeout:2000})
+        if(hit)await label.filter({hasText:/cobblestone stairs X 690 Y 138 Z 1207/i}).waitFor({timeout:2000})
         else assert.ok(await label.isHidden())
     }
     await pick(.25,-.25,true)
@@ -102,7 +102,7 @@ async function correct(page,path){
         await drag(page,...footing,dx,0,'right')
         await page.keyboard.press('Escape')
         await page.mouse.click(...footing)
-        await label.filter({hasText:/andesite · X 690 · Y 134 · Z 1199 · Uncertain/i}).waitFor({timeout:2000})
+        await label.filter({hasText:/andesite X 690 Y 134 Z 1199 Uncertain/i}).waitFor({timeout:2000})
         assert.ok(await button(page,'Undo').isDisabled())
     }
     // only one of these six grass blocks still needs correction
@@ -110,7 +110,7 @@ async function correct(page,path){
     await button(page,'Terrain').click()
     await frames(page)
     await page.mouse.click(...cliff)
-    await label.filter({hasText:/grass block · X 695 · Y 133 · Z 1199 · Excluded/i}).waitFor({timeout:2000})
+    await label.filter({hasText:/grass block X 695 Y 133 Z 1199 Excluded/i}).waitFor({timeout:2000})
 
     await button(page,'Wand').click()
     await button(page,'Wand options').click()
@@ -216,7 +216,7 @@ async function awkward(page){
     await page.mouse.click(...target(...stair))
     await page.getByText('Pick the second block',{exact:true}).waitFor()
     await page.mouse.click(...target(690,138,1211))
-    await page.getByText('5 blocks · 3 between',{exact:true}).waitFor({timeout:2000})
+    await page.getByText('5 blocks with 3 between',{exact:true}).waitFor({timeout:2000})
     await button(page,'Inspect').click()
     await visible()
     // look up at the underside from the west and pick the exposed half of the slab
