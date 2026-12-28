@@ -292,15 +292,12 @@ async fn links_cannot_substitute_an_unrelated_folder_or_file() {
 #[tokio::test]
 async fn only_the_matching_request_can_cancel_a_copy() {
     let flag = Arc::new(AtomicBool::new(false));
-    let jobs = Imports {
-        picker: |_, _| Ok(None),
-        active: Arc::new(Mutex::new((19, Arc::downgrade(&flag)))),
-    };
     let (new, library) = new_library().await;
+    *library.import.active.lock().unwrap() = (19, Arc::downgrade(&flag));
     let game = Game::new(new.path());
     let submit = || {
         start(
-            State(jobs.clone()),
+            State(|_, _| Ok(None)),
             Route(22),
             Extension(library.clone()),
             Extension(game.clone()),
@@ -308,12 +305,12 @@ async fn only_the_matching_request_can_cancel_a_copy() {
     };
     assert_eq!(submit().await.status(), StatusCode::CONFLICT);
     assert_eq!(
-        cancel(State(jobs.clone()), Route(12)).await,
+        cancel(Extension(library.clone()), Route(12)).await,
         StatusCode::NO_CONTENT
     );
     assert!(!flag.load(Ordering::Relaxed));
     assert_eq!(
-        cancel(State(jobs.clone()), Route(19)).await,
+        cancel(Extension(library.clone()), Route(19)).await,
         StatusCode::NO_CONTENT
     );
     assert!(flag.load(Ordering::Relaxed));
@@ -321,6 +318,92 @@ async fn only_the_matching_request_can_cancel_a_copy() {
     let cancelled = submit().await;
     assert_eq!(cancelled.status(), StatusCode::NO_CONTENT);
     assert!(to_bytes(cancelled.into_body(), 1).await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn reopening_during_a_copy_shows_the_build_and_cache_and_allows_a_retry() {
+    use axum::{body::Body, http::Request};
+    use std::{sync::OnceLock, time::Duration};
+    use tokio::{sync::Notify, time::timeout};
+    use tower::ServiceExt;
+
+    static SOURCE: OnceLock<PathBuf> = OnceLock::new();
+    static CHOSEN: Notify = Notify::const_new();
+    let (source, old) = new_library().await;
+    old.save(sample(), "Harbor", None, None).await.unwrap();
+    old.pool.close().await;
+    let cache = source.path().join("cache");
+    fs::create_dir(&cache).unwrap();
+    let version = JavaVersion::V1_21;
+    write_synthetic_jar_clean(&cache.join(cache_file(version)), "1.21", 3953);
+    SOURCE.set(source.path().to_owned()).unwrap();
+
+    let (dest, library) = new_library().await;
+    let game = Game::new(dest.path());
+    assert!(matches!(
+        game.data(version).await,
+        Err(StatusCode::CONFLICT)
+    ));
+    let submit = |id| {
+        start(
+            State(|_, _| {
+                CHOSEN.notify_waiters();
+                Ok(SOURCE.get().cloned())
+            }),
+            Route(id),
+            Extension(library.clone()),
+            Extension(game.clone()),
+        )
+    };
+
+    let list = || async {
+        let request = Request::get("/api/builds").body(Body::empty()).unwrap();
+        crate::library::routes()
+            .layer(Extension(library.clone()))
+            .oneshot(request)
+            .await
+            .unwrap()
+    };
+    for id in [1, 2] {
+        // the second attempt fails and must leave the previous cards available
+        if id == 2 {
+            fs::write(source.path().join("library.sqlite"), b"broken").unwrap();
+        }
+        // hold the copy after the player has chosen a folder, then lose the HTTP request
+        let writer = library.writes.lock().await;
+        let chosen = CHOSEN.notified();
+        let request = tokio::spawn(submit(id));
+        timeout(Duration::from_secs(5), chosen).await.unwrap();
+        request.abort();
+        assert!(request.await.unwrap_err().is_cancelled());
+        assert_eq!(list().await.status(), StatusCode::ACCEPTED);
+        drop(writer);
+        timeout(Duration::from_secs(5), async {
+            while library.import.running() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+        let ready = list().await;
+        assert_eq!(ready.status(), StatusCode::OK);
+        let body = to_bytes(ready.into_body(), 8192).await.unwrap();
+        let cards: Vec<blueprint::Card> = serde_json::from_slice(&body).unwrap();
+        assert_eq!(cards.len(), 1);
+        assert_eq!(cards[0].saved.name, "Harbor");
+        assert!(game.data(version).await.is_ok());
+        let retry = submit(id).await;
+        if id == 1 {
+            assert_eq!(retry.status(), StatusCode::OK);
+            let report = to_bytes(retry.into_body(), 128).await.unwrap();
+            assert_eq!(
+                &report[..],
+                b"Added 0 builds. Kept 1 existing build unchanged."
+            );
+        } else {
+            assert_eq!(retry.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        }
+    }
 }
 
 #[tokio::test]

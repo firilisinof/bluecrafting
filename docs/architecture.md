@@ -64,6 +64,8 @@ The [snapshot](../apps/server/src/library/import/snapshot.rs) copies the databas
 
 Existing IDs win, including local renames and edits. The importer validates new crops, regenerates their thumbnails from bounded pixels and stages game caches for supported releases. Each new immutable file reaches disk before one SQLite transaction publishes the cards. A retry skips IDs that already committed. A failed thumbnail leaves a usable card without a picture.
 
+After the player confirms a folder, the worker finishes the copy and refreshes the game cache even if WebKit drops its request. During an import, `GET /api/builds` returns HTTP 202. A [reopened library](../apps/web/src/library.rs) displays a copying message and asks again every 300 ms. It shows the committed cards when the worker finishes. An unsuccessful copy leaves the existing cards available.
+
 The importer retains a second hard link to each new blueprint in its private staging directory until commit. At startup, after locking the destination, [recovery](../apps/server/src/library/import/recovery.rs) recognizes marked staging directories. It removes a published blueprint only if the device and inode match the staging link and the database has no reference to that revision. Committed builds and completed game caches survive a crash.
 
 ## Data flow

@@ -35,23 +35,25 @@ const INVALID: &str = "Choose a complete data folder with library.sqlite and its
 const STORAGE: &str =
     "Could not copy the library. Check free disk space and folder permissions, then try again.";
 
-#[derive(Clone)]
-struct Imports {
-    picker: Picker,
+#[derive(Clone, Default)]
+pub(super) struct ActiveImport {
     active: Arc<Mutex<(u32, Weak<AtomicBool>)>>,
+}
+
+impl ActiveImport {
+    pub(super) fn running(&self) -> bool {
+        self.active.lock().unwrap().1.upgrade().is_some()
+    }
 }
 
 pub(crate) fn imports(picker: Picker) -> Router {
     Router::new()
         .route("/api/library/import/{id}", post(start).delete(cancel))
-        .with_state(Imports {
-            picker,
-            active: Default::default(),
-        })
+        .with_state(picker)
 }
 
-async fn cancel(State(jobs): State<Imports>, Route(id): Route<u32>) -> StatusCode {
-    let active = jobs.active.lock().unwrap();
+async fn cancel(Extension(library): Extension<Library>, Route(id): Route<u32>) -> StatusCode {
+    let active = library.import.active.lock().unwrap();
     if active.0 == id
         && let Some(flag) = active.1.upgrade()
     {
@@ -66,34 +68,34 @@ fn check(flag: &AtomicBool) -> Result<()> {
 }
 
 async fn start(
-    State(jobs): State<Imports>,
+    State(picker): State<Picker>,
     Route(id): Route<u32>,
     Extension(library): Extension<Library>,
     Extension(game): Extension<Game>,
 ) -> Response {
     let flag = Arc::new(AtomicBool::new(false));
     {
-        let mut active = jobs.active.lock().unwrap();
+        let mut active = library.import.active.lock().unwrap();
         if active.1.upgrade().is_some() {
             return (StatusCode::CONFLICT, "Another import is in progress.").into_response();
         }
         *active = (id, Arc::downgrade(&flag));
     }
     let cancel = flag.clone();
+    // a confirmed copy outlives its HTTP request if WebKit loses the page
     let result = spawn_blocking(move || {
-        let Some(source) = (jobs.picker)(Input::Library, &cancel)? else {
+        let Some(source) = picker(Input::Library, &cancel)? else {
             return Ok(None);
         };
-        tokio::runtime::Handle::current()
-            .block_on(merge(&library, &source, &cancel))
-            .map(Some)
+        tokio::runtime::Handle::current().block_on(async {
+            let summary = merge(&library, &source, &cancel).await?;
+            game.refresh().await;
+            Ok(Some(summary))
+        })
     })
     .await;
     match result {
-        Ok(Ok(Some(summary))) => {
-            game.refresh().await;
-            summary.message().into_response()
-        }
+        Ok(Ok(Some(summary))) => summary.message().into_response(),
         Ok(Ok(None)) => StatusCode::NO_CONTENT.into_response(),
         Ok(Err(_)) if flag.load(Ordering::Relaxed) => StatusCode::NO_CONTENT.into_response(),
         Err(e) => failure(e.into()),

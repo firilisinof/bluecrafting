@@ -58,6 +58,7 @@ pub struct Library {
     pool: SqlitePool,
     dir: PathBuf,
     writes: Arc<Mutex<()>>,
+    import: import::ActiveImport,
     // pin immutable files from metadata lookup through the last read
     revisions: Arc<RwLock<()>>,
 }
@@ -123,6 +124,7 @@ impl Library {
             pool,
             dir: dir.join("blueprints"),
             writes: Arc::default(),
+            import: import::ActiveImport::default(),
             revisions: Arc::default(),
         }
     }

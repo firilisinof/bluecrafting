@@ -4,7 +4,7 @@ use blueprint::{Card, OpenBuild, Saved, Volume};
 use gloo_net::http::Request;
 use leptos::{html, prelude::*, task::spawn_local};
 
-use crate::{Import, OpenWorld, Page, Project, Source, Ui, focus, get, release, send};
+use crate::{Import, OpenWorld, Page, Project, Source, Ui, decode_json, focus, release, send};
 
 impl Ui {
     fn resume(
@@ -131,15 +131,30 @@ fn ImportLibrary(
     (desktop&&!menu_only).then(||view!{<button on:click=move |e|open(focus::button(&e)) title="Copy builds from an existing data folder">"Import library…"</button>})
 }
 
+async fn list_cards(copying: RwSignal<bool>) -> Result<Vec<Card>, String> {
+    loop {
+        let response = send(Request::get("/api/builds")).await?;
+        if response.status() != 202 {
+            return decode_json(response).await;
+        }
+        if copying.try_set(true).is_some() {
+            return Err("Library closed.".into());
+        }
+        gloo_timers::future::TimeoutFuture::new(300).await;
+    }
+}
+
 #[component]
 pub fn Library(ui: Ui) -> impl IntoView {
     let cards = RwSignal::new(None::<Result<Vec<Card>, String>>);
+    let copying = RwSignal::new(false);
     let query = RwSignal::new(String::new());
     let focus = StoredValue::new(None::<Focus>);
     let load = move || {
+        copying.set(false);
         cards.set(None);
         spawn_local(async move {
-            cards.try_set(Some(get("/api/builds").await));
+            cards.try_set(Some(list_cards(copying).await));
         });
     };
     let refresh = Callback::new(move |target: Focus| {
@@ -150,7 +165,11 @@ pub fn Library(ui: Ui) -> impl IntoView {
     load();
     view! {
         {move||match cards.get(){
-            None=>view!{<section class="center" role="status">"Opening library…"</section>}.into_any(),
+            None=>view!{<section class="center" role="status">{move||if copying.get(){
+                "Still copying builds and game files…"
+            }else{
+                "Opening library…"
+            }}</section>}.into_any(),
             Some(Err(message))=>view!{
                 <section class="center" role="alert">
                     <h1>"Cannot load the library"</h1>

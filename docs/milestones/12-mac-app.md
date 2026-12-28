@@ -184,4 +184,10 @@ M12.2, 2026-12-28. The independent review of `3109a12..9d211f2` approved the loc
 
 - Changing drawing modes could hide work from the Mac quit check. The [polygon test](../../tests/browser/polygon.cjs) failed with zero draft markers after placing a single point and switching back to rectangle mode. The check now covers both outlines. The test passed in both directions and confirmed that removing the last point or clearing the rectangle removes the warning. The keyboard walkthrough passed too.
 
-Next, verify library import recovery, update the screenshots and package notices, then repeat the review and the 12 private academy checks on the final build.
+M12.2, 2026-12-28. [Reopening during a copy](../architecture.md#library-import) previously returned a stale list when the request disconnected. The [server test](../../apps/server/src/library/import/tests.rs) reproduced this while holding the destination writer. The worker now refreshes the game cache before releasing the import. The [client test](../../tests/browser/library.cjs) checks the copying message and the return to a populated library.
+
+- In a native test build with loopback only, paused a 256-build import after staging the first row. Stopped the test window’s WebKit content process, chose Reopen and waited for the copying message before releasing the worker. All 256 cards appeared without reloading. The game cache went from Missing to Ready, a repeat added zero cards and a copied build opened in 3D.
+- Repeated with a damaged last file and an existing Harbor Gate card. Only the original build remained. The next import reported the bad folder and the original opened in 3D. Both source trees kept their file digests. Both destinations passed SQLite checks and had one file per card.
+- Reviewed 32 new Chrome captures of eight library states at the four desktop sizes. Replaced the outdated success message and populated library captures. The new status text has 6.48 to 1 contrast against the brightest paper. No clipped controls, page errors or off-device requests. Focus, cancellation, repeat import, search and reopening passed. All 328 Rust tests, formatting and both Clippy checks passed. Coverage reached 94.1% of 9,817 production lines and 93.1% of 2,025 server lines.
+
+Next, update the package notices, then repeat the review and the 12 private academy checks on the final build.

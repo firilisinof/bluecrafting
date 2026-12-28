@@ -50,8 +50,11 @@ async fn get<T: serde::de::DeserializeOwned>(url: &str) -> Result<T, String> {
 }
 
 async fn read_json<T: serde::de::DeserializeOwned>(request: RequestBuilder) -> Result<T, String> {
-    send(request)
-        .await?
+    decode_json(send(request).await?).await
+}
+
+async fn decode_json<T: serde::de::DeserializeOwned>(response: Response) -> Result<T, String> {
+    response
         .json()
         .await
         .map_err(|_| "The local server returned an unreadable response. Try again.".into())

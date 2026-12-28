@@ -81,8 +81,15 @@ async fn remove(
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn list(Extension(library): Extension<Library>) -> Reply<Json<Vec<Card>>> {
-    library.cards().await.map(Json)
+async fn list(Extension(library): Extension<Library>) -> Reply<Response> {
+    // a replacement page needs the result of the copy, never a stale list
+    if library.import.running() {
+        return Ok(StatusCode::ACCEPTED.into_response());
+    }
+    library
+        .cards()
+        .await
+        .map(|cards| Json(cards).into_response())
 }
 
 impl Library {

@@ -103,9 +103,22 @@ if(require.main===module)test(async({dir,pageFor})=>{
     const file=i=>join(db,'blueprints',saved[i].token+'.mcbp')
     truncateSync(file(0),11)
     await serve(env,async()=>{
-        const page=await pageFor()
+        // a reopened window waits for a confirmed copy without showing an empty library
+        let finishCopy
+        const copying=new Promise(resolve=>{finishCopy=resolve})
+        let requests=0
+        const page=await pageFor(p=>p.route('**/api/builds',async route=>{
+            if(++requests<=2)return route.fulfill({status:202})
+            await copying
+            await route.continue()
+        },{times:3}))
+        await page.getByText('Still copying builds and game files…').waitFor()
+        assert.ok(await button(page,'Open a world').isHidden())
+        await shot(page,'library-recovering')
+        finishCopy()
         await page.setViewportSize({width:1440,height:900})
         await pictures(page,3)
+        assert.equal(requests,3)
         const visible=page.locator('.library li:visible')
         assert.equal(await visible.count(),4)
         const broken=card(page,'Old Mill')

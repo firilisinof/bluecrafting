@@ -10,6 +10,8 @@ Stop the old server first. From the library, choose **File → Import Library…
 
 Bluecrafting copies new builds and compatible game caches. Your original folder stays unchanged. Importing again skips builds already in the Mac library, even if you have renamed or edited them. You can reopen a copied build without its original world.
 
+If the window stops working during a copy, choose **Reopen**. Wait for your library to appear. If any builds are missing, import the same folder again to check for errors.
+
 ## Open a Java world
 
 Click **Open a world**. Choose a folder or ZIP containing `level.dat` and the Overworld regions. Enclosing folders work. If several saves match, choose one. The map reads [stable Java releases from 1.21 through 26.4.1](specifications/world-import.md#supported-java-releases) in place. It never runs archive contents or changes your save.
