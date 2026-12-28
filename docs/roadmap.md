@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Next task** [M08.3, Profile large scenes](milestones/08-performance.md#tasks). Reduce temporary GPU allocations, then repeat the M03 measurements and check long editing sessions.
+**Next task** [M08.4, Run the offline walkthroughs](milestones/08-performance.md#tasks). Run the four offline walkthroughs and recovery cases.
 
 Start with the [agent guide](README.md). M00 established the runtime and tested graphics and terrain assumptions. The product owner approved the [interface](specifications/user-interface.md) on 2026-12-27. Use those layouts and [decisions D10 onward](decisions/README.md#d10-inspect-layers-in-3d-only) for implementation. The watchtower grid was a graphics experiment. Each milestone below needs evidence from the running app.
 

@@ -12,7 +12,7 @@ Verify the full desktop workflow at academy scale without connecting to Minecraf
 
 ## Tasks
 
-- [ ] **M08.3** Profile large scenes. Optimize loading, memory and layer changes against the M03 baseline.
+- [x] **M08.3** Profile large scenes. Optimize loading, memory and layer changes against the M03 baseline.
 - [ ] **M08.4** Run the [four walkthroughs](../specifications/user-interface.md#walkthroughs) and [recovery cases](../specifications/user-interface.md#recovery-in-the-running-app) in the offline app. Document reproducible benchmark conditions, results and any remaining gaps.
 
 M08.1 and M08.2, moving and rotating the build, were withdrawn by [D12](../decisions/README.md#d12-keep-the-original-position-and-orientation).
@@ -74,3 +74,40 @@ Run the [app checks](../verification.md#approved-workflows) including typed inpu
 - In `reload.cjs`, six reopenings now have one pending timer, down from seven. Fired it on the current guide, in the library and on a new guide. Only the two active jobs received a request. Each of six reloads and closing the tab released the previous job.
 - Passed 77 regular Rust tests, formatting and native and Wasm Clippy. Ran `restore.cjs`, `roundtrip.cjs`, `terrain.cjs`, `draft.cjs`, `disconnect.cjs` and `manage.cjs` on the optimized build. Opening the saved academy from its thumbnail after restart took 457 ms, with identical crop, selection, 253 item totals and layer 81 report.
 - Next, repeat the long editing run and finish the comparison with M03.
+
+### M08.3 · 2026-12-28 · Profile large scenes
+
+Ran the [performance protocol](../verification.md#performance-protocol) on the code committed as `e59c667`. Same Apple M1 Max (10 CPU cores, 32 GiB), macOS 27.3, Apple Metal 3, Chrome 159.0.8154.113 headless. Built with `./run.sh --build-only` and checked `layers.cjs` first. The client Wasm file is 7,043,014 bytes. Ran three rounds in this order.
+
+```sh
+SAMPLES=1 node tests/browser/performance.cjs
+SAMPLES=1 ONLY=academy SCALE=2 node tests/browser/performance.cjs
+SAMPLES=1 ONLY=academy SCALE=2 LARGE=1 node tests/browser/performance.cjs
+```
+
+- The academy ZIP crop from (577, 70, 1094) to (761, 319, 1299) has 9,527,500 positions, 1,711,461 non-air blocks, 1,184 states, 16 decorations and 960,780 exposed faces. The separate solid fixture from (0, 0, 0) to (159, 127, 159) has 3,276,800 occupied positions, 4 states including air and 133,120 faces. Detection was off to match M03. Each case got a fresh database and game cache. The OS may cache disk reads.
+- The first two rows below use the corrected M03 development build at `5c295c3`, one run each. For M08, cold times are medians across the three runs. Wall times include polling. Page times measure navigation to the first available button, then map and preview clicks to the frame after GPU completion. Memory is the highest RSS in samples taken every 250 ms, including browser overhead. Brief peaks can fall between samples.
+
+| Scene and viewport | Wall ms, JAR / map / preview | Page ms, button / map / preview | Peak MiB, server / renderers / GPU | Orbit ms, median / p95 / max | Mean FPS |
+| --- | --- | --- | --- | --- | ---: |
+| M03 academy 1280 × 840 at 1× | 552 / 897 / 1,321 | Unmeasured | 90 / 435 / 121 | 16.7 / 18.5 / 20.9 | 60.05 |
+| M03 solid 1280 × 840 at 1× | 519 / 210 / 341 | Unmeasured | 36 / 399 / 112 | 16.7 / 17.2 / 18.1 | 60.01 |
+| M08 academy 1280 × 840 at 1× | 173 / 288 / 328 | 54 / 198 / 297 | 92 / 422 / 115 | 16.7 / 18.4 / 24.5 | 59.996 |
+| M08 solid 1280 × 840 at 1× | 167 / 134 / 321 | 48 / 116 / 216 | 36 / 377 / 112 | 16.6 / 18.4 / 19.5 | 60.001 |
+| M08 academy 1280 × 840 at 2× | 149 / 291 / 330 | 58 / 197 / 297 | 92 / 423 / 115 | 16.6 / 18.6 / 24.6 | 60.008 |
+| M08 academy 1920 × 1200 at 2× | 172 / 396 / 331 | 54 / 298 / 298 | 91 / 426 / 122 | 16.6 / 18.5 / 22.3 | 59.994 |
+
+Each M08 row pools 525 frame intervals across three full turns. Average rates were close to 60 FPS. The standard and larger academy cases fell just below a strict 60 average. Individual runs ranged from 59.968 to 60.028 and individual frames reached 24.6 ms. These are animation callbacks with a verified GPU submission per movement, without a physical display sensor.
+
+For each viewport, pooled 180 consecutive steps, 120 jumps and 120 reversals from three runs. The following times include the dispatched input, GPU completion and the next animation frame. The test checks the submitted layer and visible counter on every change. The separate rendering cases check actual picks and colors.
+
+| Scene | Steps ms, median / p95 / max | Jumps ms, median / p95 / max | Reversals ms, median / p95 / max |
+| --- | --- | --- | --- |
+| Academy 1280 × 840 at 1× | 33.3 / 34.6 / 35.2 | 33.2 / 35.2 / 35.7 | 33.2 / 34.9 / 35.5 |
+| Solid 1280 × 840 at 1× | 33.2 / 35.0 / 35.5 | 33.2 / 35.0 / 35.4 | 33.2 / 35.0 / 35.3 |
+| Academy 1280 × 840 at 2× | 33.3 / 35.1 / 35.3 | 33.3 / 35.0 / 35.3 | 33.3 / 35.0 / 35.3 |
+| Academy 1920 × 1200 at 2× | 33.3 / 35.2 / 35.5 | 33.3 / 34.8 / 35.1 | 33.3 / 35.3 / 35.3 |
+
+- All 1,680 changes were under 100 ms. None needed a new vertex buffer beyond the first layer. The corrected M03 maxima at scale 1 were 35.2 ms for the academy and 34.2 ms for the solid case. The earlier 150.1 ms M03 outlier at scale 2 did not recur in 840 changes at scale 2.
+- At `e6e6c7c` ran `EDIT=1 ROUNDS=144 node tests/browser/session.cjs` again, with network recording off. Server and GPU process peaks were 131 and 118 MiB. The renderers peaked at 632 MiB and measured 420 / 426 / 402 / 406 at cycles 36 / 72 / 108 / 144. The Wasm heap held at 65,929,216 bytes from cycle two and the listener count stayed at 65. Median time per edit cycle was 1,196 ms. The parallel reviewer repeated 72 cycles and measured 438 / 439 / 439 / 440 MiB for the renderers at 37 / 49 / 61 / 72.
+- Next, run the four offline walkthroughs and recovery cases.
