@@ -45,8 +45,8 @@ You need:
 - macOS with the Xcode command line tools (`xcode-select --install`)
 - Rust stable with Cargo and rustup
 - a browser with WebGPU, such as Chrome
-- a world saved in Java 1.21
-- the Java 1.21 client JAR from your own copy of the game, for textures, names and recipes
+- a world saved in a [supported Java release](docs/specifications/world-import.md#supported-java-releases)
+- the matching client JAR from your own copy of the game, for textures, names and recipes
 
 ```sh
 git clone https://github.com/firilisinof/bluecrafting.git
@@ -62,15 +62,15 @@ cargo fetch --locked
 ./run.sh
 ```
 
-The first build can take several minutes. Then open [http://127.0.0.1:4317](http://127.0.0.1:4317) and click **Open a world**. The app asks for the client JAR on your first 3D preview. After that it works offline.
+The first build can take several minutes. Then open [http://127.0.0.1:4317](http://127.0.0.1:4317) and click **Open a world**. The app asks for the exact client JAR the first time you preview a build from each Java release. After setup it works offline.
 
 Your library lives in `data/`. Set `BLUECRAFTING_DATA_DIR` to keep it somewhere else.
 
 The [user guide](docs/guide.md) covers every tool, saving and backups.
 
-## Limits in 1.0
+## Limits
 
-- Only worlds saved in Java 1.21 open. Saves from 1.21.1 and later are rejected.
+- The 1.0 release reads Java 1.21. This checkout also reads saves through 26.4.1. [Verification of newer blocks and recipes](docs/milestones/09-minecraft-versions.md#evidence) is in progress.
 - Terrain detection is a suggestion. Check foundations, steps and cliffs before you save.
 - Some items have no single recipe, so raw resource totals can be incomplete. The app marks them when that happens.
 

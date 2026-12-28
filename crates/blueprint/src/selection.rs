@@ -240,6 +240,7 @@ pub struct Rename {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct OpenBuild {
+    pub version: crate::JavaVersion,
     pub job: String,
     pub saved: Saved,
     pub source: String,

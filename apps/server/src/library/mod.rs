@@ -62,6 +62,7 @@ pub struct Library {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Draft {
+    pub version: blueprint::JavaVersion,
     pub source: String,
     pub volume: Arc<Volume>,
     pub selection: Arc<Selection>,

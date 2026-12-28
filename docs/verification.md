@@ -32,11 +32,12 @@ Exercise every [recovery case](specifications/user-interface.md#recovery-in-the-
 
 ## Browser regression checks
 
-Build with `./run.sh --build-only` and stop any running instance. The tests launch an isolated server on port 4317 with a temporary database and block external requests. Use Node with `playwright-core` on its module search path. Set `CHROME` to the Chrome executable and `BLUECRAFTING_WORLD` to a single Java 1.21 save (folder or ZIP). Set `BLUECRAFTING_JAR` to an unmodified local Java 1.21 client JAR for 3D cases. The game test uses Python 3 to generate a version mismatch and validate the cache. It also damages a temporary cache, reopens a saved guide and replaces the cache using the client JAR. A final restart checks the original save and supplies with neither input.
+Build with `./run.sh --build-only` and stop any running instance. The tests launch an isolated server on port 4317 with a temporary database and block external requests. Use Node with `playwright-core` on its module search path. Set `CHROME` to the Chrome executable and `BLUECRAFTING_WORLD` to a single Java 1.21 save (folder or ZIP). Set `BLUECRAFTING_JAR` to an unmodified local Java 1.21 client JAR for 3D cases. The game test uses Python 3 to generate a version mismatch and validate the cache. It also damages a temporary cache, reopens a saved guide and replaces the cache using the client JAR. A final restart checks the original save and supplies with neither input. The versions test checks the chooser and mixed-age chunks. The game versions test opens two synthetic releases in separate windows, compares names, pictures and recipes, saves, restarts without inputs, then swaps one cache to check recovery.
 
 ```sh
 node tests/browser/map.cjs
 node tests/browser/import.cjs
+node tests/browser/versions.cjs
 node tests/browser/footprint.cjs
 node tests/browser/crop.cjs
 node tests/browser/preview.cjs
@@ -44,6 +45,7 @@ node tests/browser/revisions.cjs
 node tests/browser/region.cjs
 node tests/browser/edges.cjs
 node tests/browser/game.cjs
+node tests/browser/game-versions.cjs
 node tests/browser/models.cjs
 node tests/browser/transparency.cjs
 node tests/browser/layers.cjs

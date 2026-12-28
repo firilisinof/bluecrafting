@@ -18,6 +18,7 @@ mod terrain;
 
 #[derive(Default)]
 pub(super) struct Workspace {
+    version: Option<blueprint::JavaVersion>,
     revision: u32,
     status: Option<CropStatus>,
     volume: Option<Arc<Volume>>,
@@ -92,6 +93,7 @@ async fn start(
             return Err((StatusCode::CONFLICT, "This selection has changed."));
         }
         *current = Workspace {
+            version: Some(source.worlds()[index].version),
             revision,
             status: Some(CropStatus::Reading(0)),
             volume: None,
@@ -194,15 +196,18 @@ async fn models(
     Path((id, revision)): Path<(String, u32)>,
 ) -> Result<Response, StatusCode> {
     let job = lookup(&jobs, &id)?;
-    let data = game.data().ok_or(StatusCode::CONFLICT)?;
-    let session = data.session.simple().to_string();
-    let volume = {
+    let (version, volume) = {
         let current = job.crop.lock().unwrap();
         if current.revision != revision {
             return Err(StatusCode::CONFLICT);
         }
-        current.volume.clone().ok_or(StatusCode::CONFLICT)?
+        (
+            current.version.ok_or(StatusCode::CONFLICT)?,
+            current.volume.clone().ok_or(StatusCode::CONFLICT)?,
+        )
     };
+    let data = game.data(version).await?;
+    let session = data.session.simple().to_string();
     let permit = WORKERS
         .acquire()
         .await
@@ -235,17 +240,18 @@ async fn materials(
     Json(request): Json<MaterialRequest>,
 ) -> Result<Response, StatusCode> {
     let job = lookup(&jobs, &id)?;
-    let data = game.data().ok_or(StatusCode::CONFLICT)?;
-    let (volume, selection) = {
+    let (version, volume, selection) = {
         let current = job.crop.lock().unwrap();
         if current.revision != revision {
             return Err(StatusCode::CONFLICT);
         }
         (
+            current.version.ok_or(StatusCode::CONFLICT)?,
             current.volume.clone().ok_or(StatusCode::CONFLICT)?,
             current.selection.clone(),
         )
     };
+    let data = game.data(version).await?;
     let permit = WORKERS
         .acquire()
         .await

@@ -65,6 +65,7 @@ enum Source {
 }
 
 struct Project {
+    version: blueprint::JavaVersion,
     volume: Arc<Volume>,
     source: Source,
     viewer: bool,

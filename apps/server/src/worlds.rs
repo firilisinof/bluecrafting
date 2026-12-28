@@ -20,7 +20,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use blueprint::Opening;
+use blueprint::{JavaVersion, Opening};
 use minecraft::Source;
 use tokio::{sync::Semaphore, task::spawn_blocking};
 use uuid::Uuid;
@@ -55,20 +55,28 @@ impl Job {
     }
 }
 
+pub enum Input {
+    World,
+    Client(JavaVersion),
+}
+
 // only a native pick or an explicit launch-time input can grant access to a path
-pub fn pick(kind: &str, cancel: &AtomicBool) -> Result<Option<PathBuf>> {
-    let variable = if kind == "world" {
-        "BLUECRAFTING_WORLD"
-    } else {
-        "BLUECRAFTING_JAR"
+pub fn pick(input: Input, cancel: &AtomicBool) -> Result<Option<PathBuf>> {
+    let variable = match input {
+        Input::World => "BLUECRAFTING_WORLD",
+        Input::Client(_) => "BLUECRAFTING_JAR",
     };
     if let Some(path) = env::var_os(variable) {
         return Ok(Some(PathBuf::from(path)));
     }
     let picker = option_env!("BLUECRAFTING_PICKER")
         .context("Choose a local file on macOS, or set a launch-time input")?;
-    let mut child = Command::new(picker)
-        .arg(kind)
+    let mut command = Command::new(picker);
+    match input {
+        Input::World => command.arg("world"),
+        Input::Client(version) => command.args(["jar", version.id()]),
+    };
+    let mut child = command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -155,7 +163,7 @@ async fn start(State(jobs): State<Jobs>) -> Result<String, (StatusCode, &'static
     let (id, job) = register(&jobs, Opening::Picking, crops::Workspace::default())?;
     tokio::spawn(async move {
         let worker = job.clone();
-        let result = spawn_blocking(move || match pick("world", &worker.cancelled)? {
+        let result = spawn_blocking(move || match pick(Input::World, &worker.cancelled)? {
             Some(path) => worker.import(path),
             None => Ok(Opening::Cancelled),
         })

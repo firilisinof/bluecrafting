@@ -391,7 +391,11 @@ mod tests {
 
     #[test]
     fn transparent_pixels_and_partial_faces_never_hide_adjacent_solid_blocks() {
-        let data = GameData::default();
+        let data = GameData {
+            version: blueprint::JavaVersion::V1_21,
+            files: Default::default(),
+            language: Default::default(),
+        };
         let mut atlas = Atlas::new(&data);
         for (a, opaque, blend) in [(255, true, false), (96, false, true), (0, false, false)] {
             let s = atlas

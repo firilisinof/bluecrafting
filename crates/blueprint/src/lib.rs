@@ -17,7 +17,6 @@ use serde::{Deserialize, Serialize};
 
 pub const WORLD_LIMIT: i32 = 29_999_984;
 pub const TILE: i32 = 64;
-pub const VERSION: i32 = JavaVersion::V1_21.data();
 
 // adapted from Misode's Deepslate BlockState and chunk addressing, see crates/minecraft/DEEPSLATE-LICENSE
 #[derive(Clone, Debug, Eq, PartialEq, Hash, Serialize, Deserialize)]

@@ -8,7 +8,7 @@ The importer opens a local vanilla Java Edition save and helps the player find a
 
 - Accept a save folder or a ZIP containing one, including an enclosing download directory. Locate `level.dat` and the [Overworld regions](#save-layouts) for that release. If multiple worlds match, identify them and let the player choose.
 - Read the world name, spawn and data version. Start with the Overworld. Check each encountered chunk's version as well. Report unsupported versions without upgrading the world.
-- Treat a user-selected Minecraft client JAR as a separate setup input. Read the matching vanilla block definitions, models, textures and recipes as data. Cache them locally for [rendering](rendering.md) and [materials](materials.md). Report missing or mismatched assets. Never execute archive contents.
+- Treat a user-selected Minecraft client JAR as a separate setup input. Read the matching vanilla block definitions, models, textures and recipes as data. Cache them locally for [rendering](rendering.md) and [materials](materials.md). Report missing or mismatched assets. Never execute archive contents. Ask for the exact release file, for example `1.21.1.jar`. Check the embedded release ID and data version in `version.json` before storing a cache. A filename alone cannot identify a release.
 - Keep reads within the chosen source. Reject unsafe paths, escaping links and malformed archives. Bound decompression, temporary storage and memory use. Clean up temporary files on cancellation or failure. Never send the world or JAR to a remote service.
 
 ## Supported Java releases

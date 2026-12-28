@@ -6,7 +6,7 @@ use std::{
 };
 
 use anyhow::{Context, Result, ensure};
-use blueprint::{Saved, Selection, VERSION, Volume};
+use blueprint::{JavaVersion, Saved, Selection, Volume};
 use flate2::{Compression, bufread::ZlibDecoder, write::ZlibEncoder};
 use serde::{Deserialize, Serialize};
 use tempfile::NamedTempFile;
@@ -44,7 +44,7 @@ fn encode(draft: &Draft, saved: &Saved) -> Result<Vec<u8>> {
         id: saved.id.clone(),
         name: saved.name.clone(),
         source: draft.source.clone(),
-        game_version: VERSION,
+        game_version: draft.version.data(),
         volume_bytes: volume.len(),
     })?;
     ensure!(header.len() <= 4096, "Invalid source information");
@@ -107,7 +107,8 @@ pub(super) fn load(path: &Path, checksum: u32, saved: &Saved) -> Result<Draft> {
         "Invalid blueprint metadata"
     );
     let header: Header = serde_json::from_slice(&raw[4..4 + hlen])?;
-    ensure!(header.game_version == VERSION, UNSUPPORTED);
+    let version =
+        JavaVersion::try_from(header.game_version).map_err(|_| anyhow::anyhow!(UNSUPPORTED))?;
     ensure!(
         header.id == saved.id && !header.name.is_empty() && header.volume_bytes <= len - 4 - hlen,
         "Invalid build identity or size"
@@ -121,6 +122,7 @@ pub(super) fn load(path: &Path, checksum: u32, saved: &Saved) -> Result<Draft> {
         "Occupied size mismatch"
     );
     Ok(Draft {
+        version,
         source: header.source,
         volume: Arc::new(volume),
         selection: Arc::new(selection),

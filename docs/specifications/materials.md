@@ -2,7 +2,7 @@
 
 [Project guide](../README.md) / [Roadmap](../roadmap.md) / [Blueprint format](blueprint-format.md)
 
-Answer two questions separately. What should the player bring to the build? What must they gather and craft to produce those items? The backend computes both from the current confirmed selection and the local Java 1.21 game data. The selection can be an unsaved crop or a saved structure. Never infer quantities from visible surfaces.
+Answer two questions separately. What should the player bring to the build? What must they gather and craft to produce those items? The backend computes both from the current confirmed selection and the local game data for the exact Java version of that build. The selection can be an unsaved crop or a saved structure. Never infer quantities from visible surfaces.
 
 ## Building materials
 

@@ -51,6 +51,7 @@ fn sample() -> Draft {
     selection.set_suggestion(bounds.offset([2, 0, 2]), Class::Terrain, false);
     selection.set_override(bounds.offset([2, 0, 2]), Some(true));
     Draft {
+        version: blueprint::JavaVersion::V1_21,
         volume: Arc::new(volume),
         selection: Arc::new(selection),
         source: "Harbor".into(),
@@ -367,4 +368,19 @@ async fn saving_and_listing_simultaneously_never_report_damage() {
     };
     tokio::join!(write, read);
     assert_eq!(fs::read_dir(&library.dir).unwrap().count(), 1);
+}
+
+#[tokio::test]
+async fn saving_and_reopening_preserves_each_game_version() {
+    let dir = tempdir().unwrap();
+    let library = Library::new(crate::open_database(dir.path()).await.unwrap(), dir.path());
+    for version in blueprint::JavaVersion::RELEASES {
+        let mut draft = sample();
+        draft.version = version;
+        let saved = library
+            .save(draft.clone(), "Dock", None, None)
+            .await
+            .unwrap();
+        assert_eq!(library.open(&saved.id).await.unwrap(), (saved, draft));
+    }
 }

@@ -165,11 +165,15 @@ impl List {
                 .filter(|&key| !icons.contains_key(key))
                 .collect()
         });
+        let url = self
+            .scene
+            .project
+            .with_value(|p| format!("{}/icons", crate::game::path(p.version)));
         for group in missing.chunks(32) {
             if !active() {
                 return Ok(());
             }
-            let query = Request::post("/api/game/icons")
+            let query = Request::post(&url)
                 .json(group)
                 .map_err(|_| "Cannot request these pictures.")?;
             let bytes = check_response(query.send().await)

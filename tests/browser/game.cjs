@@ -29,7 +29,7 @@ test(async ({dir,pageFor})=>{
         await choose.waitFor()
         await shot(page,'choose-game')
         await choose.click()
-        await page.getByText('Cannot open that file. Choose the Minecraft 1.21 client JAR again.').waitFor()
+        await page.getByText('Cannot open that file. Choose 1.21.jar again.').waitFor()
         assert.doesNotMatch(await page.locator('body').innerText(),/os error|client[.]jar/i)
         if(process.env.QA)await page.screenshot({path:join(process.env.QA,'moved-game.png')})
         await button(page,'← Back').click()
@@ -43,10 +43,10 @@ with zipfile.ZipFile(sys.argv[1],'w') as f:f.writestr('version.json','{"id":"1.2
         if(process.env.QA)await page.screenshot({path:join(process.env.QA,'wrong-version.png')})
         assert.equal(existsSync(cache),false)
         copyFileSync(process.env.BLUECRAFTING_JAR,jar)
-        const posted=page.waitForResponse(r=>r.url().endsWith('/api/game')&&r.request().method()==='POST')
+        const posted=page.waitForResponse(r=>r.url().endsWith('/api/java/3953/game')&&r.request().method()==='POST')
         await choose.click()
         const path=await (await posted).text()
-        const cancel=page.waitForResponse(r=>r.url().endsWith('/api/game/'+path)&&r.request().method()==='DELETE')
+        const cancel=page.waitForResponse(r=>r.url().endsWith('/api/java/3953/game/'+path)&&r.request().method()==='DELETE')
         await button(page,'Cancel').click()
         await cancel
         await choose.waitFor()
@@ -54,7 +54,7 @@ with zipfile.ZipFile(sys.argv[1],'w') as f:f.writestr('version.json','{"id":"1.2
         if(process.env.QA){
             let resume
             const resumed=new Promise(r=>resume=r)
-            await page.route('**/api/game',async r=>{await resumed;await r.continue()},{times:1})
+            await page.route('**/api/java/3953/game',async r=>{await resumed;await r.continue()},{times:1})
             await choose.click()
             await page.getByText('Loading Minecraft 1.21').waitFor()
             await page.screenshot({path:join(process.env.QA,'loading-game.png')})

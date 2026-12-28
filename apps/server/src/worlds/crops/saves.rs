@@ -49,6 +49,7 @@ async fn open(
 ) -> Reply<Json<OpenBuild>> {
     let (saved, draft) = library.open(&id).await?;
     let workspace = Workspace {
+        version: Some(draft.version),
         revision: 1,
         status: Some(blueprint::CropStatus::Ready),
         source: draft.source.clone(),
@@ -60,6 +61,7 @@ async fn open(
     };
     let (job, _) = register(&jobs, Opening::Worlds(vec![], vec![]), workspace)?;
     Ok(Json(OpenBuild {
+        version: draft.version,
         job,
         saved,
         source: draft.source,
@@ -142,6 +144,7 @@ async fn save(
         }
         (
             Draft {
+                version: current.version.ok_or(CLOSED)?,
                 volume: current.volume.clone().ok_or(CLOSED)?,
                 selection: current.selection.clone(),
                 source: current.source.clone(),

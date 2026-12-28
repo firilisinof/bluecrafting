@@ -25,7 +25,7 @@ Measure takes two visible block picks. Show the inclusive span and the interveni
 
 ## Fidelity
 
-Resolve models from locally imported Java 1.21 block states, geometry and textures. For example, [stone brick stairs](https://raw.githubusercontent.com/misode/mcmeta/1.21-assets/assets/minecraft/blockstates/stone_brick_stairs.json) use facing, half and shape together. Preserve connections, transparent surfaces, fluid levels and waterlogging. Render the supported decorations and block details listed in [world import](world-import.md). Show stored redstone states without simulating updates.
+Resolve block states, geometry and textures from the local client matching the world or saved build. For example, [stone brick stairs](https://raw.githubusercontent.com/misode/mcmeta/1.21-assets/assets/minecraft/blockstates/stone_brick_stairs.json) use facing, half and shape together. Preserve connections, transparent surfaces, fluid levels and waterlogging. Render the supported decorations and block details listed in [world import](world-import.md). Show stored redstone states without simulating updates.
 
 The Java 1.21 client supplies entity textures for heads and containers. The renderer uses the [chest atlas orientation](https://mojira.dev/MC-161338) and adapts the [Deepslate special renderer](https://github.com/misode/deepslate/blob/main/src/render/SpecialRenderer.ts) layouts for the dragon head and decorated pot. See its [license](../../crates/minecraft/DEEPSLATE-LICENSE). No skin lookup or block animation is required.
 

@@ -12,18 +12,21 @@ use std::{
 };
 
 use anyhow::{Context, Result, ensure};
+use blueprint::JavaVersion;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
 use crate::source::{archive, read_sized};
 
-pub const CACHE_FILE: &str = "java-3953-v1.pack";
+pub fn cache_file(version: JavaVersion) -> String {
+    format!("java-{}-v1.pack", version.data())
+}
 const MAX_RESOURCE: u64 = 4 << 20;
 const MAX_TOTAL: u64 = 64 << 20;
 
-#[derive(Default)]
 pub struct GameData {
+    version: JavaVersion,
     files: BTreeMap<String, Vec<u8>>,
     language: BTreeMap<String, String>,
 }
@@ -35,6 +38,7 @@ fn wanted(name: &str) -> bool {
             && [
                 "assets/minecraft/blockstates/",
                 "assets/minecraft/models/",
+                "assets/minecraft/items/",
                 "data/minecraft/recipe/",
                 "data/minecraft/tags/",
                 "data/minecraft/painting_variant/",
@@ -58,15 +62,35 @@ fn wanted(name: &str) -> bool {
 }
 
 impl GameData {
-    pub fn load(path: &Path, mut progress: impl FnMut(u8) -> Result<()>) -> Result<Self> {
+    pub fn version(&self) -> JavaVersion {
+        self.version
+    }
+
+    pub fn load(path: &Path, progress: impl FnMut(u8) -> Result<()>) -> Result<Self> {
+        Self::read_archive(path, None, progress)
+    }
+
+    pub fn load_for(
+        path: &Path,
+        version: JavaVersion,
+        progress: impl FnMut(u8) -> Result<()>,
+    ) -> Result<Self> {
+        Self::read_archive(path, Some(version), progress)
+    }
+
+    fn read_archive(
+        path: &Path,
+        expected: Option<JavaVersion>,
+        mut progress: impl FnMut(u8) -> Result<()>,
+    ) -> Result<Self> {
         progress(0)?;
         let metadata = fs::symlink_metadata(path)?;
         ensure!(
             metadata.is_file() && metadata.len() <= 128 << 20,
-            "Choose a regular Java 1.21 client JAR up to 128 MiB."
+            "Choose a regular Minecraft Java client JAR up to 128 MiB."
         );
         let (mut zip, indexed) = archive(path)
-            .context("Cannot read the client archive. Choose the Minecraft 1.21 client JAR.")?;
+            .context("Cannot read this archive. Choose an unmodified Minecraft Java client JAR.")?;
         let n = zip.len();
         ensure!(
             (1..=50000).contains(&n),
@@ -92,7 +116,7 @@ impl GameData {
             }
         }
         indexed.store(true, Ordering::Relaxed);
-        let mut out = Self::default();
+        let mut files = BTreeMap::new();
         let mut total = 0;
         let count = selected.len();
         for (j, (index, name)) in selected.into_iter().enumerate() {
@@ -108,18 +132,37 @@ impl GameData {
             let data = read_sized(member, size, MAX_RESOURCE)?;
             total += size;
             ensure!(
-                out.files.insert(name, data).is_none(),
+                files.insert(name, data).is_none(),
                 "Duplicate game resource."
             );
         }
-        let version: Value = out
-            .json("version.json")
-            .context("No valid version.json. Choose the Minecraft 1.21 client JAR.")?;
-        let id = version["id"].as_str().unwrap_or("unknown");
+        let manifest: Value = serde_json::from_slice(
+            files
+                .get("version.json")
+                .context("No version.json in this client JAR.")?,
+        )
+        .context("Invalid version.json in this client JAR.")?;
+        let id = manifest["id"]
+            .as_str()
+            .filter(|id| id.len() <= 64 && !id.chars().any(char::is_control))
+            .unwrap_or("unknown");
+        let version = JavaVersion::from_id(id);
+        if let Some(expected) = expected {
+            ensure!(
+                version == Some(expected),
+                "This is Minecraft {id}. Choose {expected}.jar."
+            );
+        }
+        let version = version.with_context(|| {
+            format!("Minecraft {id} is unsupported. Choose a stable Java client JAR.")
+        })?;
         ensure!(
-            id == "1.21"
-                && version["world_version"].as_i64() == Some(i64::from(blueprint::VERSION)),
-            "This is Minecraft {id}. Choose the original Java 1.21 client JAR (data version 3953)."
+            manifest["world_version"].as_i64() == Some(i64::from(version.data()))
+                && manifest
+                    .get("stable")
+                    .is_none_or(|flag| flag.as_bool() == Some(true)),
+            "This archive does not match Java {version} (data version {}). Choose the original {version}.jar.",
+            version.data()
         );
         ensure!(
             [
@@ -129,20 +172,30 @@ impl GameData {
                 "data/minecraft/recipe/",
             ]
             .iter()
-            .all(|prefix| out.files.keys().any(|s| s.starts_with(prefix))),
-            "The archive is missing game resources. Choose the full Java 1.21 client JAR."
+            .all(|prefix| files.keys().any(|s| s.starts_with(prefix))),
+            "The archive is missing game resources. Choose the full {version}.jar client file."
         );
-        out.language = out
-            .json("assets/minecraft/lang/en_us.json")
+        let language = files
+            .get("assets/minecraft/lang/en_us.json")
+            .map(|bytes| serde_json::from_slice(bytes))
+            .transpose()
+            .context("The client has an invalid English name list.")?
             .unwrap_or_default();
         progress(100)?;
-        Ok(out)
+        Ok(Self {
+            version,
+            files,
+            language,
+        })
     }
 
     pub fn has_item(&self, id: &str) -> bool {
         // a missing inventory model need not erase a known item from the shopping list
         self.files
-            .contains_key(&format!("assets/minecraft/models/item/{id}.json"))
+            .contains_key(&format!("assets/minecraft/items/{id}.json"))
+            || self
+                .files
+                .contains_key(&format!("assets/minecraft/models/item/{id}.json"))
             || self.language.contains_key(&format!("item.minecraft.{id}"))
             || (self.language.contains_key(&format!("block.minecraft.{id}"))
                 && self

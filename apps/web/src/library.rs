@@ -53,6 +53,7 @@ impl Ui {
         if self.epoch.get_untracked() == epoch {
             let volume = Arc::new(Volume::decode(&data)?);
             let project = Project {
+                version: opened.version,
                 volume,
                 source: Source::Library(opened.saved),
                 viewer,

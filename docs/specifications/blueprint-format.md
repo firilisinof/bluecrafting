@@ -44,7 +44,7 @@ Each save creates an immutable `.mcbp` file in the local `blueprints` directory.
 | 12 to 15 | CRC-32 of the remaining compressed bytes |
 | 16 onward | One zlib stream with the following fields in order |
 
-1. A 32-bit header length followed by up to 4,096 bytes of UTF-8 JSON. Fields are `id`, `name` at save time, `source` world label, `game_version` (3953) and `volume_bytes`.
+1. A 32-bit header length followed by up to 4,096 bytes of UTF-8 JSON. Fields are `id`, `name` at save time, `source` world label, `game_version` (the [Java data version](world-import.md#supported-java-releases) of the source world, 3953 for a build saved in 1.0) and `volume_bytes`.
 2. The volume starts with a 32-bit length followed by up to 16 MiB of UTF-8 JSON for bounds, palette and decorations. Entry zero is air. World-aligned 16 × 16 × 16 sections follow in X-fastest, then Z, then Y order, clipped to the bounds. Each has a 16-bit count followed by that many 16-bit palette indices in the same axis order. A uniform section stores a single index.
 3. One byte for each cell in crop order, then one per decoration in metadata order. The low two bits give the class (0 unassessed, 1 construction, 2 terrain, 3 uncertain). Bit 2 marks a cell outside the initial selection. Bit 3 forces exclusion, bit 4 inclusion. Setting both is invalid. The remaining bits must be zero. Attached details use the block's decision and leave their extra slot zero. Free decorations contribute their anchor to the occupied bounds.
 

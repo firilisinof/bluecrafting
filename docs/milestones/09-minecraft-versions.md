@@ -14,7 +14,7 @@ Open worlds saved by Java versions after 1.21 with the same accuracy as 1.21 wor
 
 - [x] **M09.1** List the Java releases after 1.21 from the official version manifest. For each one record the data version and what changed in the save folder, chunks, block and item lists, models and recipes. Write the supported set and any version left out, with the reason, in the [world import specification](../specifications/world-import.md).
 - [x] **M09.2** Read worlds from the supported versions, as a folder and as a ZIP. Refuse any other version with a message that names it.
-- [ ] **M09.3** Use game data from the version of the world. Ask for the matching client JAR by its exact name, cache each version separately and store the version in the saved build. Builds saved in 1.0 must open unchanged.
+- [x] **M09.3** Use game data from the version of the world. Ask for the matching client JAR by its exact name, cache each version separately and store the version in the saved build. Builds saved in 1.0 must open unchanged.
 - [ ] **M09.4** Cover the new blocks everywhere they appear, which means models, map colors, names, item mapping, recipes, terrain kinds and wand families. Extend the [recipe audit](archive/07-crafting.md#evidence) and the model audit to each version.
 
 ## Acceptance criteria
@@ -47,3 +47,10 @@ A real save from each supported release line opens, previews, counts, saves and 
 
 - The renamed launcher, native picker bundle, browser title, version header, script and Wasm passed their startup checks. No former name remained outside the archive and design links. The 1.0.0 library reopened offline with identical selection bytes, item rows, raw resources and notices.
 - On Apple silicon, formatting, native and Wasm Clippy, 86 standard Rust tests, three 1.21 archive audits and 56 browser runs passed. Chrome 159 exercised the academy walkthrough, editing, saving, reopening and performance checks. All 87 source hashes matched. M09.3 is next.
+
+### M09.3 / 2026-12-28 / Game data by release
+
+- Formatting, both Clippy targets and 90 standard Rust tests passed on Apple silicon. All 19 synthetic client identities survived separate cache and build round trips. The loader rejected all 342 cross-version pairs, unknown IDs, a conflicting data version and snapshot flags. Cache eviction preserved active imports. The saved format and 1.21 cache path stayed unchanged.
+- Chrome 159 opened 1.21.1 and 26.4.1 fixtures in separate windows. Identical blocks used different test pictures, names and recipe yields. Checked both compressed headers. Removed both inputs, restarted and resaved with the same reports and versions. Swapping the two caches prompted for the right release and left the other build usable. A real 1.21 JAR passed cancellation, recovery and restart. The 1.0.0 academy library still matched byte for byte on decisions and exactly on both lists and notices.
+- Reviewed seven synthetic setup, loading and error images at 820 × 610 and 1280 × 840 against D17. Shortened the mismatch message so the last word no longer sits on its own. Tab, focus, Enter, retry and window bounds passed on repeat. No remaining visual failure in these cases.
+- These tests establish release isolation. The newer real JARs and saves remain outstanding. Next is M09.4, auditing the mappings, models and recipes.

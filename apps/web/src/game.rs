@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use blueprint::GameStatus;
+use blueprint::{GameStatus, JavaVersion};
 use gloo_net::http::Request;
 use gloo_timers::future::TimeoutFuture;
 use leptos::{prelude::*, task::spawn_local};
@@ -9,22 +9,28 @@ use crate::{Project, Ui, get, scene::Editor, send};
 
 #[derive(Clone, Copy)]
 struct Setup {
+    version: JavaVersion,
     state: RwSignal<Option<GameStatus>>,
     handle: StoredValue<Option<String>>,
     epoch: StoredValue<u32>,
 }
 
-fn stop(id: String) {
-    spawn_local(async move {
-        let _ = Request::delete(&format!("/api/game/{id}")).send().await;
-    });
+pub(super) fn path(version: JavaVersion) -> String {
+    format!("/api/java/{}/game", version.data())
 }
 
 impl Setup {
+    fn stop(self, id: String) {
+        let url = format!("{}/{id}", path(self.version));
+        spawn_local(async move {
+            let _ = Request::delete(&url).send().await;
+        });
+    }
+
     fn cancel(self) {
         self.epoch.update_value(|n| *n += 1);
         if let Some(id) = self.handle.try_update_value(Option::take).flatten() {
-            stop(id)
+            self.stop(id)
         }
         self.state.set(Some(GameStatus::Missing));
     }
@@ -52,19 +58,19 @@ impl Setup {
 
     async fn poll(self, key: u32, choose: bool) -> Result<(), String> {
         if choose {
-            let id = send(Request::post("/api/game"))
+            let id = send(Request::post(&path(self.version)))
                 .await?
                 .text()
                 .await
                 .map_err(|_| "Cannot start the file chooser.")?;
             if self.epoch.try_get_value() != Some(key) {
-                stop(id);
+                self.stop(id);
                 return Ok(());
             }
             self.handle.set_value(Some(id));
         }
         while self.epoch.try_get_value() == Some(key) {
-            let status = get::<GameStatus>("/api/game").await?;
+            let status = get::<GameStatus>(&path(self.version)).await?;
             if self.epoch.try_get_value() != Some(key) {
                 break;
             }
@@ -86,7 +92,9 @@ impl Setup {
 
 #[component]
 pub fn GameGate(ui: Ui, project: Arc<Project>) -> impl IntoView {
+    let version = project.version;
     let setup = Setup {
+        version,
         state: RwSignal::new(None),
         handle: StoredValue::new(None),
         epoch: StoredValue::new(0),
@@ -94,7 +102,7 @@ pub fn GameGate(ui: Ui, project: Arc<Project>) -> impl IntoView {
     setup.check(false);
     on_cleanup(move || {
         if let Some(id) = setup.handle.try_update_value(Option::take).flatten() {
-            stop(id)
+            setup.stop(id)
         }
     });
     let previous = project.clone();
@@ -106,7 +114,7 @@ pub fn GameGate(ui: Ui, project: Arc<Project>) -> impl IntoView {
         Some(GameStatus::Ready)=>view!{<Editor ui project=project.clone()/>}.into_any(),
         Some(GameStatus::Choosing|GameStatus::Reading(_))=>view!{
             <section class="center">
-                <h1>"Loading Minecraft 1.21"</h1>
+                <h1>{format!("Loading Minecraft {version}")}</h1>
                 <progress aria-label="Loading game data" max="100" value=move ||match setup.state.get(){
                     Some(GameStatus::Reading(n))=>n.max(2), _=>2
                 }></progress>
@@ -115,10 +123,10 @@ pub fn GameGate(ui: Ui, project: Arc<Project>) -> impl IntoView {
         }.into_any(),
         Some(status)=>view!{
             <section class="center">
-                <h1>"Minecraft 1.21 files needed"</h1>
+                <h1>{format!("Minecraft {version} files needed")}</h1>
                 {match status{
                     GameStatus::Failed(message)=>view!{<p role="alert">{message}</p>}.into_any(),
-                    _=>view!{<p>"Choose the Java 1.21 client JAR on this Mac to load models, textures and recipes."</p>}.into_any(),
+                    _=>view!{<p>"Choose "<strong>{format!("{version}.jar")}</strong>" on this Mac to load the models, textures and recipes for this build."</p>}.into_any(),
                 }}
                 <div class="row">
                     <button on:click=back.clone()>"← Back"</button>

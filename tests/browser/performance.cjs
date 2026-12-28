@@ -174,9 +174,9 @@ test(async({dir,pageFor})=>{
                     return [a.info.vendor,a.info.architecture,a.info.device,a.info.description,innerWidth,innerHeight,devicePixelRatio]
                 }))
                 const start=performance.now()
-                await page.request.post(origin+'/api/game',{headers:{Origin:origin}})
+                await page.request.post(origin+'/api/java/3953/game',{headers:{Origin:origin}})
                 for(;;){
-                    const status=await (await page.request.get(origin+'/api/game')).json()
+                    const status=await (await page.request.get(origin+'/api/java/3953/game')).json()
                     if(status==='Ready')break
                     assert.ok(performance.now()-start<30000&&!status.Failed,JSON.stringify(status))
                     await page.waitForTimeout(20)
