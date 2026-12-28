@@ -267,3 +267,42 @@ On the round tower, the wand from `e14691f` took 138 blocks from either the ston
 - On the academy dome at X 642, Y 276, Z 1232, a top pick selects a 16-block ring. One Grow selects 25 blocks. Material family selects 259 deepslate bricks and walls over 12 layers. Repeated on all four sides. The south pick starts at 11 blocks and the other three at 16. Grow and Material family gave the same counts as on top.
 - Added both options to the [guide](../guide.md). Check the outline before applying, since matching by family can reach adjoining walls. The precise selection still depends on the clicked face.
 - Compared 134 local captures across 22 cases, including all six before and after outlines and the five original picks. Checked that every image loads locally and that the comparison works by keyboard. The full run and speed checks are next.
+
+### M10.1 to M10.4 / 2026-12-28 / Regression checks
+
+- On `70977b9`, formatting, both Clippy targets, all 176 regular Rust tests and seven input-dependent test invocations passed. The release build passed 63 browser runs covering 61 scripts. Repeated all 16 scripts changed in `adb949a`. All 87 source hashes matched. The frozen detector still matches all six file hashes.
+- Reopened a copy of a 1.0 library with no game inputs. The original decisions, 252 item rows, 93 resource rows and notices matched. Running detection on a new manual academy crop gave 251 item rows and 93 resources. Verified each count and image, both for the whole build and for a layer.
+- A temporary database lock preserved the edits and undo history. Saving succeeded on retry. Interrupting a save after writing the file and before the database commit left the prior revision readable. An unfiltered academy save took 184 ms. Offline reopening took 82 ms through decoding and 450 ms until the viewer appeared.
+- Checked all 20 points of the [visual review](../specifications/user-interface.md#visual-review) on 69 synthetic captures. Tested small-window height recovery, readable error messages, keyboard activation, preview limits, cancel and undo. Normal and hovered wand actions measured 5.99 and 4.78 to 1. Warning text on navy measured 10.59 to 1. No exceptions.
+
+#### Speed and memory
+
+Repeated the [1.0 measurements](archive/08-performance.md#measurements-after-review) at `adb949a` with headless Chrome 159.0.8154.113, Metal 3, macOS 27.3 and an Apple M1 Max with 32 GiB. Three fresh starts per row, each with a new library and client cache. The optimized Wasm was 7,514,868 bytes. Detection was off. The academy had 1,711,461 non-air blocks and 960,792 exposed faces. The solid fixture had 3,276,800 blocks and 133,120 exposed faces.
+
+Cold values are medians. Wall times include polling. Page timings cover the first usable button and each click through GPU completion and the next frame. Process memory is sampled every 250 ms. Each row pools 525 orbit intervals, 180 steps, 120 jumps and 120 reversals. These [timings](../verification.md#performance-protocol) include the next animation frame. They do not measure the physical display.
+
+| Scene | Wall ms, JAR / map / preview | Page ms, button / map / preview | Peak MiB, server / renderers / GPU | Orbit ms, median / p95 / max | Mean FPS |
+| --- | --- | --- | --- | --- | ---: |
+| Academy 1280 × 840 at 1× | 152 / 300 / 329 | 57 / 213 / 297 | 92 / 425 / 122 | 16.7 / 17.9 / 23.6 | 59.998 |
+| Solid 1280 × 840 at 1× | 166 / 130 / 318 | 51 / 114 / 231 | 36 / 374 / 122 | 16.7 / 17.9 / 19.6 | 60.009 |
+| Academy 1280 × 840 at 2× | 154 / 306 / 329 | 60 / 215 / 297 | 91 / 422 / 117 | 16.7 / 18.4 / 22.7 | 60.003 |
+| Academy 1920 × 1200 at 2× | 151 / 413 / 330 | 59 / 313 / 298 | 91 / 433 / 117 | 16.7 / 17.2 / 20.8 | 60.010 |
+
+| Scene | Steps ms, median / p95 / max | Jumps ms, median / p95 / max | Reversals ms, median / p95 / max |
+| --- | --- | --- | --- |
+| Academy 1280 × 840 at 1× | 33.3 / 34.0 / 35.0 | 33.3 / 34.2 / 34.9 | 33.3 / 34.1 / 35.0 |
+| Solid 1280 × 840 at 1× | 33.3 / 34.5 / 35.2 | 33.3 / 34.3 / 34.9 | 33.3 / 34.4 / 35.3 |
+| Academy 1280 × 840 at 2× | 33.3 / 34.7 / 35.3 | 33.3 / 34.5 / 35.0 | 33.3 / 34.4 / 34.9 |
+| Academy 1920 × 1200 at 2× | 33.3 / 33.5 / 34.2 | 33.3 / 33.5 / 34.1 | 33.3 / 33.5 / 33.6 |
+
+- All 1,680 layer changes arrived within 35.3 ms, down from a maximum of 35.6 ms in 1.0. None needed another vertex buffer. The slowest of 2,100 orbit intervals was 23.6 ms.
+- The standard academy averaged 59.998 FPS, just below the 60 FPS target. Two of 12 runs fell below 60. The range was 59.987 to 60.020. The standard academy still took a median 329 ms to preview on the wall clock. The separate browser suite averaged 60.01 FPS on each scene with a maximum layer change of 33.8 ms.
+- In 144 consecutive offline edits, each cycle repeated detection, changed a block, undid the edit, saved, loaded 251 items and 93 resources and changed layers ten times. The median rose from 1,099.5 ms in 1.0 to 1,245 ms. There were 69 listeners throughout. The Wasm heap held at 65,929,216 bytes from cycle two. Server, renderer and GPU peaks were 136, 641 and 120 MiB, compared with 118, 646 and 119 MiB. The server reached 136 MiB near the end. The renderer fell below 500 MiB on cycle 25 and ended at 443 MiB.
+- Repeated the same test with timers for each operation. Ran 1.0, M10, M10 and 1.0, ten cycles per session. The median cycle changed from 1,129 to 1,196.5 ms. Detection accounted for most of this difference, from 152 to 211 ms, including the browser wait for the connected terrain scan. Opening took 213 and 217 ms, saving took 540.5 and 539 ms and ten cuts took 183 and 185 ms. The more expensive scan reduces the two labeled sections from 61 corrections to six.
+
+#### Cross-version checks
+
+- Used the [eight patch saves](09-minecraft-versions.md#evidence) with a small house above a flat world. Outlined X and Z from -8 to 8. Without typing either height, all eight proposed Y 58 to 63. Each kept 648 blocks and the armor stand, with no extras and 178 uncertain positions. Repeated detection and an offline restart preserved every decision and material total.
+- Repeated [the remaining browser script](../../tests/browser/java-world.cjs) on all 19 Java releases. Folders and ZIPs produced identical volumes. The sampled 3,414 states and 805 decorations had no missing models. On each offline restart the volume, decisions, item and resource counts and notices matched. That covers all 62 browser scripts on this build.
+
+Next, request the independent M10 review. The [reserved scores](#evidence) include errors on the ruined crossing and some older sites. Those sites remain outside calibration.
