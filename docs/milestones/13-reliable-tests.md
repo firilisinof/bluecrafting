@@ -188,3 +188,8 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 
 - In [the special model tests](../../crates/minecraft/tests/special.rs), check the 12-pixel shulker lid in all six orientations. It overlaps the eight-pixel base by four pixels. Distinct markers identify the four 6 × 16 side strips of the head and foot of a south-facing bed.
 - Both tests passed with `cargo test --locked -p minecraft --test special`. Shortening the lid by two pixels and swapping the width and height of a mattress strip each failed the geometry and texture test in isolation.
+
+### M13.5 / 2026-12-28 / Saved crop and title boundaries
+
+- In a scratch copy, `cargo test --locked -p blueprint` initially passed with an unchecked decoration anchor, a palette index equal to the palette length or a title limit in bytes. Each change now fails a test. All 13 tests passed on the unchanged implementation.
+- The [crop test](../../crates/blueprint/tests/validation.rs) checks the first invalid index in the saved bytes and each of the six sides of the crop. A title with 100 multibyte characters and surrounding spaces is valid after trimming. One more character exceeds the limit.

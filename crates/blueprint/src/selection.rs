@@ -262,6 +262,13 @@ mod tests {
     use crate::{Decoration, State};
 
     #[test]
+    fn title_counts_characters_after_trimming() {
+        let name = "塔é".repeat(50);
+        assert_eq!(title(&format!("  {name}  ")), Ok(name.as_str()));
+        assert!(title(&format!("{name}a")).is_err());
+    }
+
+    #[test]
     fn independent_masks_survive_round_trip_and_clear() {
         let mut s = Selection(vec![0; 2]);
         s.set_suggestion(0, Class::Terrain, false);
