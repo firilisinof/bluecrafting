@@ -24,11 +24,25 @@ impl Camera {
         }
     }
 
-    // decide once at pointer down so a hidden selection cannot catch a passing drag
+    // a hidden selection should not catch a passing drag or a window resize
     pub fn inspection_pivot(self, key: u32) -> Option<u32> {
         let [x, y] = self.center_of(key);
         let [w, h] = self.viewport;
         (self.zoom > 1. && (0.0..=w).contains(&x) && (0.0..=h).contains(&y)).then_some(key)
+    }
+
+    pub fn resize(&mut self, viewport: [f32; 2], inspected: Option<u32>) {
+        let previous = *self;
+        self.viewport = viewport;
+        if let Some(key) = inspected.and_then(|k| previous.inspection_pivot(k)) {
+            let position = Vec2::from(previous.center_of(key)) / Vec2::from(previous.viewport);
+            let target = position * Vec2::from(viewport);
+            self.pan((target - Vec2::from(self.center_of(key))).to_array());
+        } else {
+            // pan is in pixels, so scale it to keep the same point at the center
+            let ratio = self.scale() / previous.scale();
+            self.shift = self.shift.map(|v| v * ratio);
+        }
     }
 
     pub fn orbit(&mut self, delta: [f32; 2], pivot: Option<u32>) {
@@ -187,6 +201,43 @@ mod tests {
         for (x, y) in before.into_iter().zip(camera.project(p)) {
             assert!((x - y).abs() < 0.001);
         }
+    }
+
+    #[test]
+    fn resizing_keeps_a_visible_close_up_in_place() {
+        let mut camera = Camera::new([7, 6, 6], [1440., 848.]);
+        let stair = 6 + 7 * (3 + 6 * 3);
+        let point = camera.center_of(stair);
+        camera.zoom_at(point, 5.);
+        camera.orbit([456., -349.], Some(stair));
+        let relative = Vec2::from(point) / Vec2::from(camera.viewport);
+        for size in [[820., 558.], [1920., 1028.], [950., 960.], [1440., 848.]] {
+            camera.resize(size, Some(stair));
+            let expected = relative * Vec2::from(size);
+            assert!(expected.distance(Vec2::from(camera.center_of(stair))) < 0.01);
+            assert_eq!(camera.zoom, 5.);
+        }
+    }
+
+    #[test]
+    fn resizing_keeps_the_same_view_center_without_a_visible_close_up() {
+        let mut camera = Camera::new([7, 6, 6], [1440., 848.]);
+        let point = [6.5, 3.5, 3.5];
+        let [x, y] = camera.project(point);
+        camera.pan([720. - x, 424. - y]);
+        let at_center = |c: Camera| {
+            let center = Vec2::from(c.viewport) * 0.5;
+            assert!(center.distance(Vec2::from(c.project(point))) < 0.01);
+        };
+        at_center(camera);
+        camera.resize([820., 558.], Some(0));
+        at_center(camera);
+        camera.zoom_at([410., 279.], 8.);
+        camera.resize([1440., 848.], None);
+        at_center(camera);
+        assert_eq!(camera.inspection_pivot(0), None);
+        camera.resize([820., 558.], Some(0));
+        at_center(camera);
     }
 
     #[test]

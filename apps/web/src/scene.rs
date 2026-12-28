@@ -182,9 +182,9 @@ impl Scene {
     fn resize(self, canvas: NodeRef<html::Canvas>) {
         if let Some(el) = canvas.get_untracked() {
             let rect = el.get_bounding_client_rect();
-            self.camera.update(|c| {
-                c.viewport = [rect.width().max(1.) as f32, rect.height().max(1.) as f32]
-            });
+            let viewport = [rect.width().max(1.) as f32, rect.height().max(1.) as f32];
+            let inspected = untrack(|| self.anchor_cell(self.visible()?));
+            self.camera.update(|c| c.resize(viewport, inspected));
             self.schedule();
         }
     }

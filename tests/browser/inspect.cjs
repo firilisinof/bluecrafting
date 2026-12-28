@@ -29,7 +29,9 @@ test(async({dir,pageFor})=>{
         await button(page,'Layers').click()
         await dragToLayer(page,4,6)
         const b=await page.locator('canvas').boundingBox()
-        const scale=Math.min(112,(b.width-100)*Math.SQRT2/13,(b.height-164)/(6*Math.cos(.54)+Math.sin(.54)*13*Math.SQRT1_2))
+        const fit=rect=>Math.min(112,(rect.width-100)*Math.SQRT2/13,
+                                (rect.height-164)/(6*Math.cos(.54)+Math.sin(.54)*13*Math.SQRT1_2))
+        const scale=fit(b)
         const x=b.x+b.width/2,y=b.y+b.height/2
         const stair='Stone Brick Stairs'
         const sx=x+(3-.5)*scale*Math.SQRT1_2,sy=y+((3+.5)*Math.SQRT1_2*Math.sin(.54)-Math.cos(.54))*scale
@@ -119,6 +121,19 @@ test(async({dir,pageFor})=>{
         await drag(0,-100)
         await expect(label,stair)
         await shot('stair-below')
+        // shrinking the window should keep the actual stair under its callout
+        await page.setViewportSize({width:820,height:610})
+        await frames()
+        await expect(label,stair)
+        const small=await page.locator('canvas').boundingBox()
+        await page.keyboard.press('Escape')
+        await label.waitFor({state:'hidden'})
+        await mouse.click(small.x+small.width*(x+3*scale-b.x)/b.width,
+                          small.y+small.height*(y+.5*scale-b.y)/b.height)
+        await expect(label,stair)
+        await shot('stair-resize')
+        await page.setViewportSize({width:1440,height:900})
+        await frames()
         await drag(-456,349)
         await expect(label,stair)
         await page.keyboard.press('Escape')
@@ -139,8 +154,8 @@ test(async({dir,pageFor})=>{
                 await frames()
             }
         }
-        const stairAt=async()=>{
-            await mouse.click(px,py)
+        const stairAt=async(u=px,v=py)=>{
+            await mouse.click(u,v)
             await label.filter({hasText:/stone brick stairs X 6 Y 3 Z 3/i}).waitFor({timeout:1800})
             await page.keyboard.press('Escape')
             await label.waitFor({state:'hidden'})
@@ -150,9 +165,18 @@ test(async({dir,pageFor})=>{
             if(tool)await button(page,tool).click()
             if(tool==='Brush')await shot('brush-before-turn')
             await drag(174,0,tool?'right':'left',px,py)
-            if(tool==='Brush')await shot('brush-after-turn')
+            if(tool==='Brush'){
+                await page.setViewportSize({width:820,height:610})
+                await frames()
+                await shot('brush-after-turn')
+            }
             if(tool)await page.keyboard.press('Escape')
             assert.ok(await button(page,'Undo').isDisabled())
+            if(tool==='Brush'){
+                await stairAt(small.x+small.width/2+3*fit(small),small.y+small.height/2+.5*fit(small))
+                await page.setViewportSize({width:1440,height:900})
+                await frames()
+            }
             await stairAt()
         }
         console.log('Quarter turn without an inspection and with Brush, Box or Wand kept the same cell without editing it')
