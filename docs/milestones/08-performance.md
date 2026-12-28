@@ -1,6 +1,6 @@
 # M08 Performance and full workflow
 
-**Status** Planned
+**Status** Ready
 
 **Depends on** [M07](07-crafting.md)
 

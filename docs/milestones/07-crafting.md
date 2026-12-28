@@ -1,6 +1,6 @@
 # M07 Raw materials and crafting
 
-**Status** In progress
+**Status** Done
 
 **Depends on** [M06](06-extraction.md)
 
@@ -81,3 +81,10 @@ Starting with no stock, nine stone brick stairs require 20 stone. Adding two bri
 - Addressed both optional comments. Added 12 px below a picture failure and checked the gap above the first row in both lists. Added the framed drop and unknown book to the browser suite alongside framed Wheat. Verified all three names and quantities for the whole wall and both occupied frame layers. Reviewed the new screenshots. No visual exceptions.
 - Formatting, all 76 workspace tests, native and WebAssembly Clippy, the diff check and the Harvest, Missing-recipe, Materials and Catalog browser checks passed.
 - Next, repeat the affected cases and ask for the M07 re-review.
+
+### M07 · 2026-12-28 · Complete
+
+- Claude Opus 5.6 at high effort reviewed `f5895ea..82a6243`, including all 44 original captures and four sheets. Its second review of `82a6243..c71fdf4` checked the wheat fix, both optional changes, all four updated sheets and eight full-size images. It returned **GREEN FLAG M07**. No remaining findings or visual exceptions.
+- All 47 browser checks passed on the first review revision. On the final revision, 76 workspace tests, all three client archive checks, formatting, native and WebAssembly Clippy, the diff check and ten affected browser scripts including Harvest passed. Checked all 899 item pictures. Both sets of 251 academy reports replayed exactly and all 87 source hashes matched. A separate local test switched tabs and scopes while scrubbing 160 times. After 172 delayed replies and ten reopenings the final rows and pictures matched every time.
+- The raw amounts use fixed gathering assumptions, no starting stock and the requested membership. They do not account for existing supplies. A missing conversion remains visible as `?`.
+- Next, profile large scenes in M08.3. The placement tasks M08.1 and M08.2 were withdrawn.
