@@ -111,3 +111,9 @@ U11 and U14. On narrow windows Terrain and the tool options now sit below the ce
 Checked six arrangements at 25 widths from 656 to 1,920 CSS pixels. The extra widths exposed another overlap between Measure and View options with wider labels. Materials and the viewer controls now move together to a second row. All 150 checks passed after the change. Reviewed 35 editor, crop and viewer pictures including the four required windows and zoom. Ten browser scenarios with the local client, the eight hosted checks with private inputs unset, 213 Rust tests, formatting and both Clippy checks passed.
 
 A separate full run on `ea71b8d` found one failure in 65 browser scripts. In [Furniture](../../tests/browser/furniture.cjs) Escape after a click brought up the keyboard crosshair over a bell. Track this as U21, blocking on the map, editor and viewer at 1,280 × 840. Next, reproduce and fix the input switch.
+
+### M11.3 Switching between mouse and keyboard, 2026-12-28
+
+U21. Reproduced the extra frame and crosshair after Shift and Escape at 1,280 × 840 on all three screens. In `editor-Escape-1280.png` the hints also changed. The bell test measured RGB 152, 146, 84 at the crosshair. The canvas now checks how it received focus once. Aiming with keys turns on the indicators. A click, move or scroll turns them off. Shift and Escape leave that choice alone.
+
+[The new mixed-input checks](../../tests/browser/keyboard.cjs) failed at Shift on the map before the change. Now the click, Shift, pan, Escape, arrow, move, Tab and wheel sequence passes on the map, editor and viewer. Reviewed 15 matched pairs. The four keyboard walkthroughs and the unchanged Furniture script passed. All ten hosted scenarios passed locally with private inputs unset, including the generated-client rerun of Keyboard. All 213 Rust tests, formatting and both Clippy checks passed. Next, improve card targets and destructive actions.

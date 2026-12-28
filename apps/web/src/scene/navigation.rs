@@ -24,6 +24,7 @@ struct Drag {
 
 #[derive(Clone, Copy)]
 pub(super) struct Navigation {
+    pub aim: canvas::Aim,
     scene: Scene,
     drag: RwSignal<Option<Drag>>,
     sequence: StoredValue<u32>,
@@ -40,6 +41,7 @@ fn delta(a: [f32; 2], b: [f32; 2]) -> [f32; 2] {
 impl Navigation {
     pub fn new(scene: Scene) -> Self {
         Self {
+            aim: canvas::Aim::new(),
             scene,
             drag: RwSignal::new(None),
             sequence: StoredValue::new(0),
@@ -110,6 +112,7 @@ impl Navigation {
             }
         }
         e.prevent_default();
+        self.aim.keyboard.set(true);
         scene.schedule();
     }
 
@@ -137,6 +140,7 @@ impl Navigation {
     }
 
     pub fn down(self, canvas: NodeRef<html::Canvas>, e: PointerEvent) {
+        self.aim.pointer();
         let scene = self.scene;
         let edits = scene.edits;
         let tools = edits.tools;
@@ -221,6 +225,7 @@ impl Navigation {
     }
 
     pub fn motion(self, e: PointerEvent) {
+        self.aim.pointer();
         let Some(mut action) = self.drag.get_untracked() else {
             return;
         };
@@ -284,6 +289,7 @@ impl Navigation {
     }
 
     pub fn wheel(self, e: WheelEvent) {
+        self.aim.pointer();
         e.prevent_default();
         if self.scene.edits.tools.working.get_untracked() {
             return;

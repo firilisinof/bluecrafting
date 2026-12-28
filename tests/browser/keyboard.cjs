@@ -1,7 +1,8 @@
 const assert=require('node:assert/strict')
 const {join}=require('node:path')
-const {test,button,ready,serve}=require('./runtime.cjs')
-const {harbor}=require('./harbor.cjs')
+const {test,button,ready,serve,game}=require('./runtime.cjs')
+const {harbor,min,max}=require('./harbor.cjs')
+const {outline}=require('./fixture.cjs')
 const {shot,frames}=require('./saves.cjs')
 
 const focused=async control=>assert.ok(await control.evaluate(el=>el.matches(':focus-visible')),String(control))
@@ -201,6 +202,64 @@ async function preview(page,width){
     assert.equal(await layer.inputValue(),'2')
 }
 
+async function switchInput(page,screen){
+    const canvas=page.locator('canvas')
+    const {keyboard,mouse}=page
+    const check=async (action,on)=>{
+        const [frame,crosshair,hint]=await canvas.evaluate(c=>[
+            getComputedStyle(c.parentElement,'::after').content!=='none',
+            !!document.querySelector('.crosshair').offsetWidth,
+            !!document.querySelector('.key-hint,.keyboard-help').offsetWidth,
+        ])
+        const help=screen!=='viewer'&&!(screen==='map'&&action==='arrow')
+        assert.deepEqual([frame,crosshair,hint],[on,on,on&&help],screen+' '+action)
+    }
+    await mouse.click(630,370)
+    await check('click',false)
+    await keyboard.down('Shift')
+    await check('Shift',false)
+    await mouse.down()
+    await mouse.move(668,380,{steps:4})
+    await mouse.up()
+    await keyboard.up('Shift')
+    await check('pan',false)
+    await press(page,'Escape')
+    await check('Escape',false)
+    await shot(page,screen+'-pointer')
+    await press(page,'ArrowLeft')
+    await check('arrow',true)
+    if(screen==='map'){
+        // the first corner replaces the hints with the crop summary
+        await press(page,'Backspace')
+        await check('remove corner',true)
+    }
+    await mouse.move(662,380)
+    await check('move',false)
+    await press(page,'Shift+Tab')
+    await tab(page,canvas)
+    await check('Tab',true)
+    await mouse.wheel(0,-100)
+    await frames(page)
+    await check('wheel',false)
+}
+
+async function mixed(page){
+    await button(page,'Open a world').click()
+    await ready(page)
+    await button(page,'Polygon').click()
+    await switchInput(page,'map')
+    await button(page,'Polygon').click()
+    await outline(page,min,max)
+    await button(page,'Continue').click()
+    await game(page)
+    await page.locator('canvas[data-ready=true]').waitFor()
+    await switchInput(page,'editor')
+    await button(page,'Preview').click()
+    await button(page,'Layers').waitFor()
+    await switchInput(page,'viewer')
+    await page.close()
+}
+
 test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     harbor(folder)
@@ -212,5 +271,7 @@ test(async({dir,pageFor})=>{
             await page.close()
             console.log('Keyboard map, crop, camera, wand, brush, box, inspect, measure and layers passed',width,height)
         }
+        await mixed(await pageFor())
+        console.log('Mouse, pan, Escape, Tab, arrows and wheel switched cleanly on map, editor and viewer')
     })
 }).catch(error=>{console.error(error);process.exitCode=1})

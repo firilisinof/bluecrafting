@@ -1,4 +1,33 @@
-use leptos::{ev, prelude::*};
+use leptos::{ev, html, prelude::*};
+
+// browsers also match :focus-visible after Shift to pan or Escape to dismiss
+// use it on focus entry only, then follow the controls the player actually uses
+#[derive(Clone, Copy)]
+pub struct Aim {
+    pub keyboard: RwSignal<bool>,
+}
+
+impl Aim {
+    pub fn new() -> Self {
+        Self {
+            keyboard: RwSignal::new(false),
+        }
+    }
+
+    pub fn focus(self, canvas: NodeRef<html::Canvas>) -> bool {
+        let keys = canvas
+            .get_untracked()
+            .is_some_and(|c| c.matches(":focus-visible") == Ok(true));
+        self.keyboard.set(keys);
+        keys
+    }
+
+    pub fn pointer(self) {
+        if self.keyboard.get_untracked() {
+            self.keyboard.set(false);
+        }
+    }
+}
 
 pub fn arrows(key: &str) -> Option<[i32; 2]> {
     match key {

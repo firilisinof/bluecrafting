@@ -149,7 +149,7 @@ progress::-webkit-progress-value { background:var(--chalk); }
 }
 .stage > canvas.dragging { cursor:grabbing; }
 .stage > canvas:focus-visible { outline:none; }
-.stage:has(> canvas:focus-visible)::after {
+.stage:has(> canvas.aiming:focus)::after {
     content:"";
     position:absolute;
     inset:0;
@@ -168,7 +168,7 @@ progress::-webkit-progress-value { background:var(--chalk); }
     pointer-events:none;
     line-height:0;
 }
-canvas:focus-visible ~ .crosshair { display:block; }
+canvas.aiming:focus ~ .crosshair { display:block; }
 .map-stage > :is(.jump,.shape-tools) { z-index:1; }
 .jump,.map-nav,.map-status { position:absolute; display:flex; gap:8px; align-items:center; }
 .jump { top:16px; left:16px; }
@@ -230,8 +230,8 @@ canvas:focus-visible ~ .crosshair { display:block; }
     max-width:calc(100% - 32px);
 }
 .map-hint,.key-hint { padding:7px 12px; pointer-events:none; }
-.key-hint, canvas:focus-visible ~ .map-hint { display:none; }
-canvas:focus-visible ~ .key-hint { display:block; }
+.key-hint, canvas.aiming:focus ~ .map-hint { display:none; }
+canvas.aiming:focus ~ .key-hint { display:block; }
 .crop-tools { text-align:center; }
 .crop-tools .row { justify-content:center; gap:12px; flex-wrap:wrap; }
 .crop-tools label { display:flex; align-items:center; gap:8px; }
@@ -242,9 +242,9 @@ canvas:focus-visible ~ .key-hint { display:block; }
 .crop-result progress { width:128px; background:var(--button); }
 .crop-size { color:var(--chalk-muted); white-space:nowrap; }
 .scene-nav { position:absolute; bottom:16px; right:16px; }
-.scene-nav .keyboard-help, canvas:focus-visible ~ .scene-nav .pointer-help { display:none; }
+.scene-nav .keyboard-help, canvas.aiming:focus ~ .scene-nav .pointer-help { display:none; }
 @media (min-width:1100px) {
-    canvas:focus-visible ~ .scene-nav .keyboard-help { display:block; }
+    canvas.aiming:focus ~ .scene-nav .keyboard-help { display:block; }
 }
 .scene-nav small, .empty-scene, .pick-label {
     padding:7px 12px;

@@ -606,7 +606,8 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
                 data-ready=move ||(scene.ready.get() && edits.detection.progress.get().is_none()).to_string()
                 data-layer=move ||scene.presented.get().map(|n|n.to_string())
                 data-faces=move ||scene.faces.get() data-working=move||tools.working.get().to_string() class:editing=editing class:dragging=move ||nav.dragging()
-                on:keydown=move |e|nav.key(e)
+                class:aiming=nav.aim.keyboard
+                on:focus=move |_| {nav.aim.focus(canvas);} on:keydown=move |e|nav.key(e)
                 on:pointerdown=move|e|nav.down(canvas,e) on:pointermove=move|e|nav.motion(e) on:pointerup=move|e|nav.up(e)
                 on:pointercancel=move|_|nav.cancel() on:lostpointercapture=move|_|nav.cancel()
                 on:contextmenu=move |e|e.prevent_default() on:wheel=move|e|nav.wheel(e)/>

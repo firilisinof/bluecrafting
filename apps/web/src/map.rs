@@ -260,10 +260,11 @@ impl Map {
             }
             "Backspace" | "Delete" if polygon => footprint.undo_point(),
             "Escape" => {
-                if let Some(Drawing::Keyboard { previous }) = drawing {
-                    footprint.corners.set(previous);
-                    footprint.drawing.set(None);
-                }
+                let Some(Drawing::Keyboard { previous }) = drawing else {
+                    return false;
+                };
+                footprint.corners.set(previous);
+                footprint.drawing.set(None);
             }
             key => {
                 let Some(step) = canvas::arrows(key) else {
@@ -304,6 +305,7 @@ async fn fetch_tile(url: &str) -> Result<Vec<u8>, String> {
 #[component]
 pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
     let canvas = NodeRef::<html::Canvas>::new();
+    let aim = canvas::Aim::new();
     let [x, y, z] = world.info.spawn;
     let local = matches!(
         world.info.spawn_dimension.as_str(),
@@ -471,6 +473,7 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
     };
     let point = |e: &PointerEvent| [f64::from(e.offset_x()), f64::from(e.offset_y())];
     let down = move |e: PointerEvent| {
+        aim.pointer();
         finish_keys();
         if let Some(el) = canvas.get_untracked() {
             let _ = el.set_pointer_capture(e.pointer_id());
@@ -489,6 +492,7 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
         }
     };
     let motion = move |e: PointerEvent| {
+        aim.pointer();
         let p = point(&e);
         cursor.set(Some(p));
         if matches!(drawing.get_untracked(), Some(Drawing::Drag)) {
@@ -506,6 +510,7 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
         }
     };
     let wheel = move |e: WheelEvent| {
+        aim.pointer();
         e.prevent_default();
         finish_keys();
         map.zoom(
@@ -542,13 +547,14 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
             <ShapeTools footprint/>
             <span id="map-keys" hidden>"Arrows move one block. Hold Shift to move ten. Plus and minus zoom. Enter sets a corner. Escape cancels a rectangle. Backspace removes the last polygon point."</span>
             <canvas node_ref=canvas aria-label="World map" tabindex="0" role="application" aria-describedby="map-keys" class:dragging=move ||pan.get().is_some()
-                on:keydown=move |e|if pan.get_untracked().is_none() && map.key(footprint,&e){cursor.set(None)}
-                on:focus=move |_|cursor.set(None) on:blur=move |_|finish_keys()
+                class:aiming=aim.keyboard
+                on:keydown=move |e|if pan.get_untracked().is_none() && map.key(footprint,&e){aim.keyboard.set(true);cursor.set(None)}
+                on:focus=move |_|if aim.focus(canvas){cursor.set(None)} on:blur=move |_|finish_keys()
                 on:pointerdown=down on:pointermove=motion on:pointerup=end
                 on:pointercancel=end on:pointerleave=move |_|cursor.set(None)
                 on:contextmenu=move |e|e.prevent_default() on:wheel=wheel/>
             <CropTools footprint view proceed=Callback::new(move |bounds|crop.start(bounds))/>
-            <div class="crosshair" aria-hidden="true" hidden=move ||cursor.get().is_some()><Crosshair/></div>
+            <div class="crosshair" aria-hidden="true"><Crosshair/></div>
             <div class="crop-result row" hidden=move ||crop.progress.get().is_none()>
                 <span>"Reading selection"</span>
                 <progress aria-label="Reading selection" max="100" value=move ||crop.progress.get().unwrap_or_default()></progress>
