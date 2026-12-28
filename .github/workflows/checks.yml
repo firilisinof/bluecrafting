@@ -16,6 +16,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  RUSTUP_TOOLCHAIN: 1.99.0
 
 jobs:
   rust:
@@ -25,10 +26,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Install Rust components and targets
+      - name: Install Rust toolchain, components and targets
         run: |
-          rustup component add rustfmt clippy llvm-tools-preview
-          rustup target add wasm32-unknown-unknown
+          rustup toolchain install 1.99.0 --profile minimal --component rustfmt,clippy,llvm-tools-preview --target wasm32-unknown-unknown
 
       - uses: taiki-e/install-action@b36b4e6350e00acc48a8ae693c5e5a637a0b4786 # v2
         with:
@@ -41,9 +41,9 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          key: rust-1.99.0-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            rust-${{ runner.os }}-
+            rust-1.99.0-${{ runner.os }}-
 
       - name: Check formatting
         run: cargo fmt --all -- --check
@@ -67,8 +67,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Install Wasm target
-        run: rustup target add wasm32-unknown-unknown
+      - name: Install Rust toolchain and Wasm target
+        run: |
+          rustup toolchain install 1.99.0 --profile minimal --target wasm32-unknown-unknown
 
       - uses: taiki-e/install-action@b36b4e6350e00acc48a8ae693c5e5a637a0b4786 # v2
         with:
@@ -81,9 +82,9 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: macos-build-${{ hashFiles('Cargo.lock') }}
+          key: macos-build-1.99.0-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            macos-build-
+            macos-build-1.99.0-
 
       - name: Fetch crates and build release bundle
         run: |
@@ -96,17 +97,20 @@ jobs:
           npm --prefix "$RUNNER_TEMP/pw" install --no-save --ignore-scripts playwright-core@1.62.1
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright-core" install chromium
           NODE_PATH="$RUNNER_TEMP/pw/node_modules" node -e '
+            const http = require("node:http");
             const {chromium} = require("playwright-core");
-            async function probe(label, args) {
+            async function probe(url, label, args) {
               const b = await chromium.launch({headless: true, args});
               const p = await b.newPage();
+              await p.goto(url);
               const info = await p.evaluate(async () => {
-                if (!navigator.gpu) return {gpu: false};
+                if (!navigator.gpu) return {gpu: false, secure: isSecureContext};
                 const a = await navigator.gpu.requestAdapter();
-                if (!a) return {gpu: true, adapter: false};
+                if (!a) return {gpu: true, secure: isSecureContext, adapter: false};
                 const d = await a.requestDevice().catch(e => ({error: String(e)}));
                 return {
                   gpu: true,
+                  secure: isSecureContext,
                   adapter: true,
                   fallback: a.isFallbackAdapter,
                   info: a.info ? {vendor: a.info.vendor, arch: a.info.architecture, device: a.info.device} : null,
@@ -118,8 +122,18 @@ jobs:
               await b.close();
             }
             (async () => {
-              await probe("Default Chromium:", []);
-              await probe("With --enable-unsafe-webgpu:", ["--enable-unsafe-webgpu"]);
+              const server = http.createServer((_, res) => {
+                res.writeHead(200, {"content-type": "text/html"});
+                res.end("<!doctype html><title>probe</title>");
+              });
+              await new Promise(r => server.listen(0, "127.0.0.1", r));
+              const url = `http://127.0.0.1:${server.address().port}/`;
+              try {
+                await probe(url, "Default Chromium:", []);
+                await probe(url, "With --enable-unsafe-webgpu:", ["--enable-unsafe-webgpu"]);
+              } finally {
+                server.close();
+              }
             })();
           '
 
@@ -139,6 +153,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      - name: Install Rust toolchain
+        run: rustup toolchain install 1.99.0 --profile minimal
+
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
@@ -146,9 +163,9 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          key: rust-1.99.0-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            rust-${{ runner.os }}-
+            rust-1.99.0-${{ runner.os }}-
 
       - name: Run property tests with fresh random seeds
         run: |
