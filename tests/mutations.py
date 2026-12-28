@@ -68,7 +68,7 @@ def read_counts(scope, directory):
     if any(not entry["file"].startswith(prefix) for entry in plan):
         raise ValueError(f"Unexpected source file in {scope}")
     tested = Counter(row["scenario"]["Mutant"]["name"] for row in rows[1:])
-    if tested != Counter(change["name"] for change in plan):
+    if len(tested) != len(plan) or tested != Counter(change["name"] for change in plan):
         raise ValueError(f"Missing or repeated results for {scope}")
     if any(
         row["summary"] == "Timeout" and row["phase_results"][-1]["phase"] != "Test"

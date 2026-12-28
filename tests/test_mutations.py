@@ -58,6 +58,25 @@ class MutationReport(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 collect(directory, "extraction")
 
+    def test_repeating_a_caught_change_in_both_files_cannot_raise_the_score(self):
+        # Counting "crop" twice would raise the caught share from 75% to 80%.
+        names = ["crop", "name", "mask", "crop", "layer"]
+        plan = [{"file": "crates/blueprint/src/lib.rs", "name": name} for name in names]
+        rows = [{"scenario": "Baseline", "summary": "Success"}]
+        for change in plan:
+            summary = "MissedMutant" if change["name"] == "layer" else "CaughtMutant"
+            rows.append({"scenario": {"Mutant": change}, "summary": summary})
+        data = dict(
+            caught=4, timeout=0, missed=1, unviable=0,
+            end_time="finished", total_mutants=5, outcomes=rows,
+        )
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            (directory / "mutants.json").write_text(json.dumps(plan))
+            (directory / "outcomes.json").write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "repeated"):
+                read_counts("blueprint", directory)
+
     def test_only_a_complete_run_can_credit_a_test_timeout(self):
         change = {"file": "crates/blueprint/src/lib.rs", "name": "example"}
         result = {
