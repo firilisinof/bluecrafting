@@ -460,6 +460,12 @@ All eight equivalent changes still count as missed.
 - The [transfer test](../../crates/blueprint/tests/validation.rs) reopened a crop of 64 million blocks across 4,096 chunks with the full face and atlas budgets at once. The last face and pixel survived. One extra byte failed before reservation with “Too much model detail. Choose a smaller crop.” This exercises both packet readers without drawing the crop.
 - All 29 blueprint tests passed on macOS, along with native and WebAssembly Clippy.
 
+### M13.5 / 2026-12-28 / Material counts and recipes
+
+- On `1a2c76c`, replayed 36 of the 93 changes that passed the original materials tests. Verified a failing test in each of 34 logs. Seven affected counts, sorting or warnings, four affected item mapping, eight affected multipart blocks and 15 affected recipe choices or parsing. This sample gives no score for the crate.
+- Two changes still passed and count as missed. In [`Hits::record`](../../crates/materials/src/lib.rs), changing `<` to `<=` only adds ties. The ordering includes the key itself, so a tie writes back the same key. Both paths add the same quantity.
+- In [`List::block`](../../crates/materials/src/mapping.rs), always taking the last wall alias branch changes only the path for IDs without `_wall_`. Replacing an absent substring leaves the item ID unchanged.
+
 ### M13.5 / 2026-12-28 / Canceling a material count
 
 - In the [placement tests](../../crates/materials/tests/placements.rs), one and 16 uniform sections give 256 and 4,096 stone blocks. The longer scan checks for cancellation more often. Replacing the row increment with multiplication would check every row, exceeding the bound. Canceling on the second check returns the original error without a partial list.
