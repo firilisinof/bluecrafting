@@ -28,7 +28,16 @@ fn clipped_foliage_is_a_fragment_at_64_placed_blocks_up_to_32_leaves() {
 #[test]
 fn clipped_leaves_stay_with_a_log_a_furnishing_or_a_pool_on_any_face() {
     let b = Bounds::from_corners([0, 0], [15, 11], 0, 3);
-    for neighbor in ["oak_log", "campfire", "water", "lava", "ice"] {
+    // Only the campfire proves someone built here. The other blocks also occur in nature.
+    for (neighbor, expected) in [
+        ("oak_log", Class::Uncertain),
+        ("campfire", Class::Construction),
+        ("water", Class::Uncertain),
+        ("lava", Class::Uncertain),
+        ("ice", Class::Uncertain),
+        ("packed_ice", Class::Uncertain),
+        ("brittle_ice", Class::Uncertain),
+    ] {
         for p in [
             [0, 1, 1],
             [2, 1, 1],
@@ -46,6 +55,7 @@ fn clipped_leaves_stay_with_a_log_a_furnishing_or_a_pool_on_any_face() {
             });
             let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
             assert!(s.included(b.offset(p)), "{neighbor} at {p:?}");
+            assert_eq!(s.class(b.offset(p)), expected, "{neighbor} at {p:?}");
             for pos in [edge, [1, 1, 1]] {
                 assert_eq!(
                     s.class(b.offset(pos)),
