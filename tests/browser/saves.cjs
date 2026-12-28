@@ -21,10 +21,14 @@ async function enterBuild(page){
     await button(page,'Open a world').click()
     await ready(page)
     await outline(page,min,max)
-    const data=page.waitForResponse(r=>r.url().endsWith('/data'))
-    await button(page,'Continue').click()
-    await game(page)
-    await page.locator('canvas[data-ready=true]').waitFor()
+    const [data]=await Promise.all([
+        page.waitForResponse(r=>r.url().endsWith('/data')),
+        (async()=>{
+            await button(page,'Continue').click()
+            await game(page)
+            await page.locator('canvas[data-ready=true]').waitFor()
+        })(),
+    ])
     return data
 }
 const shot=async(page,name)=>{if(process.env.QA)await page.screenshot({path:join(process.env.QA,name+'.png')})}
@@ -46,9 +50,10 @@ async function front(page){
     }
 }
 async function store(page){
-    const res=page.waitForResponse(r=>r.url().endsWith('/save'))
-    await button(page,'Save').click()
-    const receipt=await res
+    const [receipt]=await Promise.all([
+        page.waitForResponse(r=>r.url().endsWith('/save')),
+        button(page,'Save').click(),
+    ])
     assert.ok(receipt.ok(),await receipt.text())
     await button(page,'Library').waitFor()
     return receipt.json()

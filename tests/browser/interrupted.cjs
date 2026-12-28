@@ -77,9 +77,11 @@ test(async({dir,pageFor})=>{
         await button(page,'Remove').click()
         await click(3)
         await withLock(db,async()=>{
-            const blocked=page.waitForResponse(r=>r.url().endsWith('/save'))
-            await button(page,'Save').click()
-            assert.equal((await blocked).status(),503)
+            const [blocked]=await Promise.all([
+                page.waitForResponse(r=>r.url().endsWith('/save')),
+                button(page,'Save').click(),
+            ])
+            assert.equal(blocked.status(),503)
             const reason=page.locator('.edit-error')
             await reason.waitFor()
             assert.equal(await reason.locator('span').innerText(),'The library is busy. Keep this page open and try saving again.')

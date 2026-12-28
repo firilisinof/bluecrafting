@@ -34,10 +34,14 @@ test(async({dir,pageFor})=>{
             })
             observer.observe(document,{subtree:true,attributes:true,attributeFilter:['value']})
         })
-        const stopped=page.waitForResponse(r=>r.url()===path+'1'&&r.request().method()==='DELETE')
-        await button(page,'Continue').click()
-        await game(page)
-        assert.equal((await stopped).status(),204)
+        const [stopped]=await Promise.all([
+            page.waitForResponse(r=>r.url()===path+'1'&&r.request().method()==='DELETE'),
+            (async()=>{
+                await button(page,'Continue').click()
+                await game(page)
+            })(),
+        ])
+        assert.equal(stopped.status(),204)
         await ready(page)
         const at=await page.evaluate(()=>window.cancelledAt)
         assert.ok(at>2&&at<100)
@@ -84,12 +88,15 @@ test(async({dir,pageFor})=>{
         await page.waitForFunction(n=>window.draws>n,pan)
         assert.ok(await button(page,'Save').isDisabled())
         assert.ok(await button(page,'Undo').isDisabled())
-        const cancel=page.waitForResponse(r=>r.url()===path+'2/terrain/1'&&r.request().method()==='DELETE')
-        await button(page,'Cancel').click()
-        assert.ok((await cancel).ok())
-        const late=page.waitForResponse(result)
-        resume()
-        await late
+        const [cancel]=await Promise.all([
+            page.waitForResponse(r=>r.url()===path+'2/terrain/1'&&r.request().method()==='DELETE'),
+            button(page,'Cancel').click(),
+        ])
+        assert.ok(cancel.ok())
+        await Promise.all([
+            page.waitForResponse(result),
+            Promise.resolve().then(()=>resume()),
+        ])
         await frames(page)
         const after=await preview(page,path+'2')
         assert.ok(after.bytes.equals(before.bytes))

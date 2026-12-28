@@ -40,9 +40,11 @@ test(async({dir,pageFor})=>{
         await button(editor,'Redo').click()
         await button(editor,'Save').click()
         await button(editor,'Save a copy').waitFor({timeout:3000})
-        const copy=editor.waitForResponse(r=>r.url().endsWith('/save')&&r.ok(),{timeout:5000})
-        await button(editor,'Save a copy').click()
-        const second=await (await copy).json()
+        const [copy]=await Promise.all([
+            editor.waitForResponse(r=>r.url().endsWith('/save')&&r.ok(),{timeout:5000}),
+            button(editor,'Save a copy').click(),
+        ])
+        const second=await copy.json()
         assert.notEqual(first.id,second.id)
         assert.equal(second.name,'North Dock (copy)')
         await title(editor,second.name)
@@ -68,9 +70,11 @@ test(async({dir,pageFor})=>{
         await button(other,'Cancel').click()
         assert.equal(readdirSync(files).length,2)
         await menu(other,'Updated Dock','Delete')
-        const removed=other.waitForResponse(r=>r.request().method()==='DELETE')
-        await button(other,'Delete').click()
-        assert.equal((await removed).status(),204)
+        const [removed]=await Promise.all([
+            other.waitForResponse(r=>r.request().method()==='DELETE'),
+            button(other,'Delete').click(),
+        ])
+        assert.equal(removed.status(),204)
         await card(other,'Updated Dock').waitFor({state:'detached'})
         assert.deepEqual(readdirSync(files),[second.token+'.mcbp'])
         await button(other,second.name).waitFor()

@@ -50,9 +50,10 @@ test(async({dir,pageFor})=>{
         await seen
         await button(page,'Library').click()
         await button(page,'Harbor Gate').waitFor()
-        const finished=page.waitForResponse('**/game/icons')
-        resume()
-        await finished
+        await Promise.all([
+            page.waitForResponse('**/game/icons'),
+            Promise.resolve().then(()=>resume()),
+        ])
         await frames(page)
         const first=requests.splice(0)
         assert.equal(first.length,6)

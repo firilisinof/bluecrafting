@@ -117,9 +117,10 @@ if(require.main===module)test(async({dir,pageFor})=>{
         await shot('blocks-updating')
         await layer(page,4)
         await read(expected[4])
-        const prior=page.waitForResponse(r=>r.url().endsWith('/materials'))
-        release()
-        await prior
+        await Promise.all([
+            page.waitForResponse(r=>r.url().endsWith('/materials')),
+            Promise.resolve().then(()=>release()),
+        ])
         await frames()
         await read(expected[4])
         await open.click()

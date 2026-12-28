@@ -46,9 +46,10 @@ test(async({dir,pageFor})=>{
     assert.ok(await button(page,'Undo').isEnabled())
     await fitWarning(page,'lost-server')
     await serve(env,async()=>{
-        const failed=page.waitForResponse(r=>r.url().includes('/selection/')&&r.status()===409)
-        await button(page,'Save').click()
-        await failed
+        await Promise.all([
+            page.waitForResponse(r=>r.url().includes('/selection/')&&r.status()===409),
+            button(page,'Save').click(),
+        ])
         await page.getByText(/This crop has closed/).filter({visible:true}).waitFor()
         await fitWarning(page,'closed-server')
         await button(page,'← Back').click()

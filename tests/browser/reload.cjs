@@ -59,9 +59,11 @@ test(async({dir,pageFor})=>{
             previous=await active()
         }
         assert.equal(await page.evaluate(()=>window.beats()),1)
-        const activePing=page.waitForResponse(origin+'/api/worlds/'+previous)
-        await page.evaluate(()=>window.beat())
-        assert.equal((await activePing).status(),200)
+        const [activePing]=await Promise.all([
+            page.waitForResponse(origin+'/api/worlds/'+previous),
+            page.evaluate(()=>window.beat()),
+        ])
+        assert.equal(activePing.status(),200)
         assert.deepEqual(pings,[previous])
         await page.waitForFunction(()=>window.beats()===1)
         await button(page,'Library').click()
@@ -71,9 +73,11 @@ test(async({dir,pageFor})=>{
         await page.locator('canvas[data-ready=true]').waitFor()
         previous=await active()
         assert.equal(pings.length,1)
-        const ping=page.waitForResponse(origin+'/api/worlds/'+previous)
-        await page.evaluate(()=>window.beat())
-        assert.equal((await ping).status(),200)
+        const [ping]=await Promise.all([
+            page.waitForResponse(origin+'/api/worlds/'+previous),
+            page.evaluate(()=>window.beat()),
+        ])
+        assert.equal(ping.status(),200)
         assert.deepEqual(pings.slice(-1),[previous])
         console.log('One keepalive after six guides, none in the library, then only the new guide')
         for(let i=0;i<6;i++){

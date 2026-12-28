@@ -31,23 +31,30 @@ test(async ({dir,pageFor})=>{
         await outline(page,[-2,-1,-2],[2,1,2])
         await submit.click()
         await held[0].response
-        const canceled=page.waitForResponse(r=>r.url().endsWith('/crops/1')&&r.request().method()==='DELETE')
-        for(const v of ['','-1','1','320','2','3','2'])await top.fill(v)
-        await bottom.fill('2')
-        assert.equal((await canceled).status(),204)
+        const [canceled]=await Promise.all([
+            page.waitForResponse(r=>r.url().endsWith('/crops/1')&&r.request().method()==='DELETE'),
+            (async()=>{
+                for(const v of ['','-1','1','320','2','3','2'])await top.fill(v)
+                await bottom.fill('2')
+            })(),
+        ])
+        assert.equal(canceled.status(),204)
         assert.equal(await page.getByRole('progressbar').isVisible(),false)
         await submit.click()
         await held[1].response
-        const canceled2=page.waitForResponse(r=>r.url().endsWith('/crops/2')&&r.request().method()==='DELETE')
-        await outline(page,[1,2,1],[1,2,1])
-        assert.equal((await canceled2).status(),204)
+        const [canceled2]=await Promise.all([
+            page.waitForResponse(r=>r.url().endsWith('/crops/2')&&r.request().method()==='DELETE'),
+            outline(page,[1,2,1],[1,2,1]),
+        ])
+        assert.equal(canceled2.status(),204)
         await submit.click()
         await game(page)
         await page.locator('canvas[data-ready=true]').waitFor()
         for(const i of [1,0]){
-            const finish=page.waitForResponse(r=>r.url().endsWith('/crops/'+(i+1)+'/data'))
-            held[i].resume()
-            await finish
+            await Promise.all([
+                page.waitForResponse(r=>r.url().endsWith('/crops/'+(i+1)+'/data')),
+                Promise.resolve().then(()=>held[i].resume()),
+            ])
             await page.waitForTimeout(70)
             assert.equal(await page.locator('.crop-size').innerText(),'1 × 1 × 1')
         }
