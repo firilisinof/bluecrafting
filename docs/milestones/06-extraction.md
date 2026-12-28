@@ -54,3 +54,9 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 - Chrome 159 passed academy.cjs with the full 9,527,500 positions. Detection to response took 713 ms, to displayed result 907 ms on one run. The same labels now had 0/616 missed construction. Retained terrain was 6/330 around the cave, 5/1,402 on the hill and 11/669 on the cliff, 22/2,401 combined. All 280 occupied cells on the second tower slice at X 704 from Y 136 to 180 stayed included. Revealing terrain on that section preserved all selection bytes and totals.
 - This is a calibration sample. In the full crop 181,141 positions remained uncertain, including 114,855 plain stone. Construction can resemble natural ground. The app always keeps the complete crop. All workspace tests, formatting and native and WebAssembly Clippy passed.
 - Next, keep distant surfaces readable and use M06.3 and M06.4 to correct the 22 retained positions and check them after reopening.
+
+### M06.2 · 2026-12-28 · Check the distant view
+
+- The repeated gold strokes obscured the stone texture on distant walls. Fade them in between 7 and 19 CSS pixels per block. Chrome 159 showed no gold pixels in the sampled gatehouse overview, then 10,064 close up. Its 7,834 uncertain positions stayed selected. Inspected both the full academy and the original gatehouse at fit.
+- The close light and dark face samples in sections.cjs still passed. Under concurrent test load a pick label could arrive after its assertion. Wait for the expected label in the section test. The marks still appear at inspection scale and picking still reports status at every zoom.
+- Next, select a polygon and test M06.3 corrections within and beyond its edges.

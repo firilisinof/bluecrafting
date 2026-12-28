@@ -98,11 +98,12 @@ fn paint(s:Surface)->Pixel {
         color=mix(color,vec3f(1.,0.49,0.36),pencil*0.97);
     } else if camera.screen.w<0. && (s.mark & 1u)!=0u {
         // short reverse strokes near the edges leave the center of the texture clear
+        let legible=smoothstep(7.,19.,camera.pivot.w);
         let band=min(vec2f(5.5),0.115/unit);
         let edge=1.-smoothstep(-0.65,0.65,min(dist.x-band.x,dist.y-band.y));
         let phase=abs(fract((s.clip.x-s.clip.y)/8.)-0.5);
         let hatch=mix(vec3f(1.,0.88,0.45),camera.ink.rgb,smoothstep(0.10,0.18,phase));
-        color=mix(color,hatch,edge*(1.-smoothstep(0.18,0.31,phase))*0.95);
+        color=mix(color,hatch,legible*edge*(1.-smoothstep(0.18,0.31,phase))*0.95);
     }
     return Pixel(vec4f(color,alpha),s.block);
 }

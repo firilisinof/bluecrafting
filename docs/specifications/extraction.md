@@ -20,7 +20,7 @@ The player locates the build, reviews a suggested selection in 3D and corrects i
 
 ### Review a section
 
-The editor marks uncertain positions with short gold and dark strokes along the edges. An explicit Add or Remove resolves the mark. Revealed exclusions have long red strokes in the opposite direction. Inspect a position for its status. The viewer, thumbnails and item pictures omit these marks.
+The editor marks uncertain positions with short gold and dark strokes along the edges. Zoom in to review them. They fade at a distance so the original textures stay visible. An explicit Add or Remove resolves the mark. Revealed exclusions have long red strokes in the opposite direction. Inspect a position for its status. The viewer, thumbnails and item pictures omit these marks.
 
 In View options choose a horizontal Y section or a vertical X or Z section. Start at the inspected block or the middle of the crop. Move with the slider, arrow keys or a signed world coordinate. Show below includes lower blocks under a Y section. Otherwise each section is one block thick with both sides exposed. Orbit, zoom and pick on the same canvas. The editor remembers the cut across Preview. A saved guide opens on the complete selection.
 

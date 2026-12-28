@@ -49,7 +49,7 @@ The app reads the version from the archive and stores the game data it needs und
 
 ## Save and reopen a build
 
-Short gold strokes along the edges mark uncertain blocks. They still count toward the build. Click one to inspect it. Under **View options**, choose a **Cross section** along X, Y or Z. Enter a coordinate or move the slider. **Show below** keeps lower blocks in view under a Y section. Close the section with ×.
+Zoom in to see short gold strokes along the edges of uncertain blocks. They still count toward the build. Click one to inspect it. Under **View options**, choose a **Cross section** along X, Y or Z. Enter a coordinate or move the slider. **Show below** keeps lower blocks in view under a Y section. Close the section with ×.
 
 Choose **Remove** and use the **Brush** to click a block or decoration. **Terrain** shows excluded blocks with red pencil marks. **Add** reveals them so you can click one to put it back. Use **Undo** and **Redo** to correct edits. If you remove everything, add something back before saving.
 
