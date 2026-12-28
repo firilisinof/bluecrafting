@@ -44,7 +44,13 @@ impl Models {
         let mut bytes = vec![0; 4];
         serde_json::to_writer(
             &mut bytes,
-            &(&self.states, &self.extras, self.faces.len(), &self.names),
+            &(
+                &self.states,
+                &self.extras,
+                self.faces.len(),
+                &self.names,
+                self.pixels.len(),
+            ),
         )
         .map_err(|_| "Cannot encode models.")?;
         let n = bytes.len() - 4;
@@ -78,14 +84,19 @@ impl Models {
         if n > 32 << 20 {
             return Err(BAD);
         }
-        let (states, extras, count, names): (
+        let (states, extras, count, names, pixels): (
             Vec<Shape>,
             Vec<Detail>,
             usize,
             BTreeMap<String, String>,
+            usize,
         ) = serde_json::from_slice(bytes.split_off(..n).ok_or(BAD)?).map_err(|_| BAD)?;
         let valid = |s: &Shape| s.start <= s.end && s.end as usize <= count && s.level < 8;
         if count > MAX_TEMPLATES
+            || pixels == 0
+            || !pixels.is_multiple_of(ATLAS_WIDTH * 4)
+            || pixels > 4 * ATLAS_WIDTH * MAX_ATLAS_HEIGHT
+            || bytes.len() != count * size_of::<Template>() + pixels
             || states.len() != expected
             || !states.iter().all(valid)
             || match crop {
@@ -117,12 +128,6 @@ impl Models {
                 return Err(BAD);
             }
         }
-        if bytes.is_empty()
-            || !bytes.len().is_multiple_of(ATLAS_WIDTH * 4)
-            || bytes.len() > 4 * ATLAS_WIDTH * MAX_ATLAS_HEIGHT
-        {
-            return Err(BAD);
-        }
         Ok(Self {
             names,
             states,
@@ -150,14 +155,28 @@ mod tests {
         };
         let mut models = Models {
             states: vec![Shape::default()],
-            pixels: vec![255; ATLAS_WIDTH * 4],
+            pixels: vec![255; ATLAS_WIDTH * 4 * 2],
             faces: vec![[[0.; 4]; 6]],
             ..Default::default()
         };
         let data = models.encode().unwrap();
         assert!(Models::decode(&data, &volume).is_ok());
-        for len in [0, 1, 3, 4, 50, data.len() - 1] {
-            assert!(Models::decode(&data[..len], &volume).is_err());
+        assert!(Models::icons(&data, 1).is_ok());
+        let mut extra_row = data.clone();
+        extra_row.resize(data.len() + ATLAS_WIDTH * 4, 255);
+        for len in [
+            0,
+            1,
+            3,
+            4,
+            50,
+            data.len() - 1,
+            data.len() - ATLAS_WIDTH * 4,
+            extra_row.len(),
+        ] {
+            let bad = &extra_row[..len];
+            assert!(Models::decode(bad, &volume).is_err(), "packet length {len}");
+            assert!(Models::icons(bad, 1).is_err(), "packet length {len}");
         }
         models.states[0].level = 8;
         assert!(Models::decode(&models.encode().unwrap(), &volume).is_err());

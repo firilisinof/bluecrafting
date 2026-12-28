@@ -76,3 +76,9 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 - Without the new test code in `apps/server`, coverage went from 78.0% to 78.8%.
 - They found that `Models::decode` accepts model data with a missing piece at the end.
 - The reviewer made nine deliberate changes to `blueprint`, `extraction`, `materials` and `renderer`, then ran the tests of the changed package. The older tests caught five and the new ones caught eight. Neither caught a change at the seam between two parts of the 3D model. Nine hand-picked changes are too few for a baseline.
+
+### M13.2 / 2026-12-28 / Model transfer
+
+- Integrated the six reviewed property test commits. All 138 regular Rust tests passed with both Clippy targets.
+- Reproduced the reported failure by removing all 4,096 bytes of the last row from a two-row texture. Added the original byte count to the [session packet](../architecture.md#resource-limits). The decoder now rejects a whole row missing or added in both previews and icons. The saved file format is unchanged.
+- The regression failed before the fix and passed afterward. The blueprint tests, Clippy, release build and the Models, Furniture, Game versions and Resources browser runs passed. Continue the test measurements in M13.1 alongside the detector comparison in M10.3.
