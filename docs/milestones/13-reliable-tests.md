@@ -288,6 +288,7 @@ Review of all 15 job logs found no personal paths, names, email addresses, token
 - Kept the [production baseline](#production-only-baseline-m131) of five shared libraries and the server. These run on both systems. The browser suite checks the web client. The Mac window, web view and native integration belong to the [packaged app checks](12-mac-app.md#verification). Shared code in the six measured components still counts.
 - A report containing just one covered server line passed the old check with 100% total coverage. The [coverage command](../../tests/coverage.py) now fails if any of the six components has no measured production lines. The [push tests](../../tests/test_coverage.py) omit each component in turn, exclude client and test code and compare both thresholds before rounding.
 - Reprocessed the macOS report for `97c414f` against its own source. The full report still gave 8,672 of 9,242 lines overall and 1,333 of 1,462 server lines. Removing each component in turn produced six failures, each naming the missing component.
+- [Linux on `3109a12`](https://github.com/firilisinof/bluecrafting/actions/runs/52343063428) covered 93.7% of 9,248 production lines. With the same Rust sources and tests, macOS on `bc505e5` covered 8,679 of 9,248 lines (93.85%). Both systems reported 91.2% for the server, with 1,333 of 1,462 lines covered on macOS. Raised the [total minimum](../../.github/workflows/checks.yml) to 93.5% and kept the server at 91.1% before rounding.
 
 ### M13.5 / 2026-12-28 / Scheduled measurements
 
