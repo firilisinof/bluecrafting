@@ -39,6 +39,16 @@ pub struct Models {
     pub pixels: Vec<u8>,
 }
 
+// the body holds one 96-byte template per face, then the RGBA atlas.
+// neither amount depends on how many blocks reuse a model in the crop
+fn payload_bytes(faces: usize, pixels: usize) -> Option<usize> {
+    const LIMIT: usize = MAX_TEMPLATES * size_of::<Template>() + 4 * ATLAS_WIDTH * MAX_ATLAS_HEIGHT;
+    let bytes = faces
+        .checked_mul(size_of::<Template>())?
+        .checked_add(pixels)?;
+    (bytes <= LIMIT).then_some(bytes)
+}
+
 impl Models {
     pub fn encode(&self) -> Result<Vec<u8>, &'static str> {
         let mut bytes = vec![0; 4];
@@ -53,12 +63,13 @@ impl Models {
             ),
         )
         .map_err(|_| "Cannot encode models.")?;
+        const TOO_LARGE: &str = "Too much model detail. Choose a smaller crop.";
         let n = bytes.len() - 4;
         if n > 32 << 20 || self.faces.len() > MAX_TEMPLATES {
-            return Err("Too much model detail for one crop.");
+            return Err(TOO_LARGE);
         }
         bytes[..4].copy_from_slice(&(n as u32).to_le_bytes());
-        bytes.reserve(self.faces.len() * size_of::<Template>() + self.pixels.len());
+        bytes.reserve(payload_bytes(self.faces.len(), self.pixels.len()).ok_or(TOO_LARGE)?);
         for v in self.faces.as_flattened().as_flattened() {
             bytes.extend(v.to_le_bytes());
         }
@@ -96,7 +107,7 @@ impl Models {
             || pixels == 0
             || !pixels.is_multiple_of(ATLAS_WIDTH * 4)
             || pixels > 4 * ATLAS_WIDTH * MAX_ATLAS_HEIGHT
-            || bytes.len() != count * size_of::<Template>() + pixels
+            || payload_bytes(count, pixels) != Some(bytes.len())
             || states.len() != expected
             || !states.iter().all(valid)
             || !extras.iter().all(|d| valid(&d.shape))
@@ -152,6 +163,18 @@ impl Models {
 mod tests {
     use super::*;
     use crate::{Bounds, State, Volume};
+
+    #[test]
+    fn packet_size_counts_faces_and_atlas_bytes_before_allocation() {
+        // six groups of four floats per face, four bytes per pixel
+        assert_eq!(payload_bytes(0, 4096), Some(4096));
+        assert_eq!(payload_bytes(1, 4096), Some(4192));
+        assert_eq!(payload_bytes(500_000, 16_777_216), Some(64_777_216));
+        assert_eq!(payload_bytes(500_000, 16_777_217), None);
+        assert_eq!(payload_bytes(usize::MAX, 0), None);
+        assert_eq!(payload_bytes(1, usize::MAX), None);
+    }
+
     #[test]
     fn bounded_model_transfer_rejects_truncation_and_invalid_indices() {
         let volume = Volume {

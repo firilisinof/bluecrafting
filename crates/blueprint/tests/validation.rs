@@ -329,3 +329,48 @@ fn last_model_face_survives_the_transfer_but_an_extra_face_is_rejected() {
     over.resize(4 + header.len() + 500_001 * 96 + 4096, 0);
     assert!(Models::icons(&over, 0).is_err());
 }
+
+#[test]
+fn the_largest_crop_reopens_with_the_full_face_and_atlas_budgets() {
+    // starting one block before a seam spans 64 chunks on each horizontal axis
+    let bounds = Bounds::from_corners([15, 15], [1014, 1014], -64, -1);
+    let v = Volume {
+        bounds,
+        sections: vec![vec![1]; bounds.sections().volume() as usize],
+        decorations: vec![],
+        ..crop()
+    };
+    let reopened = Volume::decode(&v.encode().unwrap()).unwrap();
+    assert_eq!(reopened, v);
+    assert_eq!(reopened.bounds.volume(), 64_000_000);
+    assert_eq!(reopened.bounds.section_counts(), [64, 4, 64]);
+    assert_eq!(reopened.at(bounds.max).unwrap().id(), "stone");
+
+    let mut models = Models {
+        states: vec![
+            Shape::default(),
+            Shape {
+                end: 500_000,
+                ..Shape::default()
+            },
+        ],
+        faces: vec![[[0.; 4]; 6]; 500_000],
+        pixels: vec![255; 1024 * 4096 * 4 + 1],
+        ..Models::default()
+    };
+    assert_eq!(
+        models.encode().unwrap_err(),
+        "Too much model detail. Choose a smaller crop."
+    );
+    models.pixels.pop();
+    models.pixels[16_777_215] = 87;
+    models.faces[499_999][5][3] = 0.875;
+    let packet = models.encode().unwrap();
+    drop(models);
+    assert_eq!(packet.len() - 4 - header_len(&packet), 64_777_216);
+    let preview = Models::decode(&packet, &reopened).unwrap();
+    assert_eq!(preview.states[1].end, 500_000);
+    assert_eq!(preview.faces[499_999][5][3], 0.875);
+    assert_eq!(preview.pixels.len(), 16_777_216);
+    assert_eq!(preview.pixels[16_777_215], 87);
+}
