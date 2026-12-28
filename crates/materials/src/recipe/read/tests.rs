@@ -64,6 +64,50 @@ fn shaped_slots_nested_tags_and_alternatives() {
 }
 
 #[test]
+fn tag_chains_resolve_at_sixteen_levels_and_stop_at_seventeen() {
+    let chain = |depth: usize| {
+        let names: Vec<_> = (0..depth).map(|i| format!("#logs{i}")).collect();
+        let mut entries = vec![(
+            "charcoal",
+            json!({
+                "type":"smelting", "ingredient":"#logs0", "result":"charcoal"
+            }),
+        )];
+        for (i, name) in names.iter().enumerate() {
+            let member = names.get(i + 1).map_or("oak_log", String::as_str);
+            entries.push((name.as_str(), json!({"values":[member]})));
+        }
+        load(&entries)
+    };
+    let valid = chain(16);
+    assert_eq!(valid.invalid, 0);
+    assert_eq!(valid.choices["charcoal"][0].slots, [["oak_log"]]);
+    let invalid = chain(17);
+    assert_eq!(invalid.invalid, 1);
+    assert!(invalid.choices.is_empty());
+}
+
+#[test]
+fn crafting_table_is_three_rows_by_three_columns() {
+    let pattern = |rows: Vec<&str>| {
+        json!({
+            "type":"crafting_shaped", "pattern":rows,
+            "key":{"x":"wheat"}, "result":"hay_block"
+        })
+    };
+    let book = load(&[
+        ("square", pattern(vec!["xxx"; 3])),
+        ("too_tall", pattern(vec!["x"; 4])),
+        ("too_wide", pattern(vec!["xxxx"])),
+    ]);
+    assert_eq!(book.invalid, 2);
+    let recipes = &book.choices["hay_block"];
+    assert_eq!(recipes.len(), 1);
+    assert_eq!(recipes[0].id, "square");
+    assert_eq!(recipes[0].slots, vec![["wheat"]; 9]);
+}
+
+#[test]
 fn invalid_or_recursive_inputs_never_become_free_items() {
     let ingredient = |v: Value| json!({"type":"smelting","ingredient":v,"result":{"id":"thing"}});
     let book = load(&[

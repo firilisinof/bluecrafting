@@ -193,3 +193,8 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 
 - In a scratch copy, `cargo test --locked -p blueprint` initially passed with an unchecked decoration anchor, a palette index equal to the palette length or a title limit in bytes. Each change now fails a test. All 13 tests passed on the unchanged implementation.
 - The [crop test](../../crates/blueprint/tests/validation.rs) checks the first invalid index in the saved bytes and each of the six sides of the crop. A title with 100 multibyte characters and surrounding spaces is valid after trimming. One more character exceeds the limit.
+
+### M13.5 / 2026-12-28 / Recipe boundaries
+
+- The [recipe tests](../../crates/materials/src/recipe/read/tests.rs) resolve 16 nested tags to an oak log and reject a seventeenth. A 3 × 3 hay bale recipe consumes nine wheat. Four rows or four columns are invalid. Reducing the tag depth to two and allowing a fourth row both passed before this change and failed afterward.
+- The [placement suite](../../crates/materials/tests/placements.rs) already failed when the whole build showed a placement from below or when a single split object lost its notice. All 28 regular tests in `cargo test --locked -p materials` passed. Two client audits stayed local.
