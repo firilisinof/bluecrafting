@@ -67,11 +67,11 @@ async function importZip(page){
     return {path:response.url().replace(/\/data$/,''),volume}
 }
 
-async function drag(page,x,y,dx,dy){
+async function drag(page,x,y,dx,dy,button='left'){
     await page.mouse.move(x,y)
-    await page.mouse.down()
+    await page.mouse.down({button})
     await page.mouse.move(x+dx,y+dy,{steps:6})
-    await page.mouse.up()
+    await page.mouse.up({button})
     await frames(page)
 }
 
@@ -138,8 +138,14 @@ async function correct(page,path){
     const footing=target(690,134,1199)
     const cliff=target(695,133,1199)
     const label=page.locator('.pick-label')
-    await page.mouse.click(...footing)
-    await label.filter({hasText:/andesite · X 690 · Y 134 · Z 1199 · Uncertain/i}).waitFor({timeout:2000})
+    for(const dx of [60,-60]){
+        await button(page,'Brush').click()
+        await drag(page,...footing,dx,0,'right')
+        await page.keyboard.press('Escape')
+        await page.mouse.click(...footing)
+        await label.filter({hasText:/andesite · X 690 · Y 134 · Z 1199 · Uncertain/i}).waitFor({timeout:2000})
+        assert.ok(await button(page,'Undo').isDisabled())
+    }
     await page.mouse.click(...cliff)
     await label.filter({hasText:/grass block · X 695 · Y 133 · Z 1199 · Uncertain/i}).waitFor({timeout:2000})
 

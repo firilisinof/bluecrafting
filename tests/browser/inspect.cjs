@@ -2,6 +2,7 @@ const assert=require('node:assert/strict')
 const {join}=require('node:path')
 const {test,button,serve}=require('./runtime.cjs')
 const {harbor,preview,layer,dragToLayer}=require('./harbor.cjs')
+const {section}=require('./sections.cjs')
 test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     harbor(folder)
@@ -16,10 +17,10 @@ test(async({dir,pageFor})=>{
             await locator.filter({hasText:s}).waitFor({timeout:1400})
             assert.equal(await locator.innerText(),s)
         }
-        const drag=async(dx,dy,button='left')=>{
-            await mouse.move(525,445)
+        const drag=async(dx,dy,button='left',u=525,v=445)=>{
+            await mouse.move(u,v)
             await mouse.down({button})
-            await mouse.move(525+dx,445+dy,{steps:8})
+            await mouse.move(u+dx,v+dy,{steps:8})
             await mouse.up({button})
             await frames()
         }
@@ -124,6 +125,76 @@ test(async({dir,pageFor})=>{
         await label.waitFor({state:'hidden'})
         await pick(6,3)
         await expect(label,stair)
+        await button(page,'← Back').click()
+        await page.keyboard.press('Escape')
+        await section(page,'Y',3)
+        const px=x+3*scale,py=y+.5*scale
+        const focus=async()=>{
+            await button(page,'Fit').click()
+            await frames()
+            await drag(87,125)
+            await mouse.move(px,py)
+            for(let i=0;i<2;i++){
+                await mouse.wheel(0,-260)
+                await frames()
+            }
+        }
+        const stairAt=async()=>{
+            await mouse.click(px,py)
+            await label.filter({hasText:/stone brick stairs · X 6 · Y 3 · Z 3/i}).waitFor({timeout:1800})
+            await page.keyboard.press('Escape')
+            await label.waitFor({state:'hidden'})
+        }
+        for(const tool of ['Brush','Box','Wand',null]){
+            await focus()
+            if(tool)await button(page,tool).click()
+            if(tool==='Brush')await shot('brush-before-turn')
+            await drag(174,0,tool?'right':'left',px,py)
+            if(tool==='Brush')await shot('brush-after-turn')
+            if(tool)await page.keyboard.press('Escape')
+            assert.ok(await button(page,'Undo').isDisabled())
+            await stairAt()
+        }
+        console.log('Quarter turn without an inspection and with Brush, Box or Wand kept the same cell without editing it')
+        await focus()
+        await drag(-174,0,'left',1300,220)
+        await mouse.click(px,py)
+        await frames()
+        assert.doesNotMatch(await label.innerText(),/X 6 · Y 3 · Z 3/)
+        await page.keyboard.press('Escape')
+        // delay one real GPU pick past pointerup. the browser also fires lostpointercapture
+        const hold=async()=>page.evaluate(()=>{
+            const map=GPUBuffer.prototype.mapAsync
+            const held=new Promise(resolve=>window.releaseTurn=resolve)
+            window.pendingTurn=false
+            GPUBuffer.prototype.mapAsync=async function(...args){
+                if(this.size!==256)return map.apply(this,args)
+                GPUBuffer.prototype.mapAsync=map
+                await map.apply(this,args)
+                window.pendingTurn=true
+                await held
+            }
+        })
+        const sample=()=>page.screenshot({clip:{x:650,y:264,width:560,height:420}})
+        for(const finish of ['release','escape','tool switch','another drag']){
+            await focus()
+            const before=await sample()
+            await hold()
+            await drag(174,0,'left',px,py)
+            await page.waitForFunction(()=>window.pendingTurn,null,{timeout:2000})
+            assert.ok((await sample()).equals(before),'view jumped before the hit arrived')
+            if(finish==='escape')await page.keyboard.press('Escape')
+            if(finish==='tool switch')await button(page,'Brush').click()
+            if(finish==='another drag')await drag(-63,0,'left',px,py)
+            const current=await sample()
+            if(finish==='another drag')assert.ok(!before.equals(current))
+            await page.evaluate(()=>window.releaseTurn())
+            await frames()
+            assert.equal((await sample()).equals(current),finish!=='release',finish)
+            if(finish==='tool switch')await page.keyboard.press('Escape')
+            await stairAt()
+        }
+        console.log('Paper used the crop center. Delayed turns completed on release and stayed canceled after Escape, a tool switch or another drag')
         await page.close()
         console.log('Harbor Gate, 148 blocks, clipped stair, spans, center distance, resize, close orbit and two picks after turns passed')
     })

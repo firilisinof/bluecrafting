@@ -38,8 +38,12 @@ impl Scene {
         } else {
             [self.visible(), self.edits.tools.drag_corner.get_value()]
         };
+        keys.map(|key| self.anchor_cell(key?))
+    }
+
+    pub(super) fn anchor_cell(self, key: u32) -> Option<u32> {
         self.project
-            .with_value(|p| keys.map(|key| Some(p.volume.bounds.offset(p.volume.anchor(key?)?))))
+            .with_value(|p| Some(p.volume.bounds.offset(p.volume.anchor(key)?)))
     }
 
     pub(super) fn select(self, key: Option<u32>) {

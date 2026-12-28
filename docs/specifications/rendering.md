@@ -13,7 +13,7 @@ Use one [viewer canvas](user-interface.md#viewer-layout) for both views. Preserv
 | Complete model | All included blocks and decorations with orbit, pan and zoom |
 | 3D layers | Current layer, nothing above, lower layers shown normally, dimmed or hidden |
 
-Orbit around the center of the crop at fit. When zoomed in, turn around the center of the inspected block if it is on screen and inside the cut when the drag starts. Keep that center at the same screen position for the whole drag. Use the crop center again after clearing the inspection, during measurement or while an editing tool is active. Panning and scrolling stay independent.
+At fit, orbit around the center of the crop. When zoomed in, keep the center of the inspected block at the same screen position during the turn if it is on screen and inside the cut. In the absence of an active inspection, including during measurement or tool use, turn around the visible block where the orbit starts. Use the crop center if the drag starts on empty paper. The pivot itself never changes the selection or measurement. Panning and scrolling stay independent.
 
 A layer includes a block or decoration by its anchor. Keep individual models intact even when they extend into the next space, such as a fence post, a tall armor stand or a painting anchored beside a seam. A door or bed has distinct block positions, so each part appears at its own elevation.
 

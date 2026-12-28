@@ -48,7 +48,7 @@ The app reads the version from the archive and stores the game data it needs und
 
 ### Inspect and measure
 
-- Continue opens the 3D preview. Drag to orbit, Shift-drag to pan and scroll to zoom. Click a block to inspect it. Zoom in and drag to turn around that block. Fit resets the camera. Back restores the map and your outline.
+- Continue opens the 3D preview. Drag to orbit, Shift-drag to pan and scroll to zoom. Click a block to inspect it. When zoomed in, drag to turn around the inspected block. Without a selection, start the drag on the block you want to keep in view. Fit resets the camera. Back restores the map and your outline.
 - **Preview** opens the viewer on the same canvas. Switch between **Complete model** and **Layers**. Drag or click the slider, use the arrow keys or step with Previous and Next. Layer 1 is the bottom of the crop. View options can dim or hide lower layers, reset the camera or simplify the original texture colors. Back returns to editing.
 - **Inspect** shows the name beside the selected block. **Measure** takes two clicks. On a straight line the first number includes both endpoints and the second counts blocks between them. Diagonals use center distance. Click empty space or press Escape to clear.
 
@@ -63,7 +63,7 @@ The app reads the version from the archive and stores the game data it needs und
 
 Zoom in to see short gold strokes along the edges of uncertain blocks. They still count toward the build. Click one to inspect it. Under **View options**, choose a **Cross section** along X, Y or Z. Enter a coordinate or move the slider. **Show below** keeps lower blocks in view under a Y section. Close the section with ×.
 
-Choose **Remove** to exclude blocks, or **Add** to bring them back. **Terrain** shows excluded blocks with red pencil marks. Add turns Terrain on. While a tool is active, right-drag to orbit and Shift-drag to pan.
+Choose **Remove** to exclude blocks, or **Add** to bring them back. **Terrain** shows excluded blocks with red pencil marks. Add turns Terrain on. While a tool is active, right-drag to orbit and Shift-drag to pan. Zoom in and start a right-drag on a block to turn around it without painting.
 
 - **Wand** previews connected blocks. In **Wand options** choose which properties must match, the directions and the block limit. If more blocks match, increase the limit or keep the smaller selection.
 - **Brush** edits the visible blocks or decorations along a click or drag. Release to finish a stroke. Escape cancels it.
