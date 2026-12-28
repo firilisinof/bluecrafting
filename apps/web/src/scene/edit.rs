@@ -1,4 +1,7 @@
+mod controls;
 mod detect;
+mod stroke;
+mod tools;
 use std::collections::BTreeSet;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -40,12 +43,11 @@ pub(super) struct Edits {
     pub saved_after_loss: RwSignal<bool>,
     pub count: RwSignal<u32>,
     pub total: RwSignal<u32>,
-    pub brush: RwSignal<bool>,
+    pub tools: tools::Tools,
     pub terrain: RwSignal<bool>,
     pub detection: detect::Detection,
     pub dirty: RwSignal<bool>,
     pub confirm: RwSignal<bool>,
-    add: RwSignal<bool>,
     sequence: StoredValue<u32>,
     pending: StoredValue<bool>,
     history: RwSignal<History>,
@@ -82,12 +84,11 @@ impl Edits {
             saved_after_loss: RwSignal::new(false),
             count: RwSignal::new(0),
             total: RwSignal::new(0),
-            brush: RwSignal::new(false),
+            tools: tools::Tools::new(project.volume.bounds),
             terrain: RwSignal::new(false),
             detection: detect::Detection::new(),
             dirty: RwSignal::new(false),
             confirm: RwSignal::new(false),
-            add: RwSignal::new(false),
             sequence: StoredValue::new(0),
             pending: StoredValue::new(false),
             history: RwSignal::new(History::default()),
@@ -137,12 +138,6 @@ impl Scene {
         self.schedule();
     }
 
-    pub fn edit_key(self, key: u32) {
-        let mut targets = self.project.with_value(|p| Targets::new(&p.volume));
-        targets.insert(key);
-        self.commit(&targets, Some(self.edits.add.get_untracked()));
-    }
-
     fn commit(self, targets: &Targets, after: Option<bool>) {
         let op = self
             .grid
@@ -183,8 +178,8 @@ impl Scene {
         self.refresh(dirty);
     }
 
-    fn history(self, forward: bool) {
-        if self.edits.busy.get_untracked() {
+    pub(super) fn history(self, forward: bool) {
+        if self.edits.busy.get_untracked() || untrack(|| self.edits.tools.pending()) {
             return;
         }
         self.edits.history.update(|h| {
@@ -195,23 +190,15 @@ impl Scene {
     }
 
     fn reveal(self, value: bool) {
+        self.discard_targets();
+        self.edits.tools.menu.set(false);
         self.edits.terrain.set(value);
         self.change_view(value);
     }
 
-    fn mode(self, add: bool) {
-        self.pick_id.update_value(|n| *n += 1);
-        self.edits.brush.set(true);
-        self.edits.add.set(add);
-        if add {
-            self.reveal(true)
-        }
-        self.select(None);
-    }
-
     pub(super) fn finish(self, action: Finish) {
         let e = self.edits;
-        if e.busy.get_untracked() || e.count.get_untracked() == 0 {
+        if e.busy.get_untracked() || e.count.get_untracked() == 0 || untrack(|| e.tools.pending()) {
             return;
         }
         self.pick_id.update_value(|n| *n += 1);
@@ -219,6 +206,7 @@ impl Scene {
         e.conflict.set(false);
         e.busy.set(true);
         e.detection.menu.set(false);
+        e.tools.menu.set(false);
         spawn_local(async move {
             let result = self.submit(action).await;
             if self.viewer.is_disposed() {
@@ -335,19 +323,11 @@ pub(super) fn Controls(scene: Scene) -> impl IntoView {
     let e = scene.edits;
     let active =
         move || scene.ready.get() && !scene.viewer.get() && scene.failure.with(Option::is_none);
-    let busy = move || e.busy.get();
     view! {
         <div hidden=move||!active()>
             <detect::Terrain scene/>
-            <div class="view-tools edit-tools panel row" role="toolbar" aria-label="Edit selection" data-history-bytes=move||e.history.with(History::bytes)>
-                <button aria-pressed=move||e.brush.get().to_string() disabled=busy title="Click a block to change the selection"
-                    on:click=move |_|if e.brush.get_untracked(){e.brush.set(false)}else{scene.mode(e.add.get_untracked())}><Icon name="brush"/>"Brush"</button>
-                <button class="group" aria-pressed=move||(e.brush.get()&&e.add.get()).to_string() disabled=busy on:click=move |_|scene.mode(true)><Icon name="add"/>"Add"</button>
-                <button aria-pressed=move||(e.brush.get()&&!e.add.get()).to_string() disabled=busy on:click=move |_|scene.mode(false)><Icon name="remove"/>"Remove"</button>
-                <button class="group" disabled=move||busy()||!e.history.with(History::can_undo) on:click=move |_|scene.history(false)><Icon name="undo"/>"Undo"</button>
-                <button disabled=move||busy()||!e.history.with(History::can_redo) on:click=move |_|scene.history(true)><Icon name="redo"/>"Redo"</button>
-            </div>
-            <small class="nothing" hidden=move||e.count.get()!=0||e.total.get()==0||e.detection.progress.get().is_some()||e.error.with(Option::is_some)>"Nothing selected. Use Add or Undo to restore blocks."</small>
+            <controls::Toolbar scene/>
+            <small class="nothing" hidden=move||e.count.get()!=0||e.tools.pending()||e.tools.error.get().is_some()||e.total.get()==0||e.detection.progress.get().is_some()||e.error.with(Option::is_some)>"Nothing selected. Use Add or Undo to restore blocks."</small>
             <div role="alert" class="edit-error row" hidden=move||e.error.with(Option::is_none)>
                 <span>{move||e.error.get()}</span>
                 <button hidden=move||!e.conflict.get() on:click=move |_|scene.finish(Finish::Copy)>"Save a copy"</button>
@@ -382,8 +362,8 @@ pub(super) fn BuildName(scene: Scene, ui: crate::Ui) -> impl IntoView {
     view! {
         <button node_ref=pencil class="build-name" hidden=move ||e.renaming.get()
             title=move ||e.name.get() aria-label=move ||format!("Rename {}",e.name.get())
-            disabled=move||e.busy.get()||!scene.ready.get()||scene.failure.with(Option::is_some)
-            on:click=move |_|{scene.options.set(false);e.renaming.set(true)}>
+            disabled=move||e.busy.get()||e.tools.pending()||!scene.ready.get()||scene.failure.with(Option::is_some)
+            on:click=move |_|{scene.options.set(false);e.tools.menu.set(false);e.renaming.set(true)}>
             <strong>{move||e.name.get()}</strong><Icon name="edit"/>
         </button>
         {move||e.renaming.get().then(||view!{

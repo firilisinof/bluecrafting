@@ -44,9 +44,13 @@ The outline passes through block centers. Include centers inside and on an edge.
 
 ## Selection tools
 
-Support boxes, polygon footprints, adjustable height limits, material filters, a correction brush, and a magic wand. Let players add or subtract selections and undo or redo edits. The browser previews changes immediately. Apply a brush stroke or wand operation as one undoable edit.
+Choose Wand, Brush or Box, followed by Add or Remove. A material filter in the active tool's options restricts all three tools to one block ID. Clear override in the same menu returns the targets to their current suggestions, including any exclusion outside the polygon. Use right-drag to orbit with a tool active. Shift-drag still pans. Press Escape to stop a stroke or cancel a preview.
 
-The wand starts at a clicked block. Support directional constraints and a block limit. Constrain traversal to the working bounds, preview the result and indicate when it hits the limit. Start with face adjacency as a proposed default. [Axiom’s Magic Select](https://axiomdocs.moulberry.com/tools/selection/magicselect.html) illustrates connected selection.
+The current section bounds the tools. Without a section they can reach the complete crop. Hidden exclusions do not participate. Turn on Terrain to reach them, or choose Add or Clear override. The preview outlines matching visible faces. Its count also includes matching blocks behind the surface. Apply commits the preview in one edit. Cancel has no effect on membership.
+
+Brush follows the original visible surface until release. A fast drag samples intermediate pixels. Passing over the same block twice changes it only once. Box uses two picked corners, a drag between blocks or two signed X, Y, Z addresses. Include both endpoints, the interior and free decorations by anchor. Ignore air.
+
+Wand starts at a clicked block and follows connected faces. Toggle any of the six directions. The default limit is 4,096 blocks, adjustable from 1 to 1,000,000. Stop at the first extra match and warn that more blocks match. Only a connected match within the current bounds can trigger the warning. [Axiom’s Magic Select](https://axiomdocs.moulberry.com/tools/selection/magicselect.html) illustrates connected selection.
 
 | Wand mode | Match |
 | --- | --- |
@@ -54,6 +58,10 @@ The wand starts at a clicked block. Support directional constraints and a block 
 | Same state | Same ID and every property |
 | Material family | Related blocks such as stone bricks, stairs, slabs and walls |
 | Any solid block | Connected solid blocks across materials |
+
+Partial structural blocks and glass count as solid. Fluids, many plants and small attachments such as torches do not. Families are sets of related building materials. Some decorative or natural blocks only match their own ID.
+
+A stroke or accepted preview is one undoable edit. Preserve the previous override for each affected position. Recompute membership from the current suggestion when restoring an unset override. Keep up to 256 operations or 32 MiB of change records, dropping the oldest whole operations first. Saving preserves decisions. History lasts for the editing session.
 
 ## Named parts
 

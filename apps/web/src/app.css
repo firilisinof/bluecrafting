@@ -375,8 +375,9 @@ progress::-webkit-progress-value { background:var(--chalk); }
 .placement-notes button:hover:enabled { background:#3069bf; }
 .terrain { position:absolute; top:16px; left:16px; }
 .edit-tools .group { margin-left:12px; }
-.edit-tools button:disabled { background:var(--paper-deep); color:#a3b7d6; }
-.nothing,.edit-error {
+.edit-tools button:disabled[aria-pressed=true] { background:var(--chalk); color:var(--paper-deep); }
+.edit-tools button:disabled:not([aria-pressed=true]) { background:var(--paper-deep); color:#a3b7d6; }
+.nothing,.edit-error,.tool-error {
     position:absolute;
     left:50%;
     transform:translateX(-50%);
@@ -386,9 +387,9 @@ progress::-webkit-progress-value { background:var(--chalk); }
     width:max-content;
     max-width:min(100% - 32px,560px);
 }
-.edit-error { color:var(--pencil); }
-.edit-error button,.confirm button:not(.primary) { background:var(--button); }
-.edit-error button:hover,.confirm button:not(.primary):hover { background:#3069bf; }
+.tool-error,.edit-error { color:var(--pencil); }
+.tool-error button,.edit-error button,.confirm button:not(.primary) { background:var(--button); }
+.tool-error button:hover,.edit-error button:hover,.confirm button:not(.primary):hover { background:#3069bf; }
 .confirm-overlay {
     position:fixed;
     inset:0;
@@ -401,7 +402,7 @@ progress::-webkit-progress-value { background:var(--chalk); }
 .confirm .row { justify-content:flex-end; margin-top:18px; }
 @media (max-width:760px) {
     .edit-tools { top:60px; flex-wrap:wrap; justify-content:center; }
-    .nothing,.edit-error { top:128px; }
+    .nothing,.edit-error,.tool-error { top:128px; }
 }
 .topbar input[type=search] { width:min(248px,44vw); min-width:0; }
 .library { flex:1; display:flex; flex-direction:column; overflow:auto; }
@@ -503,3 +504,43 @@ progress::-webkit-progress-value { background:var(--chalk); }
 .polygon .edge { stroke:var(--chalk); stroke-width:2px; fill:none; }
 .polygon .vertices { fill:var(--chalk); }
 .polygon .shade { fill:rgb(0 0 0 / 40%); fill-rule:evenodd; }
+.scene > canvas.editing { cursor:crosshair; }
+.tool-choices { position:absolute; top:16px; right:16px; z-index:2; }
+.tool-choices .settings { margin-left:auto; display:flex; gap:12px; }
+.settings::after { content:""; width:6px; height:6px; border-right:2px solid; border-bottom:2px solid; transform:translateY(-2px) rotate(45deg); }
+.settings[aria-expanded=true]::after { transform:translateY(2px) rotate(225deg); }
+.filter-label { position:absolute; top:calc(100% + 6px); right:0; width:max-content; max-width:192px; background:var(--paper-deep); padding:6px 10px; text-align:right; overflow-wrap:anywhere; }
+#tool-options {
+    right:0;
+    top:calc(100% + 8px);
+    display:grid;
+    gap:14px;
+    width:270px;
+    padding:16px;
+    max-height:calc(100dvh - 188px);
+    overflow:auto;
+}
+#tool-options label,.corners { display:grid; gap:6px; min-width:0; }
+#tool-options input,#tool-options select { min-width:0; width:100%; }
+#tool-options .block-limit { grid-template-columns:1fr 112px; align-items:center; }
+.corners { gap:12px; }
+.corners .row,.directions { display:flex; justify-content:space-between; }
+.directions button { min-width:36px; padding:6px; }
+.target-panel { top:80px; left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100% - 32px); padding-left:16px; }
+.target-panel [role=status] { display:grid; padding-right:8px; }
+#tool-options button:not([aria-pressed=true],.primary),.target-panel button:not(.primary) { background:var(--button); }
+#tool-options button:not([aria-pressed=true],.primary):hover,.target-panel button:not(.primary):hover { background:#3069bf; }
+.limit { color:var(--pencil); }
+@media(max-width:980px) {
+    .edit-tools { gap:4px; }
+    .edit-tools button { padding:6px 7px; gap:5px; }
+    .edit-tools .group { margin-left:6px; }
+}
+@media(min-width:761px) and (max-width:849px) {
+    .edit-tools { left:164px; transform:none; }
+    .tool-choices { top:80px; }
+    #tool-options { max-height:calc(100dvh - 240px); }
+}
+@media(max-width:760px) {
+    .target-panel { top:128px; }
+}

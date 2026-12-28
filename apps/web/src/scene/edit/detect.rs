@@ -64,6 +64,8 @@ impl Scene {
             })
             .unwrap();
         d.menu.set(false);
+        self.discard_targets();
+        e.tools.menu.set(false);
         d.first.set(first);
         d.progress.set(Some(0));
         self.pick_id.update_value(|n| *n += 1);
@@ -129,6 +131,7 @@ impl Scene {
         let e = self.edits;
         let d = e.detection;
         d.menu.set(false);
+        self.discard_targets();
         let update = self
             .grid
             .try_update_value(|slot| {
@@ -170,11 +173,11 @@ pub(super) fn Terrain(scene: Scene) -> impl IntoView {
     let d = e.detection;
     view! {
         <div class="terrain">
-            <button aria-pressed=move||e.terrain.get().to_string() disabled=move||e.busy.get()
+            <button aria-pressed=move||e.terrain.get().to_string() disabled=move||e.busy.get()||e.tools.working.get()
                 on:click=move |_|{d.menu.set(false);scene.reveal(!e.terrain.get_untracked())}><Icon name="terrain"/>"Terrain"</button>
             <button class="terrain-more" aria-label="Terrain options" title="Terrain options"
                 aria-expanded=move||d.menu.get().to_string() aria-controls="terrain-options"
-                disabled=move||e.busy.get() on:click=move |_|{scene.options.set(false);d.menu.update(|v| *v = !*v)}></button>
+                disabled=move||e.busy.get()||e.tools.working.get() on:click=move |_|{scene.options.set(false);e.tools.menu.set(false);d.menu.update(|v| *v = !*v)}></button>
             <div class="panel" id="terrain-options" hidden=move||!d.menu.get()>
                 <button on:click=move |_|scene.detect(false)>"Detect terrain"</button>
                 <button hidden=move||!d.assessed.get() on:click=move |_|{let _=scene.suggestions(None,false);}>"Clear suggestions"</button>

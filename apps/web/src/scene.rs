@@ -307,6 +307,15 @@ impl Scene {
         else {
             return;
         };
+        let t = self.edits.tools;
+        let editing = !self.viewer.get_untracked()
+            && t.active.get_untracked().is_some()
+            && !self.edits.busy.get_untracked();
+        if editing {
+            t.working.set(true);
+            t.error.set(None);
+            self.edits.error.set(None);
+        }
         let id = self
             .pick_id
             .try_update_value(|id| {
@@ -319,14 +328,9 @@ impl Scene {
             if self.pick_id.try_get_value() != Some(id) {
                 return;
             }
+            t.working.set(false);
             match result {
-                Ok(Some(key))
-                    if !self.viewer.get_untracked()
-                        && self.edits.brush.get_untracked()
-                        && !self.edits.busy.get_untracked() =>
-                {
-                    self.edit_key(key)
-                }
+                Ok(key) if editing => self.edit_key(key),
                 Ok(key) => self.select(key),
                 Err(reason) => self.failure.set(Some(reason)),
             }
@@ -339,6 +343,8 @@ struct Drag {
     start: [f32; 2],
     last: [f32; 2],
     pan: bool,
+    edit: bool,
+    click: bool,
     moved: bool,
 }
 
@@ -380,9 +386,17 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         ready: RwSignal::new(false),
     };
     let edits = scene.edits;
+    let tools = edits.tools;
+    let drag = RwSignal::new(None::<Drag>);
+    let editing = move || !scene.viewer.get() && tools.active.get().is_some();
     Effect::new(move |_| {
-        if scene.failure.with(Option::is_some) && edits.detection.progress.get().is_some() {
-            scene.cancel_detection();
+        if scene.failure.with(Option::is_some) {
+            drag.set(None);
+            scene.discard_targets();
+            tools.menu.set(false);
+            if edits.detection.progress.get().is_some() {
+                scene.cancel_detection();
+            }
         }
     });
     Effect::new(move |_| {
@@ -435,8 +449,28 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             }
         });
     });
-    let resize = window_event_listener(ev::resize, move |_| scene.resize(canvas));
+    let resize = window_event_listener(ev::resize, move |_| {
+        if drag.get_untracked().is_some() && tools.working.get_untracked() {
+            drag.set(None);
+            scene.discard_targets();
+        }
+        scene.resize(canvas)
+    });
     let escape = window_event_listener(ev::keydown, move |e| {
+        if (e.meta_key() || e.ctrl_key())
+            && e.key().eq_ignore_ascii_case("z")
+            && !edits.renaming.get_untracked()
+            && !edits.confirm.get_untracked()
+            && !scene.viewer.get_untracked()
+            && scene.ready.get_untracked()
+            && scene.failure.with_untracked(Option::is_none)
+            && document()
+                .active_element()
+                .is_none_or(|el| !matches!(el.tag_name().as_str(), "INPUT" | "SELECT"))
+        {
+            e.prevent_default();
+            scene.history(e.shift_key());
+        }
         if e.key() == "Escape" && !edits.renaming.get_untracked() {
             if edits.detection.progress.get_untracked().is_some() {
                 scene.cancel_detection();
@@ -444,14 +478,20 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
                 edits.detection.menu.set(false);
             } else if edits.confirm.get_untracked() {
                 edits.confirm.set(false);
+            } else if tools.menu.get_untracked() {
+                tools.menu.set(false);
             } else if scene.options.get_untracked() {
                 scene.options.set(false)
             } else if scene.viewer.get_untracked() && scene.materials.get_untracked() {
                 scene.materials.set(false)
             } else {
-                scene.pick_id.update_value(|n| *n += 1);
+                drag.set(None);
                 scene.select(None);
-                edits.brush.set(false);
+                if untrack(|| tools.pending()) {
+                    scene.discard_targets();
+                } else {
+                    scene.close_tool();
+                }
             }
         }
     });
@@ -459,23 +499,37 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         resize.remove();
         escape.remove()
     });
-    let drag = RwSignal::new(None::<Drag>);
     let point = |e: &PointerEvent| [e.offset_x() as f32, e.offset_y() as f32];
     let down = move |e: PointerEvent| {
+        if !e.is_primary()
+            || !scene.ready.get_untracked()
+            || edits.busy.get_untracked()
+            || tools.working.get_untracked()
+        {
+            return;
+        }
         scene.options.set(false);
         edits.detection.menu.set(false);
+        tools.menu.set(false);
         if let Some(el) = canvas.get_untracked() {
             let _ = el.set_pointer_capture(e.pointer_id());
         }
         let p = point(&e);
+        let tool = untrack(editing);
+        let click = e.button() == 0 && !e.shift_key();
         drag.set(Some(Drag {
             start: p,
             last: p,
-            pan: e.button() != 0 || e.shift_key(),
+            click,
+            edit: click && tool,
+            pan: e.shift_key() || e.button() != 0 && !(tool && e.button() == 2),
             moved: false,
         }));
     };
     let motion = move |e: PointerEvent| {
+        if !e.is_primary() {
+            return;
+        }
         let Some(mut action) = drag.get_untracked() else {
             return;
         };
@@ -487,6 +541,10 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         action.moved = true;
         action.last = p;
         drag.set(Some(action));
+        if action.edit {
+            scene.drag_tool(action.start, p, false);
+            return;
+        }
         scene.camera.update(|c| {
             if action.pan {
                 c.pan(delta)
@@ -497,18 +555,30 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         scene.schedule();
     };
     let up = move |e: PointerEvent| {
-        if let Some(Drag {
-            pan: false,
-            moved: false,
-            ..
-        }) = drag.get_untracked()
-        {
-            scene.pick(point(&e))
+        if !e.is_primary() {
+            return;
+        }
+        if let Some(action) = drag.get_untracked() {
+            if action.edit && action.moved {
+                scene.drag_tool(action.start, point(&e), true);
+            } else if action.click && !action.moved {
+                scene.pick(point(&e));
+            }
+        }
+        drag.set(None);
+    };
+    let cancel = move |_: PointerEvent| {
+        if drag.get_untracked().is_some_and(|d| d.edit) {
+            scene.discard_targets();
+            scene.select(None);
         }
         drag.set(None);
     };
     let wheel = move |e: WheelEvent| {
         e.prevent_default();
+        if tools.working.get_untracked() {
+            return;
+        }
         let p = [e.offset_x() as f32, e.offset_y() as f32];
         scene
             .camera
@@ -519,12 +589,12 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     let active = move || usable() && scene.viewer.get();
     let recoverable = move || scene.can_retry.get() && edits.dirty.get() && edits.count.get() > 0;
     let copy = move || edits.conflict.get() && edits.error.with(Option::is_some);
-    let unable = move || !usable() || edits.count.get() == 0 || edits.busy.get();
+    let unable = move || !usable() || edits.count.get() == 0 || edits.busy.get() || tools.pending();
     let library = move || scene.viewer.get() && !edits.preview.get();
     view! {
         <header class="topbar" inert=move||edits.confirm.get()>
             <div class="row">
-                <button on:click=back disabled=move||edits.busy.get()||edits.renaming.get()>{move||if library(){"Library"}else{"← Back"}}</button>
+                <button on:click=back disabled=move||edits.busy.get()||edits.renaming.get()||tools.working.get()>{move||if library(){"Library"}else{"← Back"}}</button>
                 <edit::BuildName scene ui/>
             </div>
             <div class="row" hidden=move ||scene.viewer.get()||edits.renaming.get()||scene.failure.with(Option::is_some)>
@@ -538,8 +608,8 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         <section class="stage scene" inert=move||edits.confirm.get()||edits.renaming.get()>
             <canvas node_ref=canvas hidden=move ||scene.failure.with(Option::is_some) aria-label="3D preview" data-ready=move ||(scene.ready.get() && edits.detection.progress.get().is_none()).to_string()
                 data-layer=move ||scene.presented.get().map(|n|n.to_string())
-                data-faces=move ||scene.faces.get() class:dragging=move ||drag.get().is_some()
-                on:pointerdown=down on:pointermove=motion on:pointerup=up on:pointercancel=move |_|drag.set(None)
+                data-faces=move ||scene.faces.get() data-working=move||tools.working.get().to_string() class:editing=editing class:dragging=move ||drag.get().is_some()
+                on:pointerdown=down on:pointermove=motion on:pointerup=up on:pointercancel=cancel on:lostpointercapture=cancel
                 on:contextmenu=move |e|e.prevent_default() on:wheel=wheel/>
             <div class="building center" hidden=move ||scene.ready.get()||scene.failure.get().is_some()>
                 <span>"Preparing 3D preview"</span>
@@ -575,10 +645,10 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             <materials::Panel scene/>
             <div class="scene-nav row" class:viewer=move ||scene.viewer.get() hidden=move ||!usable()>
                 <section::Scrub scene/>
-                <small hidden=move ||scene.viewer.get()||scene.section.get().is_some()>"Drag to orbit · Shift-drag to pan · Scroll to zoom"</small>
+                <small hidden=move ||scene.viewer.get()||scene.section.get().is_some()>{move||if editing(){"Right-drag to orbit · Shift-drag to pan · Scroll to zoom"}else{"Drag to orbit · Shift-drag to pan · Scroll to zoom"}}</small>
                 <button hidden=move ||scene.viewer.get() title="Reset camera" on:click=move |_|scene.reset()>"Fit"</button>
                 <button aria-expanded=move ||scene.options.get().to_string() aria-controls="view-options"
-                    on:click=move |_|{edits.detection.menu.set(false);scene.options.update(|v| *v = !*v)}>"View options"</button>
+                    on:click=move |_|{edits.detection.menu.set(false);tools.menu.set(false);scene.options.update(|v| *v = !*v)}>"View options"</button>
                 <div id="view-options" class="view-options panel" hidden=move ||!scene.options.get()>
                     <section::Options scene/>
                     <label hidden=move ||!scene.viewer.get()||scene.cut().is_none()>"Lower layers"

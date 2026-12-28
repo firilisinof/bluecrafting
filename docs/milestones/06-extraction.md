@@ -14,7 +14,7 @@ Help the player separate construction from terrain, inspect ambiguous areas and 
 
 - [x] **M06.1** Run terrain detection on the backend within the footprint. Test floor continuity across neighboring columns and section boundaries. Report progress, allow cancellation and keep manual selection usable if detection fails or is skipped.
 - [x] **M06.2** Include construction and uncertain blocks. Mark uncertainty with hatched outlines. Terrain toggles a dimmed view of excluded blocks. Support cross sections.
-- [ ] **M06.3** Add Wand, Brush and Box, plus polygon footprints and material filters. Implement all four [wand modes](../specifications/extraction.md#selection-tools), directional constraints, bounded preview and a visible limit warning.
+- [x] **M06.3** Add Wand, Brush and Box, plus polygon footprints and material filters. Implement all four [wand modes](../specifications/extraction.md#selection-tools), directional constraints, bounded preview and a visible limit warning.
 - [ ] **M06.4** Follow the tools with Add or Remove, then Undo and Redo. Put icons before tool, mode, history and Terrain labels. Group each stroke or operation into one edit. Allow clearing an override and preserve remaining corrections across detection and saves.
 
 ## Acceptance criteria
@@ -103,3 +103,11 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 - Added a one-bit preview mask to the existing WebGPU surface pass and shared the depth-tested ID read between individual clicks and strokes. A stroke can retain the original visible surface without reading the full canvas for each point.
 - Chrome 159 compiled the shader with no diagnostics. WebAssembly Clippy, sections, saves and materials passed. The two existing patterns stayed distinct with the mask off. The viewer, six layers, inventory pictures and saved preview still used the original textures.
 - Next, test live mask feedback, rapid drags and cancellation through the toolbar.
+
+### M06.3 · 2026-12-28 · Select and preview corrections
+
+- Implemented the [Figma toolbar](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=64-115) with the supplied Wand and Box icons. The active tool exposes its settings at the upper right. Kept the controls readable at 820 × 610 and 1,440 × 900. Pending targets have a temporary light rim and dark inner edge over the original textures.
+- Chrome 159 on the promenade found 2 east stairs by state, all 4 stairs by material, 7 masonry positions by family and 8 solids including glass. Water and grass stopped the search. Tested direction, material filter, section, disabled Save, Cancel, invalid limits and a warning at 7 of 8 only.
+- On a 1,433 px wide canvas Brush captured seven visible faces in one fast stroke and left the row behind intact. Crossing back did not change it twice. Escape and pointer cancellation left no edit. After removing two more rows, Undo restored the six faces around a gap. Filtered out planks, then cleared the stone overrides. Box by two clicks and reverse drag chose the same four positions. Typed corners included interior blocks, respected reversed signed endpoints and rejected coordinates outside a cut.
+- Fixed a device retry that dropped the active tool. Chrome passed saves, sections, terrain, manage, draft, polygon, wand, brush and box. Matched the polygon timeout to the rest of the suite after an independent intermittent timeout. Formatting, workspace tests, native and WebAssembly Clippy and the diff check passed.
+- Next, check grouped Add, Remove and Clear override across detection and offline reopen on the cliff house and the academy.

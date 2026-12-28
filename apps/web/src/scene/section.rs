@@ -5,8 +5,9 @@ use super::Scene;
 
 impl Scene {
     pub(super) fn set_section(self, cut: Option<Cut>) {
-        self.pick_id.update_value(|n| *n += 1);
+        self.discard_targets();
         self.section.set(cut);
+        self.reset_corners();
         self.schedule();
     }
 

@@ -125,6 +125,8 @@ fn theme() -> Router {
             "/icons/brush.svg",
             asset!("icons/brush.svg", "image/svg+xml"),
         )
+        .route("/icons/wand.svg", asset!("icons/wand.svg", "image/svg+xml"))
+        .route("/icons/box.svg", asset!("icons/box.svg", "image/svg+xml"))
         .route("/icons/add.svg", asset!("icons/add.svg", "image/svg+xml"))
         .route(
             "/icons/remove.svg",

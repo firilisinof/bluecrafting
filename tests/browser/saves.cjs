@@ -32,14 +32,16 @@ const frames=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>re
 async function front(page){
     const {mouse}=page
     await mouse.move(525,445)
-    await mouse.down()
+    const button=await page.locator('canvas.editing').count()?'right':'left'
+    await mouse.down({button})
     await mouse.move(612,385,{steps:5})
-    await mouse.up()
+    await mouse.up({button})
     await frames(page)
     const b=await page.locator('canvas').boundingBox()
     const scale=Math.min(112,(b.height-164)/(3*Math.cos(.54)+11*Math.SQRT1_2*Math.sin(.54)))
     return async (x,y=0)=>{
         await mouse.click(b.x+b.width/2+x*scale,b.y+b.height/2-y*scale)
+        await page.locator('canvas[data-working=false]').waitFor()
         await frames(page)
     }
 }

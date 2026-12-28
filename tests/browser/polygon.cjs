@@ -20,7 +20,7 @@ test(async({dir,pageFor})=>{
     },entities:[-1,1].map(x=>({id:'minecraft:item_frame',Pos:[x+.5,1.5,2.03125],Facing:byte(3),Item:{id:'minecraft:diamond',count:1}}))})
     let saved,final
     await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:db},async()=>{
-        const page=await pageFor();page.setDefaultTimeout(7500)
+        const page=await pageFor()
         await page.setViewportSize({width:820,height:610})
         await button(page,'Open a world').click()
         await ready(page)
@@ -114,7 +114,7 @@ test(async({dir,pageFor})=>{
         await page.close()
     })
     await serve({BLUEPRINTS_WORLD:join(dir,'gone'),BLUEPRINTS_JAR:join(dir,'none'),BLUEPRINTS_DATA_DIR:db},async()=>{
-        const page=await pageFor();page.setDefaultTimeout(7500)
+        const page=await pageFor()
         const opening=page.waitForResponse(r=>r.url().endsWith('/'+saved.id+'/open'))
         await menu(page,name,'Edit')
         await ready3d(page)

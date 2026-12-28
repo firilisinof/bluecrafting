@@ -52,7 +52,14 @@ The app reads the version from the archive and stores the game data it needs und
 
 Zoom in to see short gold strokes along the edges of uncertain blocks. They still count toward the build. Click one to inspect it. Under **View options**, choose a **Cross section** along X, Y or Z. Enter a coordinate or move the slider. **Show below** keeps lower blocks in view under a Y section. Close the section with ×.
 
-Choose **Remove** and use the **Brush** to click a block or decoration. **Terrain** shows excluded blocks with red pencil marks. **Add** reveals them so you can click one to put it back. Use **Undo** and **Redo** to correct edits. If you remove everything, add something back before saving.
+Choose **Remove** to exclude blocks, or **Add** to bring them back. **Terrain** shows excluded blocks with red pencil marks. Add turns Terrain on. While a tool is active, right-drag to orbit and Shift-drag to pan.
+
+- **Wand** previews connected blocks. In **Wand options** choose which properties must match, the directions and the block limit. If more blocks match, increase the limit or keep the smaller selection.
+- **Brush** edits the visible blocks or decorations along a click or drag. Release to finish a stroke. Escape cancels it.
+- **Box** takes two corner clicks or a drag. In **Box options** you can enter the two X, Y, Z positions or use the full range. The selection includes blocks between the corners, even behind the surface.
+- Use the active tool's **Material filter** to limit changes to one block type. **Clear override** returns a block to its suggestion. With Wand or Box check the outline and count, then choose **Apply** or **Cancel**.
+
+**Undo** reverses one stroke or operation. **Redo** restores it. Use Command-Z and Command-Shift-Z, or Control in place of Command. Press Escape to cancel a selection, then again to return to inspection. If you remove everything, add something back before saving.
 
 **Preview** lets you check the guide and totals, then go back to editing. **Save** opens the saved viewer. Use the pencil beside the name to rename a build. Press Return or click **Save** in the name field to accept the change. Escape or **Cancel** keeps the old name. Renaming a saved build takes effect immediately. If the graphics device fails while you are working, **Retry preview** rebuilds the drawing from memory. You can also choose **Save without thumbnail** to keep edits if the device stays unavailable. Open the saved name to view the build once WebGPU works again. If you leave with unsaved edits, choose **Cancel** to keep working or **Discard** to leave.
 
