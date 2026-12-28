@@ -244,25 +244,29 @@ For the current detector run `cargo test --locked -p extraction --test terrain` 
 
 ## Coverage and deliberate bugs
 
-Install `llvm-tools-preview`, `cargo-llvm-cov` and `cargo-mutants` once before running these measurements.
+Install `llvm-tools-preview`, `cargo-llvm-cov` 0.9.4 and `cargo-mutants` 27.1.0 once before running these measurements. Start from a clean checkout and fetch the locked dependencies before going offline.
 
 ```sh
-python3 tests/coverage.py
+cargo fetch --locked
 python3 tests/coverage.py --min-total 93.0 --min-server 91.1
-nice -n 15 env CARGO_BUILD_JOBS=2 cargo mutants -p blueprint -p materials -j 1 -- --locked
+nice -n 15 env CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true python3 tests/mutations.py
 ```
 
 `tests/coverage.py` runs `cargo llvm-cov --locked --workspace --exclude bluecrafting-web --lcov` and counts only production Rust lines. It strips test files (`tests/`, `tests.rs`, `properties.rs`), examples, client audits, `terrain_probe` and inline `#[cfg(test)]` blocks. Pass `--min-total` and `--min-server` to fail when coverage drops below the recorded floor.
 
-The `cargo mutants` command runs with low CPU priority and a single worker so local checks stay responsive. Measure `extraction` with `-p extraction` once the detector and wand in [M10](milestones/10-selection.md) are final.
+The [mutation command](../tests/mutations.py) runs each group in turn with one worker. Pass `blueprint`, `materials`, `extraction` or `bake` as its last argument for just that group. Inspect `missed.txt` and `timeout.txt` in `target/mutations/<group>/mutants.out/`. Keep the raw logs local. They include absolute paths.
+
+Divide caught changes plus test timeouts by all viable changes, including survivors. A failure to compile is unviable. A failed baseline, a build timeout or an incomplete result fails the measurement. Each of the three crates must reach 80% before rounding. The separate `bake` group covers files under `crates/minecraft/src/assets/bake/` and has no threshold. Run `python3 tests/test_mutations.py` to check the scoring rules without rebuilding Rust.
 
 ## Automated GitHub checks
 
 [Checks](../.github/workflows/checks.yml) runs on every push and pull request with read-only repository permissions and SHA-pinned actions.
 
-- **Rust job (`ubuntu-latest`)**: runs `cargo fmt --all -- --check`, both Clippy targets (native workspace and `wasm32-unknown-unknown`), `cargo test --locked --workspace` and `python3 tests/coverage.py --min-total 93.0 --min-server 91.1`.
+- **Rust job (`ubuntu-latest`)**: runs `cargo fmt --all -- --check`, both Clippy targets (native workspace and `wasm32-unknown-unknown`), `cargo test --locked --workspace`, the mutation scoring tests and `python3 tests/coverage.py --min-total 93.0 --min-server 91.1`.
 - The **browser job** (`macos-latest`) builds the release bundle with `./run.sh --build-only` and runs the ten scripts below. Its WebGPU probe loads a loopback page in Chromium twice. On the first green push, the default launch found no adapter and `--enable-unsafe-webgpu` exposed SwiftShader. Use software rendering for correctness checks only.
 - **Nightly property job (`schedule`, `workflow_dispatch`)**: runs all property test targets five times with fresh random `BLUECRAFTING_PROP_SEED` values.
+
+The [mutation workflow](../.github/workflows/mutations.yml) runs on Sundays at 02:17 UTC and on manual dispatch. The workflow splits extraction into four jobs and model baking into two. Blueprint and materials each use one job. Each uploads only a JSON file with four counts, kept for one day. The final job adds the counts for each group before checking the target. Individual survivors appear in the job logs.
 
 All 65 runnable scripts in `tests/browser/` (excluding the four helpers `fixture.cjs`, `harbor.cjs`, `memory.cjs` and `runtime.cjs`) are grouped by what they require:
 

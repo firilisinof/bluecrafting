@@ -57,6 +57,9 @@ jobs:
       - name: Run Rust test suite
         run: cargo test --locked --workspace
 
+      - name: Check mutation scoring on sample counts
+        run: python3 tests/test_mutations.py
+
       - name: Check production line coverage
         run: python3 tests/coverage.py --min-total 93.0 --min-server 91.1
 

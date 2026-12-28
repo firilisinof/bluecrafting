@@ -270,3 +270,9 @@ The clean macOS report after the preview and recipe tests covered 8,553 of 9,172
 - macOS counted the same 9,183 lines, with 8,564 covered. Checking that report at 93.0% and 91.1% passed. Raising the limits to the displayed 93.3% and 91.2% failed at 93.26% and 91.18%.
 - Rust took 201 s and the browser job took 194 s. All eight scripts finished in 65 s. The five with the generated client took 39 s. Chromium 151 on hosted macOS found no default adapter and used SwiftShader with `--enable-unsafe-webgpu`.
 - A review of both logs found no private paths, names, email addresses or private world details. The separate failure trials still need the same review.
+
+### M13.5 / 2026-12-28 / Scheduled measurements
+
+- Added a [weekly and manual workflow](../../.github/workflows/mutations.yml) and a [single local command](../verification.md#coverage-and-deliberate-bugs). On a push only the small scoring tests run alongside the existing checks. The eight scheduled jobs each write one file containing the four counts. They keep no raw mutation files as artifacts.
+- Compared `cargo mutants --list` with the combined job lists. Blueprint had 446 changes and materials had 376. The four extraction jobs covered 1,850 and the two model baking jobs covered 739. All 3,411 names appeared exactly once. These are counts of proposed changes. Full scores are pending.
+- The [scoring tests](../../tests/test_mutations.py) passed. The report accepted 80%, failed 79.99% and combined unequal counts before comparing. A missing result, a failed baseline and a build timeout all failed the measurement. Reading the original blueprint output reproduced 342 of 426 viable changes. Checked the workflow syntax and action pins locally. A hosted measurement has yet to run.
