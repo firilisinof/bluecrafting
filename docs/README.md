@@ -13,6 +13,7 @@ Start here when picking up work on the local desktop app for turning a Minecraft
 
 | If the question concerns | Read or edit |
 | --- | --- |
+| Using the app, step by step | [User guide](guide.md) |
 | Audience, workflow, scope and exclusions | [Product](product.md) |
 | Chosen approach and reasons | [Decision record](decisions/README.md) |
 | Boundaries between Rust components | [Architecture](architecture.md) |
