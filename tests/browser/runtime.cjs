@@ -62,6 +62,8 @@ async function test(run) {
 const button=(page,name)=>page.getByRole('button',{name,exact:true})
 async function ready(page) {
     await page.locator('canvas[aria-label="World map"]').waitFor()
+    // a coordinate jump updates the tile count on the next draw, after the old indicator may have been hidden
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)))
     await page.locator('.loading[hidden]').waitFor({state:'attached'})
 }
 

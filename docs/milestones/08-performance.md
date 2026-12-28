@@ -159,3 +159,10 @@ For each viewport, pooled 180 consecutive steps, 120 jumps and 120 reversals fro
 - `smithy.cjs` now samples the drawn map in Chrome before loading the client JAR. The weathered roof, oxidized ridge and brick chimney had RGB values (84, 127, 93), (71, 143, 128) and (194, 117, 93). Compared with the textured preview. In the village, selected the same smithy between a river and a brick roof at 1440 × 900. On Back and resize to 820 × 610, the 23 × 17 × 15 crop and the height fields were intact. Saved and checked the layer 7 raw list.
 - Passed 80 regular Rust tests including the four copper stages and 16 distinct dyes, formatting, native and Wasm lint, and the optimized build. Rechecked `map.cjs`, `models.cjs`, `colors.cjs`, `import.cjs` and `polygon.cjs`. No lost picks or changes to the polygon mask after restart.
 - Next, repeat the full browser suite and measurements with the updated reader.
+
+### M08.4 · 2026-12-28 · Map readiness
+
+- The first comparison of the ZIP and folder captured one coordinate jump while tiles were still loading. In the browser test, wait for the next draw to update the loading indicator before checking it. Check the ground readout after jumping to negative coordinates. No change to the app.
+- Ran five paired comparisons at 1440 × 900 with no game cache or JAR. All 20 pairs matched in both the readout and every byte of the image. Compared spawn, X 635 and Z 1225, the academy outline and the return to spawn. Checked in memory. The release build of `check_world` also matched 12,855 full and 6,930 incomplete chunks across 28 regions in 10.48 seconds.
+- Passed 12 more browser checks including both crop sizes and the full walkthrough. The standard performance check with the new wait measured 60.00 and 60.03 FPS. Every loaded layer change finished within 36.2 ms. Rechecked the 87 source hashes.
+- Next, verify that intercepting browser requests does not affect the close check, then record the final release results.

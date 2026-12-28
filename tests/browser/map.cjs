@@ -42,6 +42,7 @@ test(async ({dir,pageFor})=>{
         await input.press('Enter')
         await page.getByText(/X -17 · Z -65/).waitFor()
         await ready(page)
+        assert.match(await position.innerText(),/^X -17 · Z -65 · (Y -?\d+|Ungenerated|Empty|Unreadable)$/)
         await page.mouse.move(640,446)
         await page.mouse.wheel(0,-150)
         await page.waitForTimeout(100)
