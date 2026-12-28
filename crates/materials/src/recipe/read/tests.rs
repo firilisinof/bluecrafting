@@ -277,6 +277,13 @@ fn variable_transmutation_yields_are_not_fixed_recipes() {
 }
 
 #[test]
+fn ingredient_limit_excludes_the_minecraft_namespace() {
+    let name = "x".repeat(128);
+    assert_eq!(id(&format!("minecraft:{name}")), Some(name.as_str()));
+    assert_eq!(id(&format!("{name}x")), None);
+}
+
+#[test]
 fn reject_invalid_string_ingredients_and_empty_smithing() {
     let recipe = |v: Value| json!({"type":"smelting","ingredient":v,"result":"thing"});
     let book = load(&[
