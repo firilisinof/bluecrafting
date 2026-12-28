@@ -160,7 +160,6 @@ fn audit_client_models() -> Result<()> {
         collect(&definition, &mut models);
         let mut tinted = false;
         for model in models {
-            model_ids.insert(model.to_string());
             let (elements, _) = match game.model(model) {
                 Ok(found) => found,
                 Err(why) => {
@@ -168,16 +167,24 @@ fn audit_client_models() -> Result<()> {
                     continue;
                 }
             };
-            for face in elements.iter().flat_map(|el| el.faces.values()) {
-                let tex = format!("assets/minecraft/textures/{}.png", face.texture);
-                if !game.files.contains_key(&tex) {
-                    failures.push(format!("{id} / {model} lacks {}", face.texture));
-                }
-            }
             tinted |= elements
                 .iter()
                 .flat_map(|el| el.faces.values())
                 .any(|face| face.tintindex.is_some_and(|n| n >= 0));
+            // a valid texture path alone misses bad face directions on alternate models
+            if model_ids.insert(model.to_string()) && !elements.is_empty() {
+                let part = crate::assets::Part {
+                    model: model.to_string(),
+                    x: 0,
+                    y: 0,
+                    z: 0,
+                    uvlock: false,
+                    elements,
+                };
+                if let Err(why) = baker.parts(&sample, &mut Shape::default(), vec![part]) {
+                    failures.push(format!("{id} / {model}: {why:#}"));
+                }
+            }
         }
         if tinted {
             tint_ids.push(id);
@@ -315,6 +322,31 @@ fn copper_chests_and_poses_follow_the_release_and_oxidation_stage() -> Result<()
             assert_eq!(model.end - model.start, 18);
         }
     }
+    Ok(())
+}
+
+#[test]
+fn bottom_culls_the_underside_of_scaffolding_rails() -> Result<()> {
+    let mut game = render_fixture("1.21", &["block/rail"])?;
+    game.files.insert(
+        "assets/minecraft/blockstates/scaffolding.json".into(),
+        br#"{"variants":{"bottom=true":{"model":"block/rail"}}}"#.to_vec(),
+    );
+    game.files.insert(
+        "assets/minecraft/models/block/rail.json".into(),
+        br#"{"elements":[{"from":[0,0,0],"to":[16,2,2],"faces":{"down":{"texture":"block/rail","cullface":"bottom"}}}]}"#.to_vec(),
+    );
+    let mut baker = Baker {
+        atlas: Atlas::new(&game),
+        faces: vec![],
+        groups: Default::default(),
+    };
+    let mut rail = state("scaffolding");
+    rail.properties.insert("bottom".into(), "true".into());
+    let shape = baker.block(&rail)?;
+    assert_eq!(shape.end - shape.start, 1);
+    assert_eq!(shape.opaque, 0);
+    assert_eq!(baker.faces[0][5][3] as u8 & 7, 3);
     Ok(())
 }
 

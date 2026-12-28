@@ -48,29 +48,34 @@ def inventory(path, expected, rows):
             if found != total:
                 raise ValueError(f"Java {release} {prefix} expected {total}, found {found}")
     print(f"Java {release}, data version {data}. Registry counts match.", flush=True)
+    return release
 
 
-def audit(path, expected, rows):
-    inventory(path, expected, rows)
+def audit(path, expected, rows, states):
+    release = inventory(path, expected, rows)
     local = dict(os.environ, BLUECRAFTING_JAR=str(path))
     for package in ["minecraft", "materials"]:
         subprocess.run(["cargo", "test", "--locked", "--release", "-p", package,
                         "--lib", "audit_client_", "--", "--ignored", "--nocapture"],
                        cwd=ROOT, env=local, check=True)
-    for check in ["check_items", "check_plan"]:
+    checks = {"check_items": [], "check_plan": []}
+    if states:
+        checks["check_states"] = [str(states.absolute() / f"{release}.blocks.json")]
+    for check, extra in checks.items():
         subprocess.run(["cargo", "run", "--quiet", "--locked", "--release", "-p",
-                        "materials", "--example", check, "--", str(path)],
+                        "materials", "--example", check, "--", str(path), *extra],
                        cwd=ROOT, env=local, check=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, help="One JAR or a directory of all supported releases")
+    parser.add_argument("--states", type=Path, help="Local directory of RELEASE.blocks.json property reports")
     args = parser.parse_args()
     rows = releases()
     path = args.source.absolute()
     if path.is_file():
-        audit(path, None, rows)
+        audit(path, None, rows, args.states)
         return
     failed = []
     for release in rows:
@@ -82,7 +87,7 @@ def main():
             print(f"Missing {release}.jar")
             continue
         try:
-            audit(jar, release, rows)
+            audit(jar, release, rows, args.states)
         except (ValueError, KeyError, subprocess.CalledProcessError) as error:
             print(f"Audit failed for {release} ({error})")
             failed.append(release)

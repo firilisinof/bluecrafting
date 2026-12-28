@@ -65,6 +65,8 @@ For item definitions from 1.21.4 onward, show the idle model. Follow the fallbac
 
 Use the corresponding stage of oxidation for copper chests and statues. Approximate the four static copper golem poses with the atlas layout adapted from the [Deepslate special renderer](https://github.com/misode/deepslate/blob/main/src/render/SpecialRenderer.ts) under its [MIT license](../../crates/minecraft/DEEPSLATE-LICENSE). Waxing preserves the skin. Use the regular bed and sign models from 26.2 onward. Sign text remains attached to the same selection key.
 
+The full property report includes combinations with no model faces. In Java 1.21 these are moving pistons, wall blocks with neither a post nor a connected side, and the upper half of a pitcher crop at ages 0 through 2. Keep the crossed placeholder if a save contains one. For scaffolding, treat the legacy `bottom` face direction as `down`.
+
 ### Mesh updates
 
 - The [mesher](../../crates/renderer/src/mesh.rs) groups the expanded grid into 64 × 32 × 64 batches in X, Y, Z order. These are independent of the source world's chunk boundaries. Each batch shares the model and texture data and records the start of each elevation for opaque and translucent faces. After at least 8 ms of work, the browser yields between batches and checks for cancellation.

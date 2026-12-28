@@ -346,9 +346,11 @@ impl Baker<'_> {
                         part.uvlock.then_some((i, r)),
                     );
                     let cull = if let Some(c) = &f.cullface {
+                        // Java 1.21 scaffolding calls its four lower rail faces "bottom"
+                        let side = if c == "bottom" { "down" } else { c.as_str() };
                         let j = SIDES
                             .iter()
-                            .position(|s| *s == c)
+                            .position(|s| *s == side)
                             .context("Invalid cullface")?;
                         let dir = rotated(j, r);
                         if sprite.opaque && e.rotation.is_none() && entire_face(quad, dir) {
