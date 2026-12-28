@@ -127,19 +127,23 @@ fn line(@builtin(vertex_index) i:u32, @location(0) a:vec4f, @location(1) b:vec4f
     let dir=vector/max(length(vector),0.00001);
     let side=f32(i/2u)*2.-1.;
     let normal=vec2f(-dir.y,dir.x);
-    let size=select(1.3,2.2,a.w>0.);
+    // leave room for a partial pixel on each side of the solid stroke
+    let size=select(1.3,3.,a.w>0.);
     let pixel=mix(startXY,endXY,f32(i%2u))+normal*side*size*2./camera.screen.xy;
-    return Line(vec4f(pixel,0.,1.),vec3f(side,a.w,f32(i%2u)*length(vector)));
+    return Line(vec4f(pixel,0.,1.),vec3f(side*size,a.w,f32(i%2u)*length(vector)));
 }
 
 @fragment
 fn stroke(s:Line)->@location(0) vec4f {
     let edge=abs(s.attr.x);
+    let halfPixel=max(0.5*fwidth(s.attr.x),0.00001);
     if s.attr.y==0. {
         if fract(s.attr.z/8.)>0.67 {discard;}
-        return vec4f(mix(camera.ink.rgb,camera.contrast.rgb,step(0.5,edge)),0.58);
+        return vec4f(mix(camera.ink.rgb,camera.contrast.rgb,step(0.65,edge)),0.58);
     }
-    return vec4f(mix(camera.accent.rgb,camera.ink.rgb,step(0.5,edge)),1.);
+    let rim=smoothstep(1.1-halfPixel,1.1+halfPixel,edge);
+    let coverage=1.-smoothstep(2.2-halfPixel,2.2+halfPixel,edge);
+    return vec4f(mix(camera.accent.rgb,camera.ink.rgb,rim),coverage);
 }
 
 struct Sheet {
@@ -150,14 +154,17 @@ struct Sheet {
 @vertex
 fn plane(@builtin(vertex_index) i:u32)->Sheet {
     let corner=vec2f(f32(i%2u),f32(i/2u));
-    let p=corner*(camera.size.xz+4.)-2.;
+    // rasterize both sides of the outer rules, including subpixel camera turns
+    let p=corner*(camera.size.xz+6.)-3.;
     return Sheet(project(vec3f(p.x,camera.size.w+0.001,p.y)),p);
 }
 
 @fragment
 fn rule(s:Sheet)->@location(0) vec4f {
     let pixels=max(fwidth(s.point),vec2f(0.00001));
-    let dist=abs(fract(s.point+0.5)-0.5)/pixels;
+    // the grid still ends two blocks beyond the crop
+    let outside=max(-2.-s.point,s.point-camera.size.xz-2.)/pixels;
+    let dist=max(abs(fract(s.point+0.5)-0.5)/pixels,vec2f(max(outside.x,outside.y)));
     let ink=(1.-smoothstep(vec2f(0.08),vec2f(0.95),dist))*(1.-smoothstep(vec2f(0.18),vec2f(0.65),pixels));
     let opacity=max(ink.x,ink.y);
     return vec4f(camera.accent.rgb,opacity*0.62);

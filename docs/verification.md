@@ -89,6 +89,7 @@ node tests/browser/transparency.cjs
 node tests/browser/layers.cjs
 node tests/browser/seams.cjs
 node tests/browser/inspect.cjs
+node tests/browser/grid.cjs
 node tests/browser/counts.cjs
 node tests/browser/materials.cjs
 node tests/browser/pictures.cjs
@@ -145,6 +146,8 @@ Saves uses a signed crop with an upside-down stair and diamond in an item frame.
 Terrain uses the cliff house to verify the default suggestion, a manual start, clearing and rerunning, Skip before a delayed start, a late result after Cancel and a failed request followed by correction and retry. Compare with the [original experiment](#check-terrain-detection). Native tests also cover the courtyard, several origins, the footprint mask and cancellation in each phase. Detection-retry drops either a selection upload or its confirmation before rerunning, then cancels while a retry response is in flight and edits again. Detection-device rejects the initial 3D device, then destroys its replacement during the automatic pass. It also checks manual and cleared selections after a retry.
 
 Sections samples adjacent uncertain and removed faces on light calcite and dark deepslate. It checks all three axes, picks, signed coordinates and the selection and totals with Terrain and Show below. Save with a section active and check the full thumbnail and guide for stray marks. Distance compares the marks at fit and close up on an original two-tower gatehouse. Preview all the included blocks at fit and at 26 pixels per block, compare the stone colors and check that Cancel restores the original image exactly.
+
+Grid looks down at layer 4 of Harbor Gate at 1× and 2×. It checks all four edges of the two-block margin and both sides of the measurement line over the stone.
 
 Bridge restores both piers and the stone under the deck with three Box edits, then checks every position after Undo, Redo, detection and an offline restart.
 
@@ -261,7 +264,7 @@ The `cargo mutants` command runs with low CPU priority and a single worker so lo
 - The **browser job** (`macos-latest`) builds the release bundle with `./run.sh --build-only` and runs the ten scripts below. Its WebGPU probe loads a loopback page in Chromium twice. On the first green push, the default launch found no adapter and `--enable-unsafe-webgpu` exposed SwiftShader. Use software rendering for correctness checks only.
 - **Nightly property job (`schedule`, `workflow_dispatch`)**: runs all property test targets five times with fresh random `BLUECRAFTING_PROP_SEED` values.
 
-All 64 runnable scripts in `tests/browser/` (excluding the four helpers `fixture.cjs`, `harbor.cjs`, `memory.cjs` and `runtime.cjs`) are grouped by what they require:
+All 65 runnable scripts in `tests/browser/` (excluding the four helpers `fixture.cjs`, `harbor.cjs`, `memory.cjs` and `runtime.cjs`) are grouped by what they require:
 
 | Group | Count | Scripts | Why it runs there |
 | --- | ---: | --- | --- |
@@ -269,7 +272,7 @@ All 64 runnable scripts in `tests/browser/` (excluding the four helpers `fixture
 | GitHub CI (generated client + WebGPU) | 7 | `crop.cjs`, `focus.cjs`, `keyboard.cjs`, `materials.cjs`, `restore.cjs`, `saves.cjs`, `wand.cjs` | Uses the same saves, interactions, selection bytes, item totals and icon checks as the local runs. |
 | Local only (private world + WebGPU) | 2 | `footprint.cjs`, `map.cjs` | Reads `BLUECRAFTING_WORLD` for map and footprint coverage. |
 | Local only (private world + client JAR + WebGPU) | 11 | `academy.cjs`, `buildings.cjs`, `java-world.cjs`, `loading.cjs`, `parts.cjs`, `performance.cjs`, `repeated.cjs`, `resources.cjs`, `roundtrip.cjs`, `session.cjs`, `walkthrough.cjs` | Requires the private academy world or a real Java save plus an official client JAR. `performance.cjs` also needs a quiet local machine. |
-| Local only (client JAR + WebGPU) | 41 | `box.cjs`, `bridge.cjs`, `brush.cjs`, `catalog.cjs`, `colors.cjs`, `conflict.cjs`, `containers.cjs`, `counts.cjs`, `detection-device.cjs`, `detection-retry.cjs`, `disconnect.cjs`, `distance.cjs`, `draft.cjs`, `edges.cjs`, `furniture.cjs`, `game.cjs`, `harvest.cjs`, `heights.cjs`, `inspect.cjs`, `interrupted.cjs`, `java-pictures.cjs`, `layers.cjs`, `library.cjs`, `manage.cjs`, `missing-recipe.cjs`, `models.cjs`, `notices.cjs`, `pictures.cjs`, `polygon.cjs`, `pots.cjs`, `preview.cjs`, `raw.cjs`, `refine.cjs`, `region.cjs`, `reload.cjs`, `revisions.cjs`, `seams.cjs`, `sections.cjs`, `smithy.cjs`, `terrain.cjs`, `transparency.cjs` | Uses synthetic saves but loads vanilla models, textures or recipes from an unmodified local Java client JAR. |
+| Local only (client JAR + WebGPU) | 42 | `box.cjs`, `bridge.cjs`, `brush.cjs`, `catalog.cjs`, `colors.cjs`, `conflict.cjs`, `containers.cjs`, `counts.cjs`, `detection-device.cjs`, `detection-retry.cjs`, `disconnect.cjs`, `distance.cjs`, `draft.cjs`, `edges.cjs`, `furniture.cjs`, `game.cjs`, `grid.cjs`, `harvest.cjs`, `heights.cjs`, `inspect.cjs`, `interrupted.cjs`, `java-pictures.cjs`, `layers.cjs`, `library.cjs`, `manage.cjs`, `missing-recipe.cjs`, `models.cjs`, `notices.cjs`, `pictures.cjs`, `polygon.cjs`, `pots.cjs`, `preview.cjs`, `raw.cjs`, `refine.cjs`, `region.cjs`, `reload.cjs`, `revisions.cjs`, `seams.cjs`, `sections.cjs`, `smithy.cjs`, `terrain.cjs`, `transparency.cjs` | Uses synthetic saves but loads vanilla models, textures or recipes from an unmodified local Java client JAR. |
 
 To reproduce the seven 3D checks with the generated client, follow the [browser setup](#browser-regression-checks) and leave both private inputs unset. The [runtime](../tests/browser/runtime.cjs) creates a [small archive](../tests/browser/client.py) in a temporary directory for each script. It contains only generated JSON and checkerboard PNGs. The offline restarts in Saves and Restore still supply an explicit missing path. Without the synthetic option, these scripts use the local client as before.
 

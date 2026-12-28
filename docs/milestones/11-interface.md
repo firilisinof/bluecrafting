@@ -125,3 +125,9 @@ U13, U17 and U19. The name target is at least 24 × 28 pixels. The Detect terrai
 The [library management test](../../tests/browser/manage.cjs) now checks the sizes, colors and hover state. The menu against the active thumbnail measured 3.09 to 1. Warning text reached 7.42 to 1, rising to 10.59 to 1 on hover. Reviewed 56 captures across the four sizes including long names, missing files and the two dialogs. Search, rename, cancel, discard, blocked stale deletion and confirmed deletion passed.
 
 The mixed-input walkthrough now reverses the wheel step and asserts a 7 × 6 × 6 crop with both clients. Library, Manage, Focus, Keyboard, the ten hosted checks, 213 Rust tests, formatting and both Clippy checks passed. Next, check the layer grid and measurement stroke.
+
+### M11.3 Layer grid and measurements, 2026-12-28
+
+U18. The grid was drawn right to the edge of its surface. A small turn could cut away half a line. The surface now extends past the last line. The shader limits the ink to the original two-block margin. It smooths the edge between the light measurement stroke and the dark ink on either side.
+
+At 1,280 × 840 a scan of all four edges on Harbor Gate found 801 missing samples at 1× and 1,396 at 2×. The light measurement stroke was continuous before the change. [The regression test](../../tests/browser/grid.cjs) now checks the light center and both dark sides over stone as well as the grid edges. It found zero gaps at both densities. The shader compiler returned no diagnostics. Reviewed the overhead and rotated views at all four sizes. Ten local browser scenarios, ten hosted scenarios, 213 Rust tests, formatting and both Clippy checks passed. Next, repeat the full review.
