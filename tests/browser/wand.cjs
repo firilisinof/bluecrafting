@@ -36,6 +36,30 @@ async function check(page,n,truncated=false){
 }
 module.exports={min,max,apply,cancel,check,filter,promenade}
 
+// a 4 by 6 top and the nearer slope can both give a preview of 24 blocks
+async function platform(page){
+    const crop=await enter(page,[0,0,0],[7,2,9],false)
+    const original=await preview(page,crop)
+    const expected=Buffer.from(original.bytes)
+    for(let z=2;z<=7;z++)for(let x=2;x<=5;x++)expected[x+8*(z+10*2)]|=8
+
+    // aim at the top face of the nearest corner at (5, 2, 7) in the fitted view
+    const box=await page.locator('canvas').boundingBox()
+    const width=18*Math.SQRT1_2
+    const scale=Math.min((box.width-100)/width,(box.height-164)/(3*Math.cos(.54)+width*Math.sin(.54)))
+    const x=box.x+box.width/2-Math.SQRT1_2*scale
+    const y=box.y+box.height/2+(4*Math.SQRT1_2*Math.sin(.54)-1.5*Math.cos(.54))*scale
+    await button(page,'Wand').click()
+    await frames(page)
+    await page.mouse.click(x,y)
+    await check(page,24)
+    await apply(page)
+    assert.deepEqual((await preview(page,crop)).bytes,expected)
+    await button(page,'Undo').click()
+    assert.deepEqual(await preview(page,crop),original)
+    console.log('Platform corner selected exactly the 24 top blocks. Undo restored the crop and materials')
+}
+
 if(require.main===module)test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     promenade(folder)
@@ -172,5 +196,14 @@ if(require.main===module)test(async({dir,pageFor})=>{
         await button(page,'Wand').click()
         assert.deepEqual(await preview(page,crop),original)
         console.log('Same state 2, same material 4, family 7, solid 8. Exact and truncated limits, direction, filter, cuts, cancel, grouped history, zoom and wide labels passed')
+        await page.close()
+    })
+    const terrace=join(dir,'terrace')
+    save(terrace,{min:[0,0,0],max:[7,2,9],name:'Terrace',block:(x,y,z)=>{
+        const drop=Math.max(0,2-x,x-5,2-z,z-7)
+        if(y>=0&&y<=2&&(drop===0||y===2-drop))return 'oak_planks'
+    }})
+    await serve({BLUECRAFTING_WORLD:terrace,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
+        await platform(await pageFor())
     })
 })
