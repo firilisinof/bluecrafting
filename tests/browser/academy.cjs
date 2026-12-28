@@ -2,9 +2,13 @@
 const assert=require('node:assert/strict')
 const {join}=require('node:path')
 const {test,button,serve}=require('./runtime.cjs')
-const {enter,preview}=require('./terrain.cjs')
+const {enter,preview,rerun}=require('./terrain.cjs')
 const {section}=require('./sections.cjs')
-const {frames}=require('./saves.cjs')
+const {frames,store}=require('./saves.cjs')
+const {box}=require('./box.cjs')
+const {check,apply}=require('./wand.cjs')
+const {count}=require('./brush.cjs')
+const {edit}=require('./restore.cjs')
 
 const min=[577,70,1094],max=[761,319,1299]
 const key=(x,y,z)=>x-min[0]+185*(z-min[2]+206*(y-min[1]))
@@ -110,27 +114,104 @@ function holdout(at,bytes){
 
 module.exports={min,max,index,key,audit,holdout}
 
+async function correction(page,initial,errors){
+    const lower=Buffer.from(initial.bytes)
+    const groups=[]
+    for(const {x,y,z,keep,k} of errors.sort((a,b)=>a.k-b.k)){
+        const line=groups.at(-1)
+        if(line&&line.keep===keep&&line.end[0]+1===x&&line.end[1]===y&&line.end[2]===z){
+            line.end[0]=x
+        }else{
+            groups.push({start:[x,y,z],end:[x,y,z],keep})
+        }
+        lower[k]|=keep?16:8
+    }
+    let add=false
+    const start=performance.now()
+    for(const line of groups){
+        if(add!==line.keep){
+            add=line.keep
+            await button(page,add?'Add':'Remove').click()
+        }
+        await box(page,line.start,line.end)
+        await check(page,1+line.end[0]-line.start[0])
+        await apply(page)
+    }
+    console.log(errors.length,'corrections in',groups.length,'groups ms',Math.round(performance.now()-start))
+    return lower
+}
+
 if(require.main===module)test(async({dir,pageFor})=>{
-    await serve({BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    const db=join(dir,'db')
+    let saved,raw,corrected
+    await serve({BLUEPRINTS_DATA_DIR:db},async()=>{
         const page=await pageFor()
-        const data=page.waitForResponse(r=>r.url().endsWith('/data'))
         let start=0
         page.on('request',r=>{if(r.method()==='POST'&&r.url().endsWith('/terrain/1'))start=performance.now()})
-        const result=page.waitForResponse(r=>r.url().endsWith('/terrain/1/result'))
-        const crop=await enter(page,min,max)
-        await result
+        const [crop,data]=await Promise.all([
+            enter(page,min,max),
+            page.waitForResponse(r=>r.url().endsWith('/data')),
+            page.waitForResponse(r=>r.url().endsWith('/terrain/1/result')),
+        ])
         const elapsed=performance.now()-start
         await page.locator('canvas[data-ready=true]').waitFor()
         await frames(page)
         console.log('Detection to response / displayed ms',Math.round(elapsed),Math.round(performance.now()-start))
-        const at=index(await (await data).body())
+        raw=await data.body()
+        const at=index(raw)
         const initial=await preview(page,crop)
         const errors=[...audit(at,initial.bytes),...holdout(at,initial.bytes)]
         await section(page,'X',704)
         await button(page,'Terrain').click()
         await frames(page)
         assert.deepEqual(await preview(page,crop),initial)
-        await page.close()
         console.log('5,831 hand labels and 280 tower cells,',errors.length,'corrections needed')
+        await section(page,'')
+        const before=await count(page)
+        await button(page,'Box').click()
+        await box(page,min,max)
+        const entire=Number((await page.locator('.target-panel:visible span').innerText()).split(' ')[1])
+        assert.ok(entire>=1711461)
+        const timed=async(name,n)=>{
+            const t=performance.now()
+            await button(page,name).click()
+            await frames(page)
+            assert.equal(await count(page),n)
+            return Math.round(performance.now()-t)
+        }
+        const remove=await timed('Apply',0)
+        assert.ok(await button(page,'Save').isDisabled())
+        const bytes=Number(await page.locator('.edit-tools').getAttribute('data-history-bytes'))
+        assert.ok(bytes>0&&bytes<5*1024*1024)
+        const undo=await timed('Undo',before)
+        const redo=await timed('Redo',0)
+        await timed('Undo',before)
+        assert.deepEqual(await preview(page,crop),initial)
+        console.log('Included',before,'whole crop',entire,'history bytes',bytes,'Remove, Undo, Redo ms',remove,undo,redo)
+
+        const expected=await correction(page,initial,errors)
+        corrected=await preview(page,crop)
+        assert.ok(corrected.bytes.equals(expected),'unexpected edits outside the hand labels')
+        assert.deepEqual(audit(at,corrected.bytes),[])
+        assert.deepEqual(holdout(at,corrected.bytes),[])
+        assert.equal(await count(page),before+errors.reduce((n,e)=>n+(e.keep?1:-1),0))
+        await rerun(page)
+        assert.deepEqual(await preview(page,crop),corrected)
+        saved=await store(page)
+        await page.close()
+    })
+    await serve({BLUEPRINTS_DATA_DIR:db,BLUEPRINTS_WORLD:join(dir,'gone'),BLUEPRINTS_JAR:join(dir,'gone')},async()=>{
+        const page=await pageFor()
+        const crop=await edit(page,saved.name)
+        const bytes=await (await page.request.get(crop+'/data')).body()
+        assert.ok(bytes.equals(raw))
+        const reopened=await preview(page,crop)
+        assert.ok(reopened.bytes.equals(corrected.bytes))
+        assert.deepEqual(reopened.totals,corrected.totals)
+        const at=index(bytes)
+        assert.deepEqual(audit(at,reopened.bytes),[])
+        assert.deepEqual(holdout(at,reopened.bytes),[])
+        console.log('Offline saved academy matched',reopened.bytes.length,'decisions and',Object.keys(reopened.totals).length,'material totals with both sections corrected')
+        await page.close()
     })
 }).catch(error=>{console.error(error);process.exitCode=1})
