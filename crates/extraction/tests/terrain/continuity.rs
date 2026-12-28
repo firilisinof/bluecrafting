@@ -39,15 +39,16 @@ fn an_overhang_needs_four_layers_and_two_horizontal_neighbors() {
 #[test]
 fn soil_above_a_buried_ceiling_stops_at_a_path_or_retaining_wall() {
     let b = Bounds::from_corners([0, 0], [5, 5], 0, 6);
-    // the left bank meets dirt above two rows of bricks. removing one row leaves a beam
-    for (rows, border, expected) in [
-        (2, "air", Class::Terrain),
-        (1, "air", Class::Uncertain),
-        (2, "dirt_path", Class::Uncertain),
-        (2, "bricks", Class::Uncertain),
+    // soil must reach the far edge of the ceiling from either bank, even against scan order
+    for (bank, rows, border, expected) in [
+        (0..=1, 2, "air", Class::Terrain),
+        (4..=5, 2, "air", Class::Terrain),
+        (0..=1, 1, "air", Class::Uncertain),
+        (0..=1, 2, "dirt_path", Class::Uncertain),
+        (0..=1, 2, "bricks", Class::Uncertain),
     ] {
         let v = support::volume(b, |[x, y, z]| match (x, y, z) {
-            (0..=1, 0..=5, _) => "dirt",
+            (_, 0..=5, _) if bank.contains(&x) => "dirt",
             (2..=3, 2, 2..=3) if z < 2 + rows => "bricks",
             (2, 3..=5, 2..=3) if border == "bricks" => "bricks",
             (2..=3, 3..=5, 2..=3) => "dirt",
@@ -55,15 +56,16 @@ fn soil_above_a_buried_ceiling_stops_at_a_path_or_retaining_wall() {
             _ => "air",
         });
         let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
-        assert_eq!(s.class(b.offset([3, 2, 2])), Class::Construction);
+        let far = if bank.contains(&0) { 3 } else { 2 };
+        assert_eq!(s.class(b.offset([far, 2, 2])), Class::Construction);
         for y in [3, 4] {
             assert_eq!(
-                s.class(b.offset([3, y, 2])),
+                s.class(b.offset([far, y, 2])),
                 expected,
-                "rows {rows}, border {border}, y {y}"
+                "bank {bank:?}, rows {rows}, border {border}, y {y}"
             );
         }
-        assert_eq!(s.class(b.offset([3, 5, 2])), Class::Uncertain);
+        assert_eq!(s.class(b.offset([far, 5, 2])), Class::Uncertain);
     }
 }
 
