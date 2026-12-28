@@ -120,6 +120,7 @@ node tests/browser/brush.cjs
 node tests/browser/box.cjs
 node tests/browser/restore.cjs
 node tests/browser/buildings.cjs
+node tests/browser/bridge.cjs
 node tests/browser/academy.cjs
 node tests/browser/walkthrough.cjs
 node tests/browser/loading.cjs
@@ -142,6 +143,8 @@ Saves uses a signed crop with an upside-down stair and diamond in an item frame.
 Terrain uses the cliff house to verify the default suggestion, a manual start, clearing and rerunning, Skip before a delayed start, a late result after Cancel and a failed request followed by correction and retry. Compare with the [original experiment](#check-terrain-detection). Native tests also cover the courtyard, several origins, the footprint mask and cancellation in each phase. Detection-retry drops either a selection upload or its confirmation before rerunning, then cancels while a retry response is in flight and edits again. Detection-device rejects the initial 3D device, then destroys its replacement during the automatic pass. It also checks manual and cleared selections after a retry.
 
 Sections samples adjacent uncertain and removed faces on light calcite and dark deepslate. It checks all three axes, picks, signed coordinates and the selection and totals with Terrain and Show below. Save with a section active and check the full thumbnail and guide for stray marks. Distance compares the marks at fit and close up on an original two-tower gatehouse. Preview all the included blocks at fit and at 26 pixels per block, compare the stone colors and check that Cancel restores the original image exactly.
+
+Bridge restores both piers and the stone under the deck with three Box edits, then checks every position after Undo, Redo, detection and an offline restart.
 
 Buildings draws the [lodge, round tower and academy](milestones/10-selection.md#baseline) in separate browser pages without typing either height. Check both endpoints, the exact included and uncertain counts, a second detection, material totals and the layer range.
 
@@ -230,7 +233,7 @@ cargo test --locked -p minecraft --bin terrain_probe same_floor -- --nocapture
 
 The first command writes a synthetic Java 1.21 region to memory, reads it back and compares a tentative terrain rule with hand-labeled blocks. It reports missed construction and retained terrain separately. It needs no game files. The second command checks the current detector on the same labels at three different origins, including across chunk and section boundaries.
 
-For the current detector run `cargo test --locked -p extraction --test terrain` and `cargo test --locked -p extraction --test buildings -- --nocapture`. The latter checks all five calibration buildings individually. The two reserved cases have a separate, ignored test. Do not use their scores to tune the detector.
+For the current detector run `cargo test --locked -p extraction --test terrain` and `cargo test --locked -p extraction --test buildings -- --nocapture`. The latter checks all five calibration buildings individually. The two previously reserved cases now guard against regressions. Do not use their scores to tune the detector.
 
 ## Check a running server
 

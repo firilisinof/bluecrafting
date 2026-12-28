@@ -218,9 +218,12 @@ fn labeled_buildings() {
 }
 
 #[test]
-#[ignore = "run only after freezing the detector"]
-fn unseen_buildings() {
-    for s in HOLDOUT {
-        s.score();
+fn reserved_buildings_after_freeze() {
+    // first measured at fe6b293, these are regression bounds, not tuning targets
+    let measured = [(76, 0, 104), (0, 49, 98)];
+    assert_eq!(HOLDOUT.len(), measured.len());
+    for (s, (missed, extra, unsure)) in HOLDOUT.iter().zip(measured) {
+        let (m, e, u) = s.score();
+        assert!(m <= missed && e <= extra && u <= unsure, "{}", s.name);
     }
 }

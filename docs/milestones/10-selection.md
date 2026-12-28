@@ -39,7 +39,7 @@ One material per click takes too much in plain stone and too little in a decorat
 
 - [x] **M10.1** Propose Bottom and Top from the ground and the blocks inside the outline. Leave underground terrain out and extend down when there is a built basement or foundation. Show the proposed heights in the existing fields so the player can change them. In the viewer, count layers from the first occupied layer to the last.
 - [x] **M10.2** Label more buildings before changing the detector. Cover at least the lodge, the round tower, a building on a slope, one with a basement and one made of natural stone. Label whole small buildings where possible. Keep some of them unseen until the detector is final.
-- [ ] **M10.3** Replace the column rules with a detector that looks at the whole structure. Compare at least two approaches on the labels and record why one won. Reduce both the corrections and the share of uncertain blocks.
+- [x] **M10.3** Replace the column rules with a detector that looks at the whole structure. Compare at least two approaches on the labels and record why one won. Reduce both the corrections and the share of uncertain blocks.
 - [ ] **M10.4** Make the wand select the part the player meant, such as a wall with its mixed materials, a roof, a floor or a patch of ground. Stop at the edges of that part. Let the player grow, shrink, add to and subtract from the selection before applying it. The default options must be useful on the clicks in the baseline.
 
 ## Acceptance criteria
@@ -131,3 +131,29 @@ Compared two native implementations with the same crops, heights, masks and labe
 - The [academy corrections](../../tests/browser/academy.cjs) took three Box operations, down from 25. Verified only the six requested changes after another detection and after an offline restart. The 9,527,516 decisions and 251 item totals matched. A fresh detection gives 251 items and 93 raw resources, including 170,807 cobblestone. Updated the counts after checking the selection and replaying the plans. The comparison build saved in 1.0 retains its original suggestions.
 - Formatting, both Clippy targets and 142 regular Rust tests passed. Checked Buildings, Terrain, Academy, Walkthrough, Restore, device recovery, Sections, Resources, Loading and the distance check in Chrome 159. Moved its close view to the uncertain piers because the upper tower now connects to masonry. The same threshold passed with zero gold pixels at fit and 6,281 close up. Reviewed 26 synthetic images against the [visual checks](../specifications/user-interface.md#visual-review). The red strokes mark exposed exclusions, the cellar stays visible and the guide and thumbnail have no edit marks.
 - Freeze this detector before running the four reserved cases. Record those results next, then start M10.4.
+
+### M10.3 / 2026-12-28 / Reserved evaluation
+
+Froze the detector at `fe6b293`. Checked all six detector files and the ten checksums for the raw crops, labels and labeling scripts. Then ran both the saved original detector and the frozen one on the four reserved cases. The counts below are **missed construction / extra terrain**. The labels and detector remain unchanged.
+
+| Case | Original rules | Frozen detector | Uncertain before / after | Against the published limits |
+| --- | ---: | ---: | ---: | --- |
+| Constructed tree | 0 / 185 | 0 / 89 | 185 / 79 | 50 too many extras |
+| Bell tower and west stair | 77 / 1,036 | 11 / 95 | 1,731 / 595 | 24 too many extras |
+| Ravine bridge | 102 / 326 | 76 / 0 | 469 / 104 | 71 too many misses |
+| Buried cabin | 0 / 101 | 0 / 49 | 150 / 98 | 41 too many extras |
+
+- None met both evaluation targets. Across 29,665 labels, corrections fell from 1,827 to 320 and uncertain positions from 2,535 to 876. The tree kept rock and soil at its roots. The bell tower lost ten stones and one moss block. The cabin kept 35 stones below the floor and 14 grass blocks above its roof.
+- The largest risk is stone supports against similar rock. The bridge lost parts of the piers and the underside of the deck. A [browser check](../../tests/browser/bridge.cjs) restored all 76 missing blocks with three Add boxes and no extras. Rechecked the 245 stone blocks and 34 wall blocks after Undo, Redo, detection, saving and an offline restart. Reviewed the two images. The corrected piers reach the bottom and no longer carry review marks. The two controlled scores now run as regressions.
+- A fresh outline took one rectangle drag and one Continue click after positioning the map. Accepted both heights without typing. The first preview also needs the matching client if it has no cache. Kept the map, editor, viewer and layer pictures locally from both app versions.
+
+| Outline | Included in 1.0 | Included now | Uncertain in 1.0 / now | Guide layers in 1.0 / now |
+| --- | ---: | ---: | ---: | ---: |
+| Lodge, untouched | 37,197 | 885 | 36,233 / 85 | 384 / 12 |
+| Lodge, Y 95 to 200 | 1,726 | 885 | 970 / 85 | 106 / 12 |
+| Round tower, untouched | 33,375 | 690 | 32,794 / 241 | 384 / 16 |
+| Round tower, Y 95 to 200 | 1,211 | 698 | 802 / 247 | 106 / 15 |
+| Academy, untouched | 2,023,907 | 302,836 | 1,889,583 / 64,626 | 384 / 257 |
+| Academy, Y 70 to 319 | 294,772 | 282,360 | 181,141 / 60,865 | 250 / 249 |
+
+Next is M10.4. Compare the five wand clicks on the same academy crop and verify changes to a preview before applying it.
