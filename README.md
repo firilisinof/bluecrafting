@@ -32,6 +32,7 @@ Click **Open a world**. Choose a folder or ZIP containing `level.dat` beside `re
 
 - Shift-drag or right-drag to pan. Scroll to zoom at the cursor. Enter signed coordinates such as `-17, -65` in the X, Z field and press Return. Spawn takes you back.
 - Drag a rectangle to select blocks, or click for one column. Both corner blocks and both heights count. Edit Bottom and Top between -64 and 319. The dimensions show width × depth × height. Select at most 64 million positions across 4,096 chunks.
+- **Detect terrain** suggests a build inside the crop. Uncheck it or choose **Skip** to start with the full selection. Use **Terrain options** in the editor to run it again or clear its suggestions. Cancel keeps the previous result. Manual changes survive either choice.
 - Continue opens the 3D preview. Drag to orbit, Shift-drag to pan and scroll to zoom. Click a block to inspect it. Fit resets the camera. Back restores the map and your outline.
 - **Preview** opens the viewer on the same canvas. Switch between **Complete model** and **Layers**. Drag or click the slider, use the arrow keys or step with Previous and Next. Layer 1 is the bottom of the crop. View options can dim or hide lower layers, reset the camera or simplify the original texture colors. Back returns to editing.
 - **Inspect** shows the name beside the selected block. **Measure** takes two clicks. On a straight line the first number includes both endpoints and the second counts blocks between them. Diagonals use center distance. Click empty space or press Escape to clear.
@@ -58,13 +59,14 @@ Save changes before closing the tab or stopping the local server. A server resta
 
 Stop the server before backing up the whole `data/` directory, or the directory you set with `BLUEPRINTS_DATA_DIR`. Keep the SQLite database, blueprint files and game cache together. A damaged or missing file leaves a warning on its card. Other cards still work. To recover a backup, stop the server and point `BLUEPRINTS_DATA_DIR` at a separate copy of the complete backup.
 
-## Run the terrain experiment
+## Check terrain detection
 
 ```sh
 cargo run --locked -p minecraft --bin terrain_probe
+cargo test --locked -p minecraft --bin terrain_probe same_floor -- --nocapture
 ```
 
-This command writes a synthetic Java 1.21 region to memory, reads it back and compares a tentative terrain rule with hand-labeled blocks. It reports missed construction and retained terrain separately. It needs no game files. The original probe is independent of the map reader.
+The first command writes a synthetic Java 1.21 region to memory, reads it back and compares a tentative terrain rule with hand-labeled blocks. It reports missed construction and retained terrain separately. It needs no game files. The second command checks the current detector on the same labels at three different origins, including across chunk and section boundaries.
 
 ## Verify
 

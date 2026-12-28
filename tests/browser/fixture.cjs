@@ -101,7 +101,7 @@ function save(folder,{min=[-2,-1,-2],max=[2,1,2],name='Test build',spawn=[0,0,0]
     for(const [name,r] of regions)writeFileSync(join(folder,name),bin(r.sectors))
 }
 
-async function outline(page,min,max,{zoom=0,jump=true}={}){
+async function outline(page,min,max,{zoom=0,jump=true,detect=false}={}){
     const x=Math.floor((min[0]+max[0])/2), z=Math.floor((min[2]+max[2])/2)
     if(jump){
         const field=page.getByLabel('X, Z')
@@ -119,6 +119,10 @@ async function outline(page,min,max,{zoom=0,jump=true}={}){
     await page.mouse.up()
     await page.getByLabel('Bottom',{exact:true}).fill(String(min[1]))
     await page.getByLabel('Top',{exact:true}).fill(String(max[1]))
+    // baseline renderer and placement fixtures need the complete unfiltered crop
+    const terrain=page.getByRole('checkbox',{name:'Detect terrain'})
+    if(detect==='default')require('node:assert/strict').ok(await terrain.isChecked())
+    else await terrain.setChecked(detect)
 }
 
 module.exports={save,outline,byte,value,root}

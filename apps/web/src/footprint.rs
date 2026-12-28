@@ -7,6 +7,7 @@ pub struct Footprint {
     pub corners: RwSignal<Option<[Tile; 2]>>,
     pub bottom: RwSignal<String>,
     pub top: RwSignal<String>,
+    pub detect: RwSignal<bool>,
 }
 
 impl Footprint {
@@ -15,6 +16,7 @@ impl Footprint {
             corners: RwSignal::new(None),
             bottom: RwSignal::new(BOTTOM.to_string()),
             top: RwSignal::new(TOP.to_string()),
+            detect: RwSignal::new(true),
         }
     }
 
@@ -90,6 +92,7 @@ pub fn CropTools(
         corners,
         bottom,
         top,
+        detect,
     } = footprint;
     let submit = move |e: ev::SubmitEvent| {
         e.prevent_default();
@@ -111,6 +114,8 @@ pub fn CropTools(
                     on:input=move |e|bottom.set(event_target_value(&e))/></label>
                 <label>"Top"<input aria-label="Top" autocomplete="off" inputmode="numeric" prop:value=move ||top.get()
                     on:input=move |e|top.set(event_target_value(&e))/></label>
+                <label><input type="checkbox" prop:checked=move ||detect.get()
+                    on:change=move |e|detect.set(event_target_checked(&e))/>"Detect terrain"</label>
                 <button class="primary" type="submit" disabled=move ||footprint.valid().is_err()>"Continue"</button>
                 <button type="button" class="dismiss" aria-label="Clear footprint" title="Clear footprint" on:click=move |_|corners.set(None)>"×"</button>
             </div>

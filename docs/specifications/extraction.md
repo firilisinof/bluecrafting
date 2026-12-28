@@ -18,9 +18,13 @@ The player locates the build, reviews a suggested selection in 3D and corrects i
 | Terrain | Exclude | Allow inspection and recovery |
 | Uncertain | Include | Mark with a hatched outline for review |
 
-### Candidate heuristic to test
+### Terrain detection
 
-Estimate ground elevation per column from common terrain materials and nearby heights. Look for continuity with surrounding ground and evidence of built surfaces. Treat conflicting signals as uncertain. A stone foundation can touch a cliff. A courtyard can contain grass and trees. A material blacklist would discard both.
+Detect terrain starts checked on the map. Uncheck it to start with the whole footprint. Skip stops the initial pass. Terrain options in the extractor lets the player rerun detection or clear suggestions while retaining the footprint and every manual decision. Each pass makes a separate proposal. A result from a canceled or superseded pass cannot replace the selection.
+
+The native worker finds the depth of continuous natural material from the bottom of each column inside the footprint. A candidate for terrain needs at least two blocks of depth and two face neighbors with support up to the level below. It checks both horizontal axes across section boundaries. A level surface between built walls, the top beneath or beside masonry and positions between two built neighbors stay uncertain. So do spans over gaps, vegetation, water and a crop entirely filled by natural material. They remain in the build until the player decides. Ordinary manufactured blocks and free decorations count as construction. Attached details follow their block.
+
+These are local estimates. A room made entirely of stone can blend into solid ground, and a hillside above a cave can stay in the build. Include some space around the building, check the foundation and use Terrain to restore anything missed. Compare the [labeled sample](../milestones/06-extraction.md#evidence) before changing thresholds.
 
 [CraftAssist’s ground estimator](https://github.com/facebookresearch/craftassist/blob/master/python/craftassist/heuristic_perception.py#L310-L329) documents failure cases involving buried objects. Test against hand-labeled samples before choosing thresholds. Measure both missing construction and unwanted terrain. Prioritize retaining construction.
 

@@ -1,6 +1,6 @@
 # M06 Assisted extraction and correction tools
 
-**Status** Ready
+**Status** In progress
 
 **Depends on** [M05](05-library.md)
 
@@ -12,7 +12,7 @@ Help the player separate construction from terrain, inspect ambiguous areas and 
 
 ## Tasks
 
-- [ ] **M06.1** Run terrain detection on the backend within the footprint. Test floor continuity across neighboring columns and section boundaries. Report progress, allow cancellation and keep manual selection usable if detection fails or is skipped.
+- [x] **M06.1** Run terrain detection on the backend within the footprint. Test floor continuity across neighboring columns and section boundaries. Report progress, allow cancellation and keep manual selection usable if detection fails or is skipped.
 - [ ] **M06.2** Include construction and uncertain blocks. Mark uncertainty with hatched outlines. Terrain toggles a dimmed view of excluded blocks. Support cross sections.
 - [ ] **M06.3** Add Wand, Brush and Box, plus polygon footprints and material filters. Implement all four [wand modes](../specifications/extraction.md#selection-tools), directional constraints, bounded preview and a visible limit warning.
 - [ ] **M06.4** Follow the tools with Add or Remove, then Undo and Redo. Put icons before tool, mode, history and Terrain labels. Group each stroke or operation into one edit. Allow clearing an override and preserve remaining corrections across detection and saves.
@@ -29,4 +29,12 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 
 ## Evidence
 
-None yet.
+### M06.1 · 2026-12-28 · Floor continuity and cancelable terrain detection
+
+- Checked the local Rust detector on the original M00.4 labels at three origins. The result was identical across positive and negative chunk and section seams. Missed construction fell from 16/234 to 0/234. All 72 foundation blocks and all 66 wall or stair blocks stayed included.
+- Basement misses fell from 16/96 to 0/96. The 36 floor positions stayed uncertain.
+- Retained terrain fell from 37/768 to 1/768 on the cliff and from 54/1,008 to 18/1,008 on the ground. All 19 stayed uncertain. This is a controlled comparison, not a measure of accuracy on the academy.
+- Rust tests kept the grass, tree and walkway in a courtyard. They checked overrides, walls outside the footprint, free and attached details, entirely solid crops and cancellation in all three phases. Formatting, workspace tests, native and WebAssembly Clippy and the diff check passed.
+- Chrome 159 on the M1 Max passed terrain.cjs with the 2,010 occupied cells, preview totals, manual start, Skip, Cancel, a delayed start and result, failure, manual correction and retry. Preview and saves still worked with detection disabled. Captures include the map choice, progress, failure, revealed terrain and 820 × 610 layout.
+- A natural stone room can still blend into a hill. The player can keep the full crop and restore excluded positions. The academy audit and the two types of hatching remain to check.
+- Next, distinguish uncertain edges from removed faces, then check cuts against the full selection.

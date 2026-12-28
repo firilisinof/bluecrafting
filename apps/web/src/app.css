@@ -481,3 +481,13 @@ progress::-webkit-progress-value { background:var(--chalk); }
 .confirm .name-field { display:grid; grid-template-columns:1fr 1fr; margin-top:18px; }
 .confirm .name-field input, .confirm .name-field p { width:100%; grid-column:1 / -1; }
 .confirm .name-field p { grid-row:2; }
+.crop-tools input[type=checkbox] { width:16px; min-height:16px; height:16px; margin:0; accent-color:var(--chalk); }
+.terrain { display:flex; gap:2px; z-index:2; }
+.terrain > button:first-child { border-radius:4px 0 0 4px; }
+.terrain-more { width:32px; border-radius:0 4px 4px 0; }
+.terrain-more::after { content:""; width:6px; height:6px; border-right:2px solid; border-bottom:2px solid; transform:translateY(-2px) rotate(45deg); }
+#terrain-options { top:calc(100% + 8px); left:0; display:grid; gap:8px; min-width:154px; }
+#terrain-options button,.detect-progress button { background:var(--button); }
+#terrain-options button:hover,.detect-progress button:hover { background:#3069bf; }
+.detect-progress { left:50%; transform:translateX(-50%); top:78px; }
+.detect-progress progress { width:160px; }

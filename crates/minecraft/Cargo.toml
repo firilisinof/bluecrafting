@@ -20,4 +20,5 @@ png = "0.18.1"
 glam = "0.34.4"
 
 [dev-dependencies]
+extraction = { path = "../extraction" }
 tempfile = "3"

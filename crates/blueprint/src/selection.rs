@@ -18,6 +18,14 @@ pub enum Class {
     Uncertain,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DetectionStatus {
+    Running(u8),
+    Ready,
+    Failed,
+    Cancelled,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Selection(Vec<u8>);
 
@@ -38,6 +46,40 @@ impl Selection {
 
     pub fn bytes(&self) -> &[u8] {
         &self.0
+    }
+
+    pub fn into_bytes(self) -> Vec<u8> {
+        self.0
+    }
+
+    // manual decisions can be newer than the snapshot used by the native worker
+    pub fn apply_suggestions(&mut self, proposal: &Selection) -> Result<bool, &'static str> {
+        if self.0.len() != proposal.0.len()
+            || self
+                .0
+                .iter()
+                .zip(&proposal.0)
+                .any(|(a, b)| (a ^ b) & OUTSIDE != 0)
+        {
+            return Err("The footprint changed. Detect terrain again.");
+        }
+        let mut changed = false;
+        for (byte, new) in self.0.iter_mut().zip(&proposal.0) {
+            let next = *byte & !CLASS | (new & CLASS);
+            changed |= next != *byte;
+            *byte = next;
+        }
+        Ok(changed)
+    }
+
+    pub fn clear_suggestions(&mut self) {
+        for byte in &mut self.0 {
+            *byte &= !CLASS;
+        }
+    }
+
+    pub fn assessed(&self) -> bool {
+        self.0.iter().any(|b| b & CLASS != 0)
     }
 
     pub fn decode(bytes: Vec<u8>, volume: &Volume) -> Result<Self, &'static str> {

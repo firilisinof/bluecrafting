@@ -56,6 +56,7 @@ async fn open(
         volume: Some(draft.volume),
         selection: draft.selection,
         sequence: 0,
+        detection: None,
     };
     let (job, _) = register(&jobs, Opening::Worlds(vec![], vec![]), workspace)?;
     Ok(Json(OpenBuild {
@@ -107,6 +108,9 @@ async fn edit(
     let mut current = job.crop.lock().unwrap();
     if current.revision != revision || current.volume.is_none() {
         return Err(CLOSED);
+    }
+    if let Some(pass) = &mut current.detection {
+        pass.cancel();
     }
     current.sequence = sequence;
     current.selection = Arc::new(selection);

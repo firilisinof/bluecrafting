@@ -192,7 +192,15 @@ impl Scene {
         } else {
             self.edits.count.set(total);
         }
-        self.present(canvas, grid).await
+        self.edits.detection.assessed.set(grid.selection.assessed());
+        self.present(canvas, grid).await?;
+        if !self.camera.is_disposed()
+            && matches!(&project.source, crate::Source::Map(w) if w.draft.as_ref().is_some_and(|d| d.detect))
+            && self.edits.total.get_untracked() > 0
+        {
+            self.detect(true);
+        }
+        Ok(())
     }
 
     async fn present(self, canvas: web_sys::HtmlCanvasElement, grid: Grid) -> Result<(), String> {
@@ -354,6 +362,11 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     };
     let edits = scene.edits;
     Effect::new(move |_| {
+        if scene.failure.with(Option::is_some) && edits.detection.progress.get().is_some() {
+            scene.cancel_detection();
+        }
+    });
+    Effect::new(move |_| {
         if edits.dirty.get() || edits.renaming.get() {
             let unload = leptos::leptos_dom::helpers::window_event_listener_untyped(
                 "beforeunload",
@@ -406,7 +419,11 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     let resize = window_event_listener(ev::resize, move |_| scene.resize(canvas));
     let escape = window_event_listener(ev::keydown, move |e| {
         if e.key() == "Escape" && !edits.renaming.get_untracked() {
-            if edits.confirm.get_untracked() {
+            if edits.detection.progress.get_untracked().is_some() {
+                scene.cancel_detection();
+            } else if edits.detection.menu.get_untracked() {
+                edits.detection.menu.set(false);
+            } else if edits.confirm.get_untracked() {
                 edits.confirm.set(false);
             } else if scene.options.get_untracked() {
                 scene.options.set(false)
@@ -427,6 +444,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     let point = |e: &PointerEvent| [e.offset_x() as f32, e.offset_y() as f32];
     let down = move |e: PointerEvent| {
         scene.options.set(false);
+        edits.detection.menu.set(false);
         if let Some(el) = canvas.get_untracked() {
             let _ = el.set_pointer_capture(e.pointer_id());
         }
@@ -499,7 +517,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             </div>
         </header>
         <section class="stage scene" inert=move||edits.confirm.get()||edits.renaming.get()>
-            <canvas node_ref=canvas hidden=move ||scene.failure.with(Option::is_some) aria-label="3D preview" data-ready=move ||scene.ready.get().to_string()
+            <canvas node_ref=canvas hidden=move ||scene.failure.with(Option::is_some) aria-label="3D preview" data-ready=move ||(scene.ready.get() && edits.detection.progress.get().is_none()).to_string()
                 data-layer=move ||scene.presented.get().map(|n|n.to_string())
                 data-faces=move ||scene.faces.get() class:dragging=move ||drag.get().is_some()
                 on:pointerdown=down on:pointermove=motion on:pointerup=up on:pointercancel=move |_|drag.set(None)

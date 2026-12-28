@@ -252,6 +252,7 @@ dependencies = [
  "base64",
  "blueprint",
  "crc32fast",
+ "extraction",
  "flate2",
  "materials",
  "minecraft",
@@ -272,6 +273,7 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "blueprint",
+ "extraction",
  "gloo-net 0.8.0",
  "gloo-timers",
  "leptos",
@@ -707,6 +709,13 @@ checksum = "8be9f3dfaaffdae2972880079a491a1a8bb7cbed0b8dd7a347f668b4150a3b93"
 dependencies = [
  "event-listener",
  "pin-project-lite",
+]
+
+[[package]]
+name = "extraction"
+version = "0.1.0"
+dependencies = [
+ "blueprint",
 ]
 
 [[package]]
@@ -1677,6 +1686,7 @@ dependencies = [
  "anyhow",
  "blueprint",
  "cap-std",
+ "extraction",
  "fastanvil",
  "fastnbt",
  "flate2",

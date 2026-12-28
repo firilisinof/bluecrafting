@@ -13,6 +13,7 @@ use tokio::task::spawn_blocking;
 
 use super::{Jobs, WORKERS, lookup};
 mod saves;
+mod terrain;
 
 #[derive(Default)]
 pub(super) struct Workspace {
@@ -23,6 +24,7 @@ pub(super) struct Workspace {
     source: String,
     saved: Option<blueprint::Saved>,
     sequence: u32,
+    detection: Option<terrain::Pass>,
 }
 
 impl Workspace {
@@ -35,6 +37,8 @@ impl Workspace {
             self.revision = revision;
             self.status = Some(CropStatus::Cancelled);
             self.volume = None;
+            self.selection = Arc::default();
+            self.detection = None;
         }
     }
 }
@@ -42,6 +46,7 @@ impl Workspace {
 pub(super) fn routes() -> Router<Jobs> {
     Router::new()
         .merge(saves::routes())
+        .merge(terrain::routes())
         .route("/api/worlds/{id}/crops/{revision}/models", get(models))
         .route(
             "/api/worlds/{id}/crops/{revision}/materials",

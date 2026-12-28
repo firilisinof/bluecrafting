@@ -8,6 +8,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+extraction = { path = "../../crates/extraction" }
 blueprint = { path = "../../crates/blueprint" }
 png = "0.18.1"
 base64 = "0.22"

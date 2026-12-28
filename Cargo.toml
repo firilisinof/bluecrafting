@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/blueprint", "apps/server", "apps/web", "crates/minecraft", "crates/renderer", "crates/materials"]
+members = ["crates/blueprint", "apps/server", "apps/web", "crates/minecraft", "crates/renderer", "crates/materials", "crates/extraction"]
 resolver = "3"
 
 [profile.dev]
@@ -27,4 +27,7 @@ opt-level = 2
 opt-level = 2
 
 [profile.dev.package.materials]
+opt-level = 2
+
+[profile.dev.package.extraction]
 opt-level = 2

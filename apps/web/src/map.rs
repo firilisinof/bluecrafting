@@ -18,6 +18,7 @@ use crate::{
 pub struct Draft {
     view: MapView,
     bounds: Bounds,
+    pub detect: bool,
     field: String,
 }
 
@@ -265,6 +266,7 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
         footprint.bottom.set(y.to_string());
         footprint.top.set(b.to_string());
         field.set(draft.field.clone());
+        footprint.detect.set(draft.detect);
     }
     let previous = world.clone();
     Effect::new(move |_| {
@@ -283,6 +285,7 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
             world.draft = Some(Draft {
                 view: view.get_untracked(),
                 bounds: volume.bounds,
+                detect: footprint.detect.get_untracked(),
                 field: field.get_untracked(),
             });
             let path = crop.path(crop.revision.get_untracked());

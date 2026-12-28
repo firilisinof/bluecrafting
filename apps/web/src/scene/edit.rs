@@ -1,3 +1,4 @@
+mod detect;
 use std::collections::BTreeSet;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -45,6 +46,7 @@ pub(super) struct Edits {
     pub total: RwSignal<u32>,
     pub brush: RwSignal<bool>,
     pub terrain: RwSignal<bool>,
+    pub detection: detect::Detection,
     pub dirty: RwSignal<bool>,
     pub confirm: RwSignal<bool>,
     add: RwSignal<bool>,
@@ -86,6 +88,7 @@ impl Edits {
             total: RwSignal::new(0),
             brush: RwSignal::new(false),
             terrain: RwSignal::new(false),
+            detection: detect::Detection::new(),
             dirty: RwSignal::new(false),
             confirm: RwSignal::new(false),
             add: RwSignal::new(false),
@@ -219,6 +222,7 @@ impl Scene {
         e.error.set(None);
         e.conflict.set(false);
         e.busy.set(true);
+        e.detection.menu.set(false);
         spawn_local(async move {
             let result = self.submit(action).await;
             if self.viewer.is_disposed() {
@@ -338,8 +342,7 @@ pub(super) fn Controls(scene: Scene) -> impl IntoView {
     let busy = move || e.busy.get();
     view! {
         <div hidden=move||!active()>
-            <button class="terrain" aria-pressed=move||e.terrain.get().to_string() disabled=busy
-                on:click=move |_|scene.reveal(!e.terrain.get_untracked())><Icon name="terrain"/>"Terrain"</button>
+            <detect::Terrain scene/>
             <div class="view-tools edit-tools panel row" role="toolbar" aria-label="Edit selection">
                 <button aria-pressed=move||e.brush.get().to_string() disabled=busy title="Click a block to change the selection"
                     on:click=move |_|if e.brush.get_untracked(){e.brush.set(false)}else{scene.mode(e.add.get_untracked())}><Icon name="brush"/>"Brush"</button>
@@ -348,7 +351,7 @@ pub(super) fn Controls(scene: Scene) -> impl IntoView {
                 <button class="group" disabled=move||busy()||e.history.with(|h|h.0.is_empty()) on:click=move |_|scene.history(false)><Icon name="undo"/>"Undo"</button>
                 <button disabled=move||busy()||e.history.with(|h|h.1.is_empty()) on:click=move |_|scene.history(true)><Icon name="redo"/>"Redo"</button>
             </div>
-            <small class="nothing" hidden=move||e.count.get()!=0||e.total.get()==0>"Nothing selected. Use Add or Undo to restore blocks."</small>
+            <small class="nothing" hidden=move||e.count.get()!=0||e.total.get()==0||e.detection.progress.get().is_some()||e.error.with(Option::is_some)>"Nothing selected. Use Add or Undo to restore blocks."</small>
             <div role="alert" class="edit-error row" hidden=move||e.error.with(Option::is_none)>
                 <span>{move||e.error.get()}</span>
                 <button hidden=move||!e.conflict.get() on:click=move |_|scene.finish(Finish::Copy)>"Save a copy"</button>
