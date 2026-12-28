@@ -1,40 +1,9 @@
-use blueprint::{Class, Selection, State, Volume};
+mod continuity;
+mod kind;
+mod structure;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Kind {
-    Outside,
-    Air,
-    Ground,
-    Built,
-    Ambiguous,
-}
-
-// a material can supply evidence of ground, never a decision by itself
-fn kind(state: &State) -> Kind {
-    if state.air() {
-        return Kind::Air;
-    }
-    let id = state.id();
-    match id {
-        "bedrock" | "stone" | "deepslate" | "tuff" | "granite" | "diorite" | "andesite"
-        | "calcite" | "dirt" | "grass_block" | "coarse_dirt" | "rooted_dirt" | "podzol"
-        | "mycelium" | "mud" | "clay" | "gravel" | "sand" | "red_sand" | "sandstone"
-        | "red_sandstone" | "dripstone_block" | "snow_block" | "terracotta" => Kind::Ground,
-        _ if id.ends_with("_ore") => Kind::Ground,
-        "water" | "lava" | "snow" | "short_grass" | "tall_grass" | "fern" | "large_fern"
-        | "bamboo" | "vine" | "seagrass" | "tall_seagrass" | "moss_block" | "moss_carpet"
-        | "sugar_cane" | "lily_pad" | "kelp" | "kelp_plant" | "ice" | "packed_ice" => {
-            Kind::Ambiguous
-        }
-        _ if id.ends_with("_leaves")
-            || id.ends_with("_sapling")
-            || id.ends_with("_log") && !id.starts_with("stripped_") =>
-        {
-            Kind::Ambiguous
-        }
-        _ => Kind::Built,
-    }
-}
+use blueprint::{Class, Selection, Volume};
+use kind::{Kind, kind};
 
 struct Ground {
     cells: Vec<Kind>,
@@ -50,8 +19,11 @@ impl Ground {
 
     fn wall(&self, column: usize, level: usize) -> bool {
         let below = column + (level - 1) * self.plane();
-        self.cells[below] == Kind::Built
-            || self.cells.get(below + self.plane()) == Some(&Kind::Built)
+        self.cells[below].wall()
+            || self
+                .cells
+                .get(below + self.plane())
+                .is_some_and(|k| k.wall())
     }
 
     // find continuous spans of floor between walls at the floor or the level above it
@@ -91,7 +63,7 @@ impl Ground {
             return Class::Uncertain;
         }
         let top = y + 1 == depth;
-        if top && (floor[col] || self.wall(col, depth)) {
+        if self.foundation(key) || top && (floor[col] || self.wall(col, depth)) {
             return Class::Uncertain;
         }
         let x = col % self.width;
@@ -100,7 +72,7 @@ impl Ground {
         let mut walls = 0;
         let mut visit = |adjacent: usize| {
             ground += usize::from(usize::from(self.depth[adjacent]) >= y.max(1));
-            walls += usize::from(self.cells[adjacent + y * plane] == Kind::Built);
+            walls += usize::from(self.cells[adjacent + y * plane].wall());
         };
         if x > 0 {
             visit(col - 1)
@@ -152,18 +124,19 @@ pub fn detect<E>(
             }
             let role = palette[row[if row.len() == 1 { 0 } else { i }] as usize];
             ground.cells[k] = role;
-            solid &= role == Kind::Ground;
+            solid &= role.natural();
             let depth = &mut ground.depth[k % plane];
-            if role == Kind::Ground && usize::from(*depth) == y {
+            if role.natural() && usize::from(*depth) == y {
                 *depth += 1;
             }
         }
         if seen / 32768 != (seen + count) / 32768 {
-            progress((40 * seen / size) as u8)?;
+            progress((20 * seen / size) as u8)?;
         }
         seen += count;
         Ok(())
     })?;
+    let near = ground.structure(&mut progress)?;
     progress(40)?;
     let mut floor = vec![false; plane];
     for z in 0..length {
@@ -185,17 +158,19 @@ pub fn detect<E>(
     };
     for (i, &cell) in ground.cells.iter().enumerate() {
         if i % 32768 == 0 {
-            progress(50 + (49 * i / size) as u8)?;
+            progress(50 + (26 * i / size) as u8)?;
         }
         let class = match cell {
             Kind::Outside => continue,
             Kind::Air => Class::Unassessed,
             Kind::Built => Class::Construction,
-            Kind::Ground => ground.classify(i, &floor, solid),
-            Kind::Ambiguous => Class::Uncertain,
+            k if k.natural() => ground.classify(i, &floor, solid),
+            _ => Class::Uncertain,
         };
         proposal.set_suggestion(i as u32, class, false);
     }
+    ground.connect(&mut proposal, &near, false, &mut progress)?;
+    ground.connect(&mut proposal, &near, true, &mut progress)?;
     for (i, d) in volume.decorations.iter().enumerate() {
         let key = volume.decoration_key(i);
         if !d.attached() && !previous.outside(key) {

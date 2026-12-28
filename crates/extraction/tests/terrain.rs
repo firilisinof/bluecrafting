@@ -102,7 +102,8 @@ fn outside_walls_cannot_suggest_a_floor_and_details_follow_their_anchors() {
     s.set_override(v.decoration_key(1), Some(true));
     let p = detect(&v, &s, |_| Ok::<_, ()>(())).unwrap();
     assert_eq!(p.class(floor), Class::Terrain);
-    assert_eq!(p.class(leaf), Class::Uncertain);
+    // without the courtyard walls the rooted tree follows the terrain
+    assert_eq!(p.class(leaf), Class::Terrain);
     assert!(p.included(floor) && !p.included(leaf));
     assert!(!p.included(v.decoration_key(0)) && p.included(v.decoration_key(1)));
     assert_eq!(p.class(v.decoration_key(2)), Class::Construction);
@@ -128,7 +129,7 @@ fn stop_at_each_phase_and_check_progress_and_input() {
     let mut s = Selection::new(&v);
     s.set_override(12, Some(false));
     let original = s.clone();
-    for stop in [0, 40, 45, 50, 100, 101] {
+    for stop in [0, 21, 40, 45, 50, 76, 88, 100, 101] {
         let mut last = 0;
         let reply = detect(&v, &s, |percent| {
             assert!((last..=100).contains(&percent));
@@ -152,5 +153,128 @@ fn stop_at_each_phase_and_check_progress_and_input() {
             );
         }
         assert_eq!(s, original);
+    }
+}
+
+#[test]
+fn a_cave_does_not_detach_the_hill_or_swallow_a_stone_house() {
+    // one continuous stone palette entry for the house, the ground and the cave roof
+    let v = crop(|[x, y, z]| {
+        let home = x.abs() <= 4 && z.abs() <= 4;
+        if x > 9 && x < 17 && (-15..-9).contains(&y) && z.abs() < 4 {
+            "air"
+        } else if y <= 0 || (home && (y == 5 || y < 5 && (x.abs() == 4 || z.abs() == 4))) {
+            "stone"
+        } else {
+            "air"
+        }
+    });
+    let s = detect(&v, &Selection::new(&v), |_| Ok::<_, ()>(())).unwrap();
+    for x in -4i32..=4 {
+        for z in -4i32..=4 {
+            for y in 0..=5 {
+                let key = v.bounds.offset([x, y, z]);
+                if y == 0 || y == 5 || x.abs() == 4 || z.abs() == 4 {
+                    assert_eq!(s.class(key), Class::Uncertain, "{x}, {y}, {z}");
+                }
+            }
+        }
+    }
+    for y in -9..=0 {
+        for z in -3..=3 {
+            for x in 10..=16 {
+                assert_eq!(
+                    s.class(v.bounds.offset([x, y, z])),
+                    Class::Terrain,
+                    "{x}, {y}, {z}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn vegetation_follows_its_support_unless_beside_construction() {
+    let v = crop(|[x, y, z]| match (x, y, z) {
+        (-10, -8, 0) => "glow_lichen",
+        (-15..=-10, -11..=-8, 0) => "air",
+        (-15, -7, 0) => "pointed_dripstone",
+        (15, ..=-1, _) => "smooth_basalt",
+        (_, ..=-1, _) => "dirt",
+        (_, 0, _) => "grass_block",
+        (-4, 1, 1) => "short_grass",
+        (0, 1, 1) => "dandelion",
+        (1, 1, 1) => "oak_fence",
+        (2, 1, 1) => "cornflower",
+        (3, 1, 1) => "potted_cornflower",
+        (7, 1..=2, 1) => "tall_grass",
+        (10, 1, 1) => "cornflower",
+        (13, 1..=3, 1) => "spruce_log",
+        (12..=14, 4, 0..=2) => "spruce_leaves",
+        _ => "air",
+    });
+    let s = detect(&v, &Selection::new(&v), |_| Ok::<_, ()>(())).unwrap();
+    for p in [
+        [-4, 1, 1],
+        [7, 1, 1],
+        [7, 2, 1],
+        [10, 1, 1],
+        [12, 4, 1],
+        [13, 3, 1],
+        [13, 4, 2],
+        [-15, -7, 0],
+        [-10, -8, 0],
+        [15, -4, 0],
+    ] {
+        assert_eq!(s.class(v.bounds.offset(p)), Class::Terrain, "{p:?}");
+    }
+    for p in [[0, 1, 1], [2, 1, 1]] {
+        assert_eq!(s.class(v.bounds.offset(p)), Class::Uncertain);
+    }
+    for p in [[1, 1, 1], [3, 1, 1]] {
+        assert_eq!(s.class(v.bounds.offset(p)), Class::Construction);
+    }
+}
+
+#[test]
+fn a_thick_suspended_platform_and_a_built_basement_roof_are_not_ground() {
+    let v = crop(|[x, y, z]| match (x, y, z) {
+        (_, ..=-6, _) => "stone",
+        (-9..=9, -5..=0, -4..=4) if x.abs() == 9 || z.abs() == 4 => "bricks",
+        (-12..=12, 1..=5, -5..=5) => "stone",
+        _ => "air",
+    });
+    let s = detect(&v, &Selection::new(&v), |_| Ok::<_, ()>(())).unwrap();
+    for x in -12..=12 {
+        for z in -5..=5 {
+            for y in 1..=5 {
+                assert_eq!(s.class(v.bounds.offset([x, y, z])), Class::Uncertain);
+            }
+        }
+    }
+}
+
+#[test]
+fn one_and_two_block_walls_above_air_stay_attached_to_the_cliff() {
+    for thickness in [1, 2] {
+        let v = crop(|[x, y, z]| {
+            if y < -12
+                || x < -10 && y <= 4
+                || (-10..=10).contains(&x) && (-5..=4).contains(&y) && (0..thickness).contains(&z)
+            {
+                "stone"
+            } else {
+                "air"
+            }
+        });
+        let s = detect(&v, &Selection::new(&v), |_| Ok::<_, ()>(())).unwrap();
+        for x in -10..=10 {
+            for y in -5..=4 {
+                for z in 0..thickness {
+                    assert!(s.included(v.bounds.offset([x, y, z])), "{x},{y},{z}");
+                }
+            }
+        }
+        assert!(!s.included(v.bounds.offset([-16, 0, 1])));
     }
 }

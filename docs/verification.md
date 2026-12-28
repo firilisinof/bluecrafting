@@ -69,6 +69,7 @@ node tests/browser/reload.cjs
 node tests/browser/roundtrip.cjs
 node tests/browser/terrain.cjs
 node tests/browser/sections.cjs
+node tests/browser/academy.cjs
 cargo run --locked -p materials --example check_items -- "$BLUEPRINTS_JAR"
 ```
 
@@ -81,6 +82,8 @@ Saves uses a signed crop with an upside-down stair and diamond in an item frame.
 Terrain uses the cliff house to verify the default suggestion, a manual start, clearing and rerunning, Skip before a delayed start, a late result after Cancel and a failed request followed by correction and retry. Compare with the [original experiment](../README.md#check-terrain-detection). Native tests also cover the courtyard, several origins, the footprint mask and cancellation in each phase.
 
 Sections samples adjacent uncertain and removed faces on light calcite and dark deepslate. It checks all three axes, picks, signed coordinates and the selection and totals with Terrain and Show below. Save with a section active and check the full thumbnail and guide for stray marks.
+
+Academy compares detection with hand labels from the private ZIP at Z 1,199. The path includes grass along its edges. The hill sample omits a torch and the pillars omit leaves. Cross-check a second upright slice through the tower at X 704. Keep world data outside the repository.
 
 ## Desktop probe checks
 
