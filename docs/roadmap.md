@@ -1,12 +1,12 @@
 # Implementation roadmap
 
-**Status** Version 1.0 is released. Work toward the next version starts with [M09](milestones/09-minecraft-versions.md).
+**Status** Version 1.0 is released. Next is [M09.2](milestones/09-minecraft-versions.md#tasks), reading folders and ZIPs from newer Java releases.
 
 Start with the [agent guide](README.md). Take the milestones in this order. The approved [interface](specifications/user-interface.md) and the [decisions](decisions/README.md) still apply unless a newer decision replaces them.
 
 | Milestone | Status | Depends on | What the player gets |
 | --- | --- | --- | --- |
-| [M09 Newer Minecraft versions](milestones/09-minecraft-versions.md) | Ready | M08 | Open worlds saved after Java 1.21 |
+| [M09 Newer Minecraft versions](milestones/09-minecraft-versions.md) | In progress | M08 | Open worlds saved after Java 1.21 |
 | [M10 Precise selection](milestones/10-selection.md) | Planned | M09 | A crop that starts at the building, better terrain detection and a wand that selects the part you meant |
 | [M11 Interface polish](milestones/11-interface.md) | Planned | M10 | Every screen reviewed in a real browser and its defects fixed |
 | [M12 Mac app](milestones/12-mac-app.md) | Planned | M11 | A Mac app that installs with Homebrew or Nix |

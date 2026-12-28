@@ -1,6 +1,6 @@
 # M09 Newer Minecraft versions
 
-**Status** Ready
+**Status** In progress
 
 **Depends on** [M08](archive/08-performance.md)
 
@@ -12,7 +12,7 @@ Open worlds saved by Java versions after 1.21 with the same accuracy as 1.21 wor
 
 ## Tasks
 
-- [ ] **M09.1** List the Java releases after 1.21 from the official version manifest. For each one record the data version and what changed in the save folder, chunks, block and item lists, models and recipes. Write the supported set and any version left out, with the reason, in the [world import specification](../specifications/world-import.md).
+- [x] **M09.1** List the Java releases after 1.21 from the official version manifest. For each one record the data version and what changed in the save folder, chunks, block and item lists, models and recipes. Write the supported set and any version left out, with the reason, in the [world import specification](../specifications/world-import.md).
 - [ ] **M09.2** Read worlds from the supported versions, as a folder and as a ZIP. Refuse any other version with a message that names it.
 - [ ] **M09.3** Use game data from the version of the world. Ask for the matching client JAR by its exact name, cache each version separately and store the version in the saved build. Builds saved in 1.0 must open unchanged.
 - [ ] **M09.4** Cover the new blocks everywhere they appear, which means models, map colors, names, item mapping, recipes, terrain kinds and wand families. Extend the [recipe audit](archive/07-crafting.md#evidence) and the model audit to each version.
@@ -29,4 +29,9 @@ A real save from each supported release line opens, previews, counts, saves and 
 
 ## Evidence
 
-None yet.
+### M09.1 / 2026-12-28 / Release inventory
+
+- Compared the [19 stable releases](../specifications/world-import.md#supported-java-releases) in Mojang’s manifest from 1.21 through 26.4.1 with their release notes. Verified each manifest entry’s metadata digest. The data versions in mcmeta and minecraft-data agreed on all 19. Compared the block state schemas and counts of block, item, model and recipe IDs across adjacent releases. No release in that interval was omitted.
+- Kept a comparison library from the 1.0.0 executable on Apple silicon. The default academy selection reopened offline in Chrome 159 after a server restart with the same selection bytes, 252 item rows, 93 raw resources and identical notices. All test files are outside Git.
+- The table defines coverage to verify. Only a 1.21 save was available locally. Requested permission to generate newer test worlds before downloading game archives or accepting any terms.
+- Next is M09.2. Check both save layouts and mixed-version chunks with synthetic folders and ZIPs.

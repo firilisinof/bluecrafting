@@ -2,14 +2,49 @@
 
 [Project guide](../README.md) / [Roadmap](../roadmap.md) / [Extraction](extraction.md)
 
-The importer opens a local vanilla Java Edition 1.21 save and helps the player find a build without knowing its coordinates. It supplies map tiles and exact block data for a selected volume. It never changes the save.
+The importer opens a local vanilla Java Edition save and helps the player find a build without knowing its coordinates. It supplies map tiles and exact block data for a selected volume. It never changes the save.
 
 ## Inputs
 
-- Accept a save folder or a ZIP containing one, including an enclosing download directory. Locate `level.dat` and its sibling `region/` directory. If multiple worlds match, identify them and let the player choose.
-- Read the world name, spawn and data version. Start with the Overworld. Check each encountered chunk's version as well. Report unsupported versions without upgrading the world. Support for 26.1 and later is deferred.
+- Accept a save folder or a ZIP containing one, including an enclosing download directory. Locate `level.dat` and the [Overworld regions](#save-layouts) for that release. If multiple worlds match, identify them and let the player choose.
+- Read the world name, spawn and data version. Start with the Overworld. Check each encountered chunk's version as well. Report unsupported versions without upgrading the world.
 - Treat a user-selected Minecraft client JAR as a separate setup input. Read the matching vanilla block definitions, models, textures and recipes as data. Cache them locally for [rendering](rendering.md) and [materials](materials.md). Report missing or mismatched assets. Never execute archive contents.
 - Keep reads within the chosen source. Reject unsafe paths, escaping links and malformed archives. Bound decompression, temporary storage and memory use. Clean up temporary files on cancellation or failure. Never send the world or JAR to a remote service.
+
+## Supported Java releases
+
+The [D18](../decisions/README.md#d18-support-java-versions-after-121) target is the exact set below. No stable release since 1.21 is omitted as of 2026-12-28. Older worlds, snapshots, pre-releases, release candidates and unlisted future versions have no verified reader and game data pair. Identify them by release name when present and by data version. Never assume a number between two rows is compatible.
+
+The [official manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json) supplies the releases. Each row links to Mojang’s notes. Data versions match the [protocol index](https://github.com/PrismarineJS/minecraft-data/blob/master/data/pc/common/protocolVersions.json) and the [versioned registry reports](https://github.com/misode/mcmeta/tree/summary). Counts are distinct vanilla IDs, including experimental registrations. Model counts give block and item JSON files separately. The two frame definitions sit outside the block registry. Recipe counts include dynamic and non-building recipes. Each row inherits the preceding folder, chunk and resource formats except where noted. Equal ID sets still require the matching client.
+
+| Java | Data | Blocks | Items | Models, block / item | Recipes | Import changes |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| [1.21](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21) | 3953 | 1060 | 1333 | 2137 / 1754 | 1290 | Root regions. Section palettes, packed indices and separate entities. Object ingredients. |
+| [1.21.1](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-1) | 3955 | 1060 | 1333 | 2137 / 1754 | 1290 | Same layout and ID sets. |
+| [1.21.2](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-2) | 4080 | 1084 | 1375 | 2192 / 1833 | 1337 | Pale oak and creaking hearts registered for experiments. Bundles. Emissive model layers. Item and tag strings, transmutation. |
+| [1.21.3](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-3) | 4082 | 1084 | 1375 | 2192 / 1833 | 1337 | Same layout and ID sets. |
+| [1.21.4](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-4) | 4189 | 1095 | 1385 | 2213 / 1076 | 1370 | Pale garden, resin bricks and eyeblossoms. Heart states change. Item definitions move to `items/` and reference models. |
+| [1.21.5](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-5) | 4325 | 1104 | 1396 | 2237 / 1165 | 1373 | Native text, hanging anchors and equipment change. New plants, eggs and test blocks. New heart states and flower recipes. |
+| [1.21.6](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-6) | 4435 | 1105 | 1415 | 2242 / 1183 | 1407 | Dried ghast, harnesses and dyes. Model elements allow angles between steps of 22.5 degrees. |
+| [1.21.7](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-7) | 4438 | 1105 | 1416 | 2242 / 1184 | 1407 | New painting and music disc. Same chunk and recipe formats. |
+| [1.21.8](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-8) | 4440 | 1105 | 1416 | 2242 / 1184 | 1407 | Same layout and ID sets. |
+| [1.21.9](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-9) | 4554 | 1166 | 1488 | 2390 / 1258 | 1461 | Spawn includes a dimension. Copper variants, shelves and tools. Chain becomes iron chain. Copper trapdoor yield changes. |
+| [1.21.10](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-10) | 4556 | 1166 | 1488 | 2390 / 1258 | 1461 | Same layout and ID sets. |
+| [1.21.11](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-11) | 4671 | 1166 | 1505 | 2390 / 1283 | 1470 | Spears and riding equipment. Item atlas split, Z variants and multi-axis model rotations. |
+| [26.1](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1) | 4786 | 1168 | 1506 | 2392 / 1284 | 1515 | Dimension folders. Sign and banner defaults change. Golden dandelion, split wall models, short recipe results and new stonecutting paths. |
+| [26.1.1](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1-1) | 4788 | 1168 | 1506 | 2392 / 1284 | 1515 | Same layout and ID sets. |
+| [26.1.2](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1-2) | 4790 | 1168 | 1506 | 2392 / 1284 | 1515 | Same layout and ID sets. |
+| [26.2](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-2) | 4903 | 1196 | 1537 | 2657 / 1271 | 1585 | Sulfur and cinnabar masonry. Beds lose block entities. Beds and signs use block models and textures. |
+| [26.3](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-3) | 5023 | 1286 | 1658 | 2883 / 1309 | 2042 | Block state keys and pot sherds change. Poplar, colored slabs and stairs. Model shading changes. Brewing gains recipe files. |
+| [26.4](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4) | 5136 | 1311 | 1686 | 2953 / 1314 | 2107 | Ice, snow and calcite masonry. Jukebox gains playlist mode. New icicle models, removed `cube_top`. New freezing recipes. |
+| [26.4.1](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4-1) | 5141 | 1311 | 1686 | 2953 / 1314 | 2107 | Same layout and ID sets. |
+
+### Save layouts
+
+- Keep `level.dat` at the save root. Through 1.21.8 use `SpawnX`, `SpawnY` and `SpawnZ`. Read `spawn.pos` and its dimension for newer saves. The map shows only the Overworld.
+- Through 1.21.11 look in `region/` and `entities/` at the root. From 26.1 resolve both under `dimensions/minecraft/overworld/`, including external chunks. Ignore other dimensions, player files and unrelated data.
+- Decode each terrain and entity chunk by its own `DataVersion`. Upgraded worlds may contain older supported chunks. Refuse unrecognized or newer chunks with their coordinates and version. Do not edit the source.
+- From 1.21.5, sign components are native NBT, hanging entities use `block_pos`, and stands use named slots in `equipment`. From 26.3 accept `id` and `properties` alongside the earlier `Name` and `Properties` state fields. Read pots in back, left, right, front order from the four named item stacks, using brick for an absent face.
 
 ## Decode on the backend
 
