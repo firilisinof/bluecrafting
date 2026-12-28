@@ -143,3 +143,9 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 - At about 26 pixels per block the previous preview still put heavy white lines between adjacent targets. Of 459,643 gray pixels on the gatehouse, only 186,752 stayed the same. Switched entirely to the group perimeter. All 459,643 stayed unchanged, with 771 new light boundary pixels. At fit the same 103,633 gray pixels stayed unchanged. Cancel returned the exact image at both scales.
 - Compiled the shader in Chrome 159 and reran distance, wand, brush, box and restore. The tool previews retain the original textures at all three tested scales.
 - Next, confirm the full suite and request the M06 gate review.
+
+### M06.1 · 2026-12-28 · Recover initial detection with the graphics device
+
+- Opus 5.6 gave a green flag on 6af90cb with four optional suggestions. Reproduced the missed terrain request when the first 3D graphics device was denied. Remember the initial choice until a preview starts successfully. Repeat an interrupted automatic pass after device loss. Do not start it on a manual crop, after Skip or after a completed pass.
+- In Chrome 159 the new detection-device test first timed out waiting for the missing request. After the fix it rejected the first device and lost the next one during the pass. The second retry restored the expected 127 uncertain positions. Cleared suggestions and a manual start both stayed manual. Detection-retry, draft, terrain and edges also passed.
+- Next, apply the three remaining review suggestions and return the changes for review.

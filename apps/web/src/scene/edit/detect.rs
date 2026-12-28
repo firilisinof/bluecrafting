@@ -10,6 +10,7 @@ use crate::{Icon, check_response, get, send};
 pub struct Detection {
     id: StoredValue<u32>,
     first: RwSignal<bool>,
+    pub requested: StoredValue<bool>,
     pub menu: RwSignal<bool>,
     pub progress: RwSignal<Option<u8>>,
     pub assessed: RwSignal<bool>,
@@ -20,6 +21,7 @@ impl Detection {
         Self {
             id: StoredValue::new(0),
             first: RwSignal::new(false),
+            requested: StoredValue::new(false),
             menu: RwSignal::new(false),
             progress: RwSignal::new(None),
             assessed: RwSignal::new(false),
@@ -35,6 +37,14 @@ impl Scene {
     fn detector_url(self, id: u32) -> String {
         self.project
             .with_value(|p| format!("{}/terrain/{id}", p.path))
+    }
+
+    pub(in crate::scene) fn interrupt_detection(self) {
+        let d = self.edits.detection;
+        if d.first.get_untracked() && d.progress.get_untracked().is_some() {
+            d.requested.set_value(true);
+        }
+        self.cancel_detection();
     }
 
     pub(in crate::scene) fn cancel_detection(self) {
@@ -66,6 +76,7 @@ impl Scene {
         d.menu.set(false);
         self.discard_targets();
         e.tools.menu.set(false);
+        d.requested.set_value(false);
         d.first.set(first);
         d.progress.set(Some(0));
         self.pick_id.update_value(|n| *n += 1);

@@ -215,14 +215,10 @@ impl Scene {
             grid.reveal = true;
         }
         self.edits.detection.assessed.set(grid.selection.assessed());
-        self.present(canvas, grid).await?;
-        if !self.camera.is_disposed()
-            && matches!(&project.source, crate::Source::Map(w) if w.draft.as_ref().is_some_and(|d| d.detect))
-            && self.edits.total.get_untracked() > 0
-        {
-            self.detect(true);
-        }
-        Ok(())
+        self.edits.detection.requested.set_value(total>0 && matches!(
+            &project.source, crate::Source::Map(w) if w.draft.as_ref().is_some_and(|d| d.detect)
+        ));
+        self.present(canvas, grid).await
     }
 
     async fn present(self, canvas: web_sys::HtmlCanvasElement, grid: Grid) -> Result<(), String> {
@@ -237,6 +233,9 @@ impl Scene {
         self.edits.saved_after_loss.set(false);
         self.progress.set(100);
         self.schedule();
+        if self.edits.detection.requested.get_value() {
+            self.detect(true);
+        }
         Ok(())
     }
 
@@ -404,9 +403,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             drag.set(None);
             scene.discard_targets();
             tools.menu.set(false);
-            if edits.detection.progress.get().is_some() {
-                scene.cancel_detection();
-            }
+            scene.interrupt_detection();
         }
     });
     Effect::new(move |_| {
