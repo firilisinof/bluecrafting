@@ -1,7 +1,22 @@
 const assert=require('node:assert/strict')
 const {join}=require('node:path')
+const {setTimeout:delay}=require('node:timers/promises')
 const {test,button,serve,origin}=require('./runtime.cjs')
 const {sampleBuild,enterBuild,store}=require('./saves.cjs')
+
+// pagehide sends a keepalive DELETE that can finish after the next page is ready
+async function released(page,id,action){
+    assert.ok(id)
+    const deadline=performance.now()+500
+    for(;;){
+        const timeout=Math.ceil(deadline-performance.now())
+        assert.ok(timeout>0,action+' did not release the viewer within 500 ms')
+        const response=await page.request.get(origin+'/api/worlds/'+id,{timeout})
+        if(response.status()===404)return
+        assert.equal(response.status(),200,action+' returned an unexpected status')
+        await delay(15)
+    }
+}
 
 // make the five-minute keepalive controllable without delaying any other timeout
 function checkTimer(){
@@ -38,7 +53,7 @@ test(async({dir,pageFor})=>{
         for(let i=0;i<6;i++){
             await button(page,'Library').click()
             await button(page,saved.name).waitFor()
-            assert.equal(await status(previous),404)
+            await released(page,previous,'Library')
             await button(page,saved.name).click()
             await page.locator('canvas[data-ready=true]').waitFor()
             previous=await active()
@@ -64,7 +79,7 @@ test(async({dir,pageFor})=>{
         for(let i=0;i<6;i++){
             await page.reload()
             await button(page,saved.name).waitFor()
-            assert.equal(await status(previous),404,'reload must release the previous viewer')
+            await released(page,previous,'Reload')
             await button(page,saved.name).click()
             await page.locator('canvas[data-ready=true]').waitFor()
             previous=await active()
@@ -73,7 +88,7 @@ test(async({dir,pageFor})=>{
         await page.close()
         const fresh=await pageFor()
         await button(fresh,saved.name).waitFor()
-        assert.equal((await fresh.request.get(origin+'/api/worlds/'+previous)).status(),404,'closing a viewer releases its slot')
+        await released(fresh,previous,'Closing the tab')
         await fresh.close()
         console.log('Six consecutive reloads and closing a saved guide released the local crop each time')
     })
