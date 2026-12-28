@@ -236,3 +236,9 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 - The [decoder](../../crates/blueprint/src/models.rs) now checks the available pairs of selection keys and anchors, including their counts. Tests accept an omitted detail and a sign sharing its block key. They reject a reused frame key, an independent sign key, a wrong anchor and an invalid face range. The packet format and error message are unchanged.
 - Confirmed that reversed face ranges fail. Round-tripped 32 MiB of model metadata, 500,000 faces and a 4,096-row texture. A single extra byte, face or row failed the corresponding check.
 - All 210 regular workspace tests passed. The 11 validation tests took 0.22 s together. Clippy passed for `blueprint` and the Wasm targets. Browser verification is pending.
+
+### M13.6 / 2026-12-28 / Five 3D checks with a generated client
+
+- Added Saves, Restore, Crop, Wand and Materials to the [push workflow](../../.github/workflows/checks.yml). The [browser runtime](../../tests/browser/runtime.cjs) can generate a Java 1.21 archive in each test's temporary directory. It contains 50 original JSON and PNG entries, with checkerboards and simple shapes. No test assertions or time limits changed. Local runs still use the real client by default.
+- In a local Rust check, opened the five synthetic saves and loaded their crops and models. No block or item picture was missing. The saved frame and diamond had their own entries, all four retained items matched and all six Harbor Gate layers summed to the expected inventory. Checked the workflow syntax and the [inventory of 64 browser scripts](../verification.md#automated-github-checks).
+- Browser and hosted timings are pending. The hosted checks exercise correctness on the software adapter. Speed measurements stay local.

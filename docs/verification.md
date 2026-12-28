@@ -258,7 +258,7 @@ The `cargo mutants` command runs with low CPU priority and a single worker so lo
 [Checks](../.github/workflows/checks.yml) runs on every push and pull request with read-only repository permissions and SHA-pinned actions.
 
 - **Rust job (`ubuntu-latest`)**: runs `cargo fmt --all -- --check`, both Clippy targets (native workspace and `wasm32-unknown-unknown`), `cargo test --locked --workspace` and `python3 tests/coverage.py --min-total 92.7 --min-server 91.1`.
-- The **browser job** (`macos-latest`) builds the release bundle with `./run.sh --build-only` and runs `import.cjs`, `versions.cjs` and `game-versions.cjs`. Its WebGPU probe loads a loopback page in Chromium twice. On the first green push, the default launch found no adapter and `--enable-unsafe-webgpu` exposed SwiftShader. Use software rendering for correctness checks only.
+- The **browser job** (`macos-latest`) builds the release bundle with `./run.sh --build-only` and runs the eight scripts below. Its WebGPU probe loads a loopback page in Chromium twice. On the first green push, the default launch found no adapter and `--enable-unsafe-webgpu` exposed SwiftShader. Use software rendering for correctness checks only.
 - **Nightly property job (`schedule`, `workflow_dispatch`)**: runs all property test targets five times with fresh random `BLUECRAFTING_PROP_SEED` values.
 
 All 64 runnable scripts in `tests/browser/` (excluding the four helpers `fixture.cjs`, `harbor.cjs`, `memory.cjs` and `runtime.cjs`) are grouped by what they require:
@@ -266,9 +266,19 @@ All 64 runnable scripts in `tests/browser/` (excluding the four helpers `fixture
 | Group | Count | Scripts | Why it runs there |
 | --- | ---: | --- | --- |
 | GitHub CI (synthetic + WebGPU) | 3 | `game-versions.cjs`, `import.cjs`, `versions.cjs` | Generates synthetic worlds and synthetic archives locally. Needs WebGPU on the runner. |
+| GitHub CI (generated client + WebGPU) | 5 | `crop.cjs`, `materials.cjs`, `restore.cjs`, `saves.cjs`, `wand.cjs` | Uses the same saves, interactions, selection bytes, item totals and icon checks as the local runs. |
 | Local only (private world + WebGPU) | 2 | `footprint.cjs`, `map.cjs` | Reads `BLUECRAFTING_WORLD` for map and footprint coverage. |
 | Local only (private world + client JAR + WebGPU) | 11 | `academy.cjs`, `buildings.cjs`, `java-world.cjs`, `loading.cjs`, `parts.cjs`, `performance.cjs`, `repeated.cjs`, `resources.cjs`, `roundtrip.cjs`, `session.cjs`, `walkthrough.cjs` | Requires the private academy world or a real Java save plus an official client JAR. `performance.cjs` also needs a quiet local machine. |
-| Local only (client JAR + WebGPU) | 48 | `box.cjs`, `bridge.cjs`, `brush.cjs`, `catalog.cjs`, `colors.cjs`, `conflict.cjs`, `containers.cjs`, `counts.cjs`, `crop.cjs`, `detection-device.cjs`, `detection-retry.cjs`, `disconnect.cjs`, `distance.cjs`, `draft.cjs`, `edges.cjs`, `focus.cjs`, `furniture.cjs`, `game.cjs`, `harvest.cjs`, `heights.cjs`, `inspect.cjs`, `interrupted.cjs`, `java-pictures.cjs`, `keyboard.cjs`, `layers.cjs`, `library.cjs`, `manage.cjs`, `materials.cjs`, `missing-recipe.cjs`, `models.cjs`, `notices.cjs`, `pictures.cjs`, `polygon.cjs`, `pots.cjs`, `preview.cjs`, `raw.cjs`, `refine.cjs`, `region.cjs`, `reload.cjs`, `restore.cjs`, `revisions.cjs`, `saves.cjs`, `seams.cjs`, `sections.cjs`, `smithy.cjs`, `terrain.cjs`, `transparency.cjs`, `wand.cjs` | Uses synthetic saves but loads vanilla models, textures or recipes from an unmodified local Java client JAR. |
+| Local only (client JAR + WebGPU) | 43 | `box.cjs`, `bridge.cjs`, `brush.cjs`, `catalog.cjs`, `colors.cjs`, `conflict.cjs`, `containers.cjs`, `counts.cjs`, `detection-device.cjs`, `detection-retry.cjs`, `disconnect.cjs`, `distance.cjs`, `draft.cjs`, `edges.cjs`, `focus.cjs`, `furniture.cjs`, `game.cjs`, `harvest.cjs`, `heights.cjs`, `inspect.cjs`, `interrupted.cjs`, `java-pictures.cjs`, `keyboard.cjs`, `layers.cjs`, `library.cjs`, `manage.cjs`, `missing-recipe.cjs`, `models.cjs`, `notices.cjs`, `pictures.cjs`, `polygon.cjs`, `pots.cjs`, `preview.cjs`, `raw.cjs`, `refine.cjs`, `region.cjs`, `reload.cjs`, `revisions.cjs`, `seams.cjs`, `sections.cjs`, `smithy.cjs`, `terrain.cjs`, `transparency.cjs` | Uses synthetic saves but loads vanilla models, textures or recipes from an unmodified local Java client JAR. |
+
+To reproduce the five 3D checks with the generated client, follow the [browser setup](#browser-regression-checks) and leave both private inputs unset. The [runtime](../tests/browser/runtime.cjs) creates a [small archive](../tests/browser/client.py) in a temporary directory for each script. It contains only generated JSON and checkerboard PNGs. The offline restarts in Saves and Restore still supply an explicit missing path. Without the synthetic option, these scripts use the local client as before.
+
+```sh
+export BLUECRAFTING_SOFTWARE_GPU=1
+for check in saves restore crop wand materials; do
+    BLUECRAFTING_SYNTHETIC_CLIENT=1 node "tests/browser/$check.cjs" || exit 1
+done
+```
 
 ## Check a running server
 

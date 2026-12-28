@@ -1,10 +1,9 @@
 const assert = require('node:assert/strict')
-const {spawn} = require('node:child_process')
+const {execFileSync, spawn} = require('node:child_process')
 const {once} = require('node:events')
 const {mkdtempSync, rmSync} = require('node:fs')
 const {tmpdir} = require('node:os')
 const {join} = require('node:path')
-const {chromium} = require('playwright-core')
 
 const origin = 'http://127.0.0.1:4317'
 
@@ -28,8 +27,11 @@ async function serve(inputs, run) {
 }
 
 async function test(run) {
+    const {chromium} = require('playwright-core')
+    const args = process.env.BLUECRAFTING_SOFTWARE_GPU === '1' ? ['--enable-unsafe-webgpu'] : []
+    const browser = await chromium.launch({executablePath:process.env.CHROME,headless:true,args,ignoreDefaultArgs:['--hide-scrollbars']})
     const dir = mkdtempSync(join(tmpdir(), 'bluecrafting-'))
-    const browser = await chromium.launch({executablePath:process.env.CHROME,headless:true,ignoreDefaultArgs:['--hide-scrollbars']})
+    const localJar = process.env.BLUECRAFTING_JAR
     const errors = []
     const remote = []
     async function pageFor(configure,deviceScaleFactor=1,viewport={width:1280,height:840}) {
@@ -50,11 +52,19 @@ async function test(run) {
         return page
     }
     try {
+        if (process.env.BLUECRAFTING_SYNTHETIC_CLIENT === '1') {
+            const jar = join(dir,'fixture.jar')
+            execFileSync('python3',[join(__dirname,'client.py'),jar])
+            // serve() still gives explicit inputs priority, including missing files on restart
+            process.env.BLUECRAFTING_JAR = jar
+        }
         console.log('Chrome',browser.version())
         await run({dir,pageFor})
         assert.deepEqual(errors,[])
         assert.deepEqual(remote,[])
     } finally {
+        if (localJar === undefined) delete process.env.BLUECRAFTING_JAR
+        else process.env.BLUECRAFTING_JAR = localJar
         await browser.close()
         rmSync(dir,{recursive:true,force:true})
     }

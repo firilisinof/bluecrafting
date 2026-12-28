@@ -138,12 +138,18 @@ jobs:
           '
 
       - name: Run self-contained synthetic browser checks
+        env:
+          BLUECRAFTING_SOFTWARE_GPU: "1"
         run: |
           export NODE_PATH="$RUNNER_TEMP/pw/node_modules"
           export CHROME="$(node -e 'console.log(require("playwright-core").chromium.executablePath())')"
           node tests/browser/import.cjs
           node tests/browser/versions.cjs
           node tests/browser/game-versions.cjs
+          for check in saves restore crop wand materials; do
+            echo "Running tests/browser/$check.cjs with the synthetic client"
+            BLUECRAFTING_SYNTHETIC_CLIENT=1 node "tests/browser/$check.cjs"
+          done
 
   nightly-properties:
     name: Nightly randomized property tests
