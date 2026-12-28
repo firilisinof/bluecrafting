@@ -11,6 +11,8 @@ pub struct Camera {
 }
 
 impl Camera {
+    pub const RADIANS_PER_PIXEL: f32 = 0.009;
+
     pub fn new(extent: [u32; 3], viewport: [f32; 2]) -> Self {
         Self {
             viewport,
@@ -31,8 +33,9 @@ impl Camera {
 
     pub fn orbit(&mut self, delta: [f32; 2], pivot: Option<u32>) {
         let keep = pivot.map(|key| (key, self.center_of(key)));
-        self.yaw = (self.yaw - delta[0] * 0.009).rem_euclid(std::f32::consts::TAU);
-        self.pitch = (self.pitch + delta[1] * 0.009).clamp(-1.568, 1.568);
+        self.yaw =
+            (self.yaw - delta[0] * Self::RADIANS_PER_PIXEL).rem_euclid(std::f32::consts::TAU);
+        self.pitch = (self.pitch + delta[1] * Self::RADIANS_PER_PIXEL).clamp(-1.568, 1.568);
         if let Some((key, [x, y])) = keep {
             let [u, v] = self.center_of(key);
             self.pan([x - u, y - v]);

@@ -102,6 +102,105 @@ async function map(page,width){
     assert.equal(await page.locator('.crop-size').innerText(),'7 × 6 × 6')
 }
 
+async function preview(page,width){
+    const btn=name=>button(page,name)
+    const keys=(...args)=>press(page,...args)
+    const canvas=page.locator('canvas')
+    const count=async()=>Number(await page.getByRole('toolbar').getAttribute('data-count'))
+    const origin=await count()
+    const seek=async(control,back=false)=>{
+        for(let i=0;i<20;i++){
+            if(await control.evaluate(el=>document.activeElement===el))return
+            await keys(back?'Shift+Tab':'Tab')
+        }
+        assert.fail('Tab did not reach '+control)
+    }
+    const pick=async()=>{
+        await focused(canvas)
+        await keys('Enter')
+        await page.locator('canvas[data-working=false]').waitFor()
+        await frames(page)
+    }
+    const overBridge=async()=>{
+        await keys('Home')
+        await keys('a',3)
+        await keys('w',4)
+        await keys('ArrowUp',2)
+        await keys('Shift+ArrowUp')
+        await frames(page)
+    }
+    const height=(await canvas.boundingBox()).height
+    const scale=(height-164)/(Math.cos(.54)*6+Math.sin(.54)*13*Math.SQRT1_2)
+    const tool=async name=>{
+        await seek(btn(name),true)
+        await keys('Enter')
+        await seek(canvas)
+    }
+    await focused(btn('← Back'))
+    await seek(canvas)
+    await overBridge()
+    await pick()
+    const label=page.locator('.pick-label')
+    await label.filter({hasText:/stone bricks X 3 Y 5 Z 2/i}).waitFor({timeout:2000})
+    await keys('=')
+    await keys('d')
+    await frames(page)
+    await keys('a')
+    await frames(page)
+    await keys('-')
+    await pick()
+    assert.match(await label.innerText(),/X 3 Y 5 Z 2/)
+    await shot(page,'aim-editor-'+width)
+
+    await tool('Wand')
+    await pick()
+    await btn('Apply').waitFor({timeout:2500})
+    assert.equal(await count(),origin)
+    await shot(page,'aim-wand-'+width)
+    await keys('Escape')
+    assert.ok(await btn('Apply').isHidden())
+    await tool('Brush')
+    await pick()
+    assert.equal(await count(),origin-1)
+    await keys('Control+z')
+    await frames(page)
+    assert.equal(await count(),origin)
+    await tool('Box')
+    await pick()
+    await keys('ArrowLeft',Math.round(scale/12))
+    await pick()
+    await page.getByText('Remove 2 blocks',{exact:true}).waitFor({timeout:2500})
+    await shot(page,'aim-box-'+width)
+    await keys('Escape',2)
+    await seek(btn('Preview'),true)
+    await keys('Enter')
+    await btn('Layers').waitFor()
+    await frames(page)
+    await focused(canvas)
+    await overBridge()
+    await pick()
+    await label.filter({hasText:/stone bricks/i}).waitFor({timeout:2000})
+    await shot(page,'aim-inspect-'+width)
+    await tab(page,btn('Materials'))
+    await tab(page,btn('Fit'))
+    await tab(page,btn('View options'))
+    await tool('Measure')
+    await pick()
+    await keys('ArrowRight',Math.round(2*scale/12))
+    await pick()
+    assert.equal(await page.locator('.measurement').innerText(),'3 blocks with 1 between')
+    await shot(page,'aim-measure-'+width)
+    await keys('Escape')
+    await tool('Layers')
+    await tab(page,btn('Materials'))
+    await tab(page,btn('Fit'))
+    await tab(page,btn('View options'))
+    const layer=page.getByRole('slider',{name:'Layer'})
+    await tab(page,layer)
+    await keys('ArrowRight')
+    assert.equal(await layer.inputValue(),'2')
+}
+
 test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     harbor(folder)
@@ -109,8 +208,9 @@ test(async({dir,pageFor})=>{
         for(const [width,height] of [[820,610],[1280,840],[1440,900],[1920,1080]]){
             const page=await pageFor(null,1,{width,height})
             await map(page,width)
+            await preview(page,width)
             await page.close()
-            console.log('Keyboard rectangle, polygon, undo, Escape and crop passed',width,height)
+            console.log('Keyboard map, crop, camera, wand, brush, box, inspect, measure and layers passed',width,height)
         }
     })
 }).catch(error=>{console.error(error);process.exitCode=1})

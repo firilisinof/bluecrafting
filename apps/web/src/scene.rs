@@ -12,7 +12,7 @@ use gloo_timers::future::TimeoutFuture;
 use leptos::{ev, html, prelude::*, task::spawn_local};
 use renderer::{Camera, Cut, Grid, Hit, Lower, Models, SceneGpu, Theme};
 
-use crate::{Icon, Project, Ui, focus};
+use crate::{Icon, Project, Ui, canvas::Crosshair, focus};
 
 fn quantity(total: u64) -> String {
     let mut digits = total.to_string();
@@ -428,6 +428,13 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     let edits = scene.edits;
     let tools = edits.tools;
     let nav = navigation::Navigation::new(scene);
+    Effect::new(move |previous: Option<bool>| {
+        let viewer = scene.viewer.get();
+        if previous.is_some_and(|last| last != viewer) {
+            focus::after_layout(canvas.get_untracked());
+        }
+        viewer
+    });
     let editing = move || !scene.viewer.get() && tools.active.get().is_some();
     Effect::new(move |_| {
         if scene.failure.with(Option::is_some) {
@@ -551,7 +558,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
     view! {
         <header class="topbar" inert=move||edits.confirm.get()>
             <div class="row">
-                <button on:click=back disabled=move||edits.busy.get()||edits.renaming.get()||tools.working.get()>{move||if library(){"Library"}else{"← Back"}}</button>
+                <button node_ref=focus::initial_button() on:click=back disabled=move||edits.busy.get()||edits.renaming.get()||tools.working.get()>{move||if library(){"Library"}else{"← Back"}}</button>
                 <edit::BuildName scene ui/>
             </div>
             <div class="row" hidden=move ||scene.viewer.get()||edits.renaming.get()||scene.failure.with(Option::is_some)>
@@ -563,12 +570,6 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             </div>
         </header>
         <section class="stage scene" inert=move||edits.confirm.get()||edits.renaming.get()>
-            <canvas node_ref=canvas hidden=move ||scene.failure.with(Option::is_some) aria-label="3D preview" data-ready=move ||(scene.ready.get() && edits.detection.progress.get().is_none()).to_string()
-                data-layer=move ||scene.presented.get().map(|n|n.to_string())
-                data-faces=move ||scene.faces.get() data-working=move||tools.working.get().to_string() class:editing=editing class:dragging=move ||nav.dragging()
-                on:pointerdown=move|e|nav.down(canvas,e) on:pointermove=move|e|nav.motion(e) on:pointerup=move|e|nav.up(e)
-                on:pointercancel=move|_|nav.cancel() on:lostpointercapture=move|_|nav.cancel()
-                on:contextmenu=move |e|e.prevent_default() on:wheel=move|e|nav.wheel(e)/>
             <div class="building center" hidden=move ||scene.ready.get()||scene.failure.get().is_some()>
                 <span>"Preparing 3D preview"</span>
                 <progress aria-label="Preparing 3D preview" max="100" value=move ||scene.progress.get().max(2)></progress>
@@ -599,14 +600,25 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
                     on:click=move |_|{scene.layers.set(true);scene.schedule()}><Icon name="layers"/>"Layers"</button>
                 <InspectTools scene/>
             </div>
-            <LayerTools scene/>
+            <span id="preview-keys" hidden>"Arrows aim. Hold Shift to move one pixel. W and S tilt, A and D turn. Plus and minus zoom. Enter picks the block at the crosshair. Home fits the model."</span>
+            <canvas node_ref=canvas hidden=move ||scene.failure.with(Option::is_some) aria-label="3D preview"
+                role="application" aria-describedby="preview-keys" tabindex=move||if usable(){0}else{-1}
+                data-ready=move ||(scene.ready.get() && edits.detection.progress.get().is_none()).to_string()
+                data-layer=move ||scene.presented.get().map(|n|n.to_string())
+                data-faces=move ||scene.faces.get() data-working=move||tools.working.get().to_string() class:editing=editing class:dragging=move ||nav.dragging()
+                on:keydown=move |e|nav.key(e)
+                on:pointerdown=move|e|nav.down(canvas,e) on:pointermove=move|e|nav.motion(e) on:pointerup=move|e|nav.up(e)
+                on:pointercancel=move|_|nav.cancel() on:lostpointercapture=move|_|nav.cancel()
+                on:contextmenu=move |e|e.prevent_default() on:wheel=move|e|nav.wheel(e)/>
+            <div class="crosshair" aria-hidden="true"><Crosshair/></div>
             <materials::Panel scene/>
             <div class="scene-nav row" class:viewer=move ||scene.viewer.get() hidden=move ||!usable()>
                 <section::Scrub scene/>
-                <small hidden=move ||scene.viewer.get()||scene.section.get().is_some()>{move||crate::details([
+                <small class="pointer-help" hidden=move ||scene.viewer.get()||scene.section.get().is_some()>{move||crate::details([
                     if editing(){"Right-drag to orbit"}else{"Drag to orbit"}, "Shift-drag to pan", "Scroll to zoom"
                 ])}</small>
-                <button hidden=move ||scene.viewer.get() title="Reset camera" on:click=move |_|scene.reset()>"Fit"</button>
+                <small class="keyboard-help" hidden=move ||scene.viewer.get()||scene.section.get().is_some()>{crate::details(["Arrows to aim","WASD to turn","Enter to pick"])}</small>
+                <button title="Reset camera" on:click=move |_|scene.reset()>"Fit"</button>
                 <button aria-expanded=move ||scene.options.get().to_string() aria-controls="view-options"
                     on:click=move |_|{edits.detection.menu.set(false);tools.menu.set(false);scene.options.update(|v| *v = !*v)}>"View options"</button>
                 <div id="view-options" class="view-options panel" hidden=move ||!scene.options.get()>
@@ -625,9 +637,9 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
                     </label>
                     <button aria-pressed=move ||scene.simplified.get().to_string()
                         on:click=move |_|{scene.simplified.update(|v| *v = !*v);scene.schedule()}>"Simple colors"</button>
-                    <button hidden=move ||!scene.viewer.get() title="Reset camera" on:click=move |_|scene.reset()>"Fit"</button>
                 </div>
             </div>
+            <LayerTools scene/>
         </section>
         <div class="confirm-overlay" hidden=move||!edits.confirm.get() role="dialog" aria-modal="true" aria-labelledby="discard-title">
             <section class="confirm">

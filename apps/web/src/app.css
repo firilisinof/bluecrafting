@@ -242,6 +242,10 @@ canvas:focus-visible ~ .key-hint { display:block; }
 .crop-result progress { width:128px; background:var(--button); }
 .crop-size { color:var(--chalk-muted); white-space:nowrap; }
 .scene-nav { position:absolute; bottom:16px; right:16px; }
+.scene-nav .keyboard-help, canvas:focus-visible ~ .scene-nav .pointer-help { display:none; }
+@media (min-width:1100px) {
+    canvas:focus-visible ~ .scene-nav .keyboard-help { display:block; }
+}
 .scene-nav small, .empty-scene, .pick-label {
     padding:7px 12px;
     background:var(--paper-deep);
