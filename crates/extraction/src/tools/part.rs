@@ -416,7 +416,7 @@ pub(super) fn select(work: &Work, seed: u32, wand: Wand, hit: Option<Position>) 
             });
         }
     }
-    if faces.patch.is_none() {
+    if faces.patch.is_none() && faces.open_above(start) {
         if let Some(cap) = roof::dome(&faces, start, wand) {
             return cap;
         }
@@ -443,9 +443,11 @@ pub(super) fn select(work: &Work, seed: u32, wand: Wand, hit: Option<Position>) 
                 }
             }
         }
-        if let Some(cap) = pinnacle(&faces, start, span == Span::Panel, wand) {
-            return cap;
-        }
+    }
+    if faces.patch.is_none()
+        && let Some(cap) = pinnacle(&faces, start, span == Span::Panel, wand)
+    {
+        return cap;
     }
     if let Some(plane) = best {
         return plane.follow(&faces, start, span, wand);

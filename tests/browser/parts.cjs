@@ -56,6 +56,12 @@ const panel=(_,x,y,z)=>x>=653&&x<=654&&y>=97&&y<=103&&z===854
 // read across each row from the base to the peak, leaving the shutters and openings out
 const east=['#..######','##.######','#########','#########','##.####.#','##.####..','########.','..#####..','....#....']
 const gable=(_,x,y,z)=>x===654&&east[y-97]?.[z-846]==='#'
+// inclusive runs across the eastern landing and the narrow stairwell inside the tower
+const run=(x,[lo,hi]=[])=>x>=lo&&x<=hi
+const landingRows=[[598,598],[597,599],[597,601],[596,601],[596,601],[597,599],[598,598]]
+const stairCourses=[[593,595],[593,594],[593,593],[593,594],[594,594]]
+const landing=(_,x,y,z)=>y===97&&run(x,landingRows[z-889])
+const stairs=(_,x,y,z)=>z===891&&run(x,stairCourses[y-98])
 function dome(at,x,y,z){
     if(!at(x,y,z).includes('deepslate'))return false
     for(let i=y+1;i<=109;i++)if(at(x,i,z).includes('deepslate'))return false
@@ -106,6 +112,7 @@ test(async({dir,pageFor})=>{
         ])
         await small(await desktop(),[582,94,879],[608,109,905],[
             [700,360,92,dome],[745,398,92,dome],[655,397,92,dome],
+            [780,560,25,landing],[735,530,9,stairs],
         ])
         const page=await desktop()
         const [path,data]=await Promise.all([enter(page,min,max),page.waitForResponse(r=>r.url().endsWith('/data'))])

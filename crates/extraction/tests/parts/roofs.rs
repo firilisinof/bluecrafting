@@ -193,3 +193,41 @@ fn a_low_plinth_does_not_turn_the_floor_into_a_dome() {
         });
     }
 }
+
+#[test]
+fn steps_on_four_sides_stay_separate_from_a_platform_indoors_and_out() {
+    let b = Bounds::from_corners([-7, -7], [7, 7], 0, 11);
+    for covered in [false, true] {
+        for (top, step) in [
+            ("lower", "tread"),
+            ("spruce_planks", "inverted"),
+            ("spruce_planks", "tread"),
+        ] {
+            let v = roof(b, |[x, y, z]| {
+                let r = x.abs().max(z.abs());
+                if covered && y == 11 {
+                    "glass"
+                } else if r <= 4 && y == 3 {
+                    top
+                } else if r <= 4 && y < 3 {
+                    "spruce_planks"
+                } else if (5..=7).contains(&r) && y == 7 - r {
+                    step
+                } else {
+                    "air"
+                }
+            });
+            let cells = v.expand();
+            let sel = Selection::new(&v);
+            let w = work(&v, &cells, &sel);
+            for p in [[0, 3, 0], [4, 3, -4], [2, 3, 0], [-4, 3, 1]] {
+                let selected = w
+                    .wand_face(b.offset(p), Wand::default(), Some([0, 1, 0]))
+                    .unwrap();
+                check(&w, &selected, |[x, y, z]| {
+                    y == 3 && x.abs().max(z.abs()) <= 4
+                });
+            }
+        }
+    }
+}

@@ -53,6 +53,13 @@ impl Tile {
 }
 
 impl Faces<'_> {
+    // an indoor stair or floor can have the same profile as a roof
+    pub(super) fn open_above(&self, [x, y, z]: Position) -> bool {
+        let top = self.work.bounds.max[1].min(self.work.volume.bounds.max[1]);
+        // a steep riser can have one tile immediately above it
+        (y + 2..=top).all(|h| self.at([x, h, z]).is_none_or(|b| b.tile.leaves))
+    }
+
     pub(super) fn roof(&self, p: Position, normal: Position) -> Option<Tile> {
         let b = self.at(p)?;
         if b.post
@@ -146,6 +153,11 @@ pub(super) fn dome(faces: &Faces, start: Position, wand: Wand) -> Option<Targets
                 samples.push((q, other));
             }
         }
+    }
+    // a broad level platform can have a flight of stairs on every side
+    let crown = samples.iter().filter(|(_, h)| *h >= peak - 1).count();
+    if 4 * crown >= samples.len() {
+        return None;
     }
     // an isolated step on a flat floor has no intermediate course
     let low = samples.iter().map(|&(_, h)| h).min()?;

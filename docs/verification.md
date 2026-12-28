@@ -164,7 +164,7 @@ Restore uses the synthetic cliff house. Exclude the cliff and one basement posit
 
 Wand checks opposite stairs, four matching modes, exact and truncated limits, direction, filter and sections. Brush compares fast and reversed strokes on a wall with two more rows behind it, including a gap. It checks interruption, repeated passes over the same block and clearing overrides. Box compares picked, dragged and typed corners, checks invalid entries and steps through mixed decisions with Undo and Redo.
 
-Refine checks a 91-block pitched roof, a mixed wall, adding and subtracting picks, growth, shrinking, the block limit and recovery from an empty result. Parts uses the original five academy clicks and nine clicks on the lodge and round tower at 1440 × 900. On the small buildings, accept both proposed heights, check every changed position against the roof and wall labels, undo each edit and compare every material total.
+Refine checks a 91-block pitched roof, a mixed wall, adding and subtracting picks, growth, shrinking, the block limit and recovery from an empty result. Parts uses the original five academy clicks and eleven clicks on the lodge and round tower at 1440 × 900. On the small buildings, accept both proposed heights, check every changed position against the roof, wall, landing and stair labels, undo each edit and compare every material total.
 
 Polygon draws and fixes a crossing, pans and resizes, checks the entire mask and two frames, retries manually, restores a block beyond the outline and reopens it without the original world. The server rejects edits that change the underlying footprint.
 

@@ -252,3 +252,12 @@ The first wand recognized a full block of rise per column. On an ordinary half p
 - Compared every edited position. Undo returned the original decisions and totals after each click. In a separate native check, picked each of the 249 tiles with the top and each of the four horizontal normals supplied. All 1,245 selections matched their respective labels. The five original academy clicks stayed at 32, 18, 45, 168 and 150.
 - The [geometry tests](../../crates/extraction/tests/parts/roofs.rs) exercise four directions, mixed slabs and stairs, steep roofs with and without vertical risers, a dome with an opening, hidden blocks, filters, limits and a section. A raised plinth initially made a flat floor act like a dome. Checking for an intermediate height separated the two. The [browser example](../../tests/browser/refine.cjs) matched all 91 roof blocks up to the shared ridge. Reviewed the outline and result. The opposite slope, lights and walls stay intact.
 - Irregular pitches, adjoining surfaces and domes with unrelated materials can still need Add pick or Subtract pick. Next are the full regression and performance checks and independent milestone review.
+
+### M10.4 / 2026-12-28 / Floor and stair separation
+
+On the round tower, the wand from `e14691f` took 138 blocks from either the stone landing or an interior stair. The connected steps have an intermediate height, just like a shallow dome. The same issue reproduced on an outdoor platform surrounded by stairs.
+
+- Check for overhead cover before trying sloped roofs or domes. A broad level top with steps on every side also fails the dome check. Leave one block of headroom for a steep roof's lower riser.
+- In the same 1440 × 900 view, (780, 560) now selects 25 positions at Y 97 on the eastern landing. The pick at (735, 530) selects the nine blocks of the stairwell at Z 891. The [browser replay](../../tests/browser/parts.cjs) verifies each position and undoes both edits. The lower entrance steps stay in place.
+- Checked platforms with both stair orientations and three courses down on all four sides. Repeated with and without a glass ceiling. The 14 part tests and both Clippy targets passed. The 1,245 roof probes, all nine prior small-building clicks and the five original academy clicks still match. Reviewed the edited views alongside the outlines.
+- Next, repeat the full browser suite and speed checks for the milestone review.
