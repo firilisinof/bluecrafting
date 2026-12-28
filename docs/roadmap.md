@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Status** Version 1.0 is released. [M09 passed](milestones/09-minecraft-versions.md#final-review) with all 19 Java releases. Next is the terrain detector comparison in [M10.3](milestones/10-selection.md#tasks).
+**Status** Version 1.0 is released. [M09 passed](milestones/09-minecraft-versions.md#final-review) with all 19 Java releases. Next is the reserved evaluation of the selected [M10.3 detector](milestones/10-selection.md#evidence).
 
 Start with the [agent guide](README.md). Take the milestones in this order. The approved [interface](specifications/user-interface.md) and the [decisions](decisions/README.md) still apply unless a newer decision replaces them.
 

@@ -105,7 +105,8 @@ if(require.main===module)test(async({dir,pageFor})=>{
         const far=await gold(page)
         await shot(page,'distant-marks')
         await outline(page,min,max,()=>shot(page,'distant-preview'))
-        await page.mouse.move(453,445)
+        // the upper tower now connects to masonry, the piers under the arches are still uncertain
+        await page.mouse.move(589,553)
         for(let i=0;i<2;i++){
             const event=page.evaluate(()=>new Promise(resolve=>document.querySelector('canvas').addEventListener('wheel',()=>resolve(true),{once:true})))
             await page.mouse.wheel(0,-325)

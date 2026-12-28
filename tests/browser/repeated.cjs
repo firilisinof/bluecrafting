@@ -42,10 +42,10 @@ async function icons(page,n){
 async function materials(page){
     await button(page,'Materials').click()
     if(await tab(page).getAttribute('aria-selected')==='true')await tab(page,'Blocks').click()
-    await icons(page,252)
+    await icons(page,251)
     await tab(page).click()
     await icons(page,93)
-    assert.match(await page.getByRole('tabpanel').innerText(),/173,374/)
+    assert.match(await page.getByRole('tabpanel').innerText(),/170,807/)
     await page.keyboard.press('Escape')
 }
 
@@ -102,7 +102,7 @@ test(async({dir,pageFor})=>{
             await outline(page,min,max)
             world=await page.locator('main').getAttribute('data-world')
         }
-        console.log(tabs?'Same guide, both tabs repeatedly':editing?'Library edit, detect, remove, undo, save, 252 items, 93 resources and 10 cuts':'Full crop from map, pick and 10 cuts')
+        console.log(tabs?'Same guide, both tabs repeatedly':editing?'Library edit, detect, remove, undo, save, 251 items, 93 resources and 10 cuts':'Full crop from map, pick and 10 cuts')
         for(let i=1;i<=rounds;i++){
             const start=performance.now()
             if(tabs)await materials(page)

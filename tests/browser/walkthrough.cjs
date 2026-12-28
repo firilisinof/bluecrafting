@@ -130,7 +130,7 @@ async function inspectStair(page){
 async function correct(page,path){
     const baseline=await preview(page,path)
     const total=await count(page)
-    assert.equal(total,294772)
+    assert.equal(total,282360)
     assert.equal(baseline.bytes.length,9527516)
     await inspectStair(page)
     await section(page,'Z',1199)
@@ -146,28 +146,34 @@ async function correct(page,path){
         await label.filter({hasText:/andesite · X 690 · Y 134 · Z 1199 · Uncertain/i}).waitFor({timeout:2000})
         assert.ok(await button(page,'Undo').isDisabled())
     }
+    // only one of these six grass blocks still needs correction
+    for(let x=692;x<=697;x++)assert.equal(baseline.bytes[key(x,133,1199)],x===696?3:2)
+    await button(page,'Terrain').click()
+    await frames(page)
     await page.mouse.click(...cliff)
-    await label.filter({hasText:/grass block · X 695 · Y 133 · Z 1199 · Uncertain/i}).waitFor({timeout:2000})
+    await label.filter({hasText:/grass block · X 695 · Y 133 · Z 1199 · Excluded/i}).waitFor({timeout:2000})
 
     await button(page,'Wand').click()
     await page.mouse.click(...cliff)
     await check(page,6)
     await apply(page)
-    assert.equal(await count(page),total-6)
+    assert.equal(await count(page),total-1)
     await page.keyboard.press('Escape')
+    await button(page,'Terrain').click()
+    await frames(page)
     await button(page,'Remove').click()
     await page.mouse.click(...footing)
-    await page.locator('.edit-tools[data-count="'+(total-7)+'"]').waitFor({timeout:2000})
+    await page.locator('.edit-tools[data-count="'+(total-2)+'"]').waitFor({timeout:2000})
     await button(page,'Add').click()
     await page.mouse.click(...footing)
-    await page.locator('.edit-tools[data-count="'+(total-6)+'"]').waitFor({timeout:2000})
+    await page.locator('.edit-tools[data-count="'+(total-1)+'"]').waitFor({timeout:2000})
     await page.keyboard.press('Escape')
-    for(const n of [7,6,0]){
+    for(const n of [2,1,0]){
         await button(page,'Undo').click()
         assert.equal(await count(page),total-n)
     }
     assert.ok((await preview(page,path)).bytes.equals(baseline.bytes),'three undos restore every suggestion')
-    for(const n of [6,7,6]){
+    for(const n of [1,2,1]){
         await button(page,'Redo').click()
         assert.equal(await count(page),total-n)
     }
@@ -181,7 +187,9 @@ async function correct(page,path){
     await check(page,1)
     await apply(page)
     await page.keyboard.press('Escape')
-    assert.equal(await count(page),total-3)
+    // the flower and its support were excluded, the step was already included
+    assert.equal(baseline.bytes[key(651,131,1250)],3)
+    assert.equal(await count(page),total+1)
     const expected=Buffer.from(baseline.bytes)
     for(let x=692;x<=697;x++)expected[key(x,133,1199)]|=8
     for(const p of [[690,134,1199],[700,133,1199],[700,134,1199],[651,131,1250]])expected[key(...p)]|=16
@@ -190,10 +198,10 @@ async function correct(page,path){
         if(await toggle.getAttribute('aria-pressed')!==String(show))await toggle.click()
         const result=await preview(page,path)
         assert.ok(result.bytes.equals(expected),'unexpected decisions with Terrain '+show)
-        assert.equal(result.totals.grass_block,11581)
-        assert.equal(result.totals.cornflower,154)
-        assert.equal(result.totals.andesite,7697)
-        assert.equal(result.totals.stone,114856)
+        assert.equal(result.totals.grass_block,8086)
+        assert.equal(result.totals.cornflower,133)
+        assert.equal(result.totals.andesite,7702)
+        assert.equal(result.totals.stone,112288)
     }
     await button(page,'Box').click()
     await button(page,'Remove').click()
@@ -208,7 +216,7 @@ async function correct(page,path){
     await Promise.all([page.waitForResponse('**/terrain/2/result'),rerun(page)])
     await ready3d(page)
     assert.ok((await preview(page,path)).bytes.equals(expected),'empty selection, Undo and another detection kept the edits')
-    console.log('Removed six cliff blocks, corrected footing, undid and redid three groups, restored garden and step, disabled empty Save and redetected. Included',await count(page))
+    console.log('Marked six cliff blocks, corrected footing, undid and redid three groups, restored garden and pinned step, disabled empty Save and redetected. Included',await count(page))
     await change(page,await page.locator('.topbar strong').innerText(),name)
     const saved=await store(page)
     assert.equal(saved.name,name)
@@ -278,10 +286,10 @@ async function supplies(page,path){
     const all=await report(page,path),slice=await report(page,path,layer-1),below=await report(page,path,layer-2)
     assert.equal(totals(all).cobblestone_stairs,558)
     assert.equal(totals(slice).cobblestone_stairs,3)
-    assert.equal(totals(slice).stone,945)
-    assert.equal(raw(all).cobblestone,173375)
-    assert.equal(raw(all).coal,23193)
-    assert.equal(raw(slice).cobblestone,1176)
+    assert.equal(totals(slice).stone,948)
+    assert.equal(raw(all).cobblestone,170807)
+    assert.equal(raw(all).coal,22873)
+    assert.equal(raw(slice).cobblestone,1179)
     assert.equal(raw(slice).coal,164)
     await button(page,'Materials').click()
     await compareRows(page,slice.items)
@@ -339,7 +347,7 @@ async function reopen(page,state){
     await check(page,1)
     await apply(page)
     const changed=Buffer.from(state.expected)
-    changed[key(695,133,1199)]=3|16
+    changed[key(695,133,1199)]=2|16
     assert.ok((await preview(page,revision)).bytes.equals(changed))
     const saved=await store(page)
     assert.equal(saved.id,state.saved.id)
@@ -355,7 +363,7 @@ async function reopen(page,state){
     const final=origin+'/api/worlds/'+(await result.json()).job+'/crops/1'
     assert.ok((await decisions(page,final)).equals(changed))
     assert.ok((await (await page.request.get(final+'/data')).body()).equals(state.volume))
-    assert.equal(totals(await report(page,final)).grass_block,11582)
+    assert.equal(totals(await report(page,final)).grass_block,8087)
     await button(page,'Library').click()
     await menu(page,renamed,'Delete')
     const deletion=page.waitForResponse(r=>r.request().method()==='DELETE'&&r.url().includes('/api/builds/'))

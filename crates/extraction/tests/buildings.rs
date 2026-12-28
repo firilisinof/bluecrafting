@@ -156,7 +156,7 @@ impl Site {
         Bounds::from_corners([-12, -10], [12, 10], self.bottom, 10)
     }
 
-    fn score(&self) {
+    fn score(&self) -> (u32, u32, u32) {
         let bounds = self.bounds();
         let v = support::volume(bounds, |p| match (self.block)(p) {
             Build(id) | Outside(id) => id,
@@ -177,6 +177,7 @@ impl Site {
             "{} missed {missed}, extra {extra}, uncertain {uncertain}",
             self.name
         );
+        (missed, extra, uncertain)
     }
 }
 
@@ -208,8 +209,11 @@ fn label_inventory() {
 
 #[test]
 fn labeled_buildings() {
-    for s in CALIBRATION {
-        s.score();
+    // count both kinds of error and keep an eye on changes in confidence
+    let uncertain = [16, 376, 27, 162, 166];
+    assert_eq!(CALIBRATION.len(), uncertain.len());
+    for (s, u) in CALIBRATION.iter().zip(uncertain) {
+        assert_eq!(s.score(), (0, 0, u), "{}", s.name);
     }
 }
 

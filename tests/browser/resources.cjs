@@ -81,8 +81,8 @@ if(require.main===module)test(async({dir,pageFor})=>{
         // separate calculation for the default footprint and suggestions
         assert.equal(before.resources.length,93)
         const amounts=raw(before)
-        for(const [id,n] of Object.entries({cobblestone:173374,andesite:26166,coal:23193,
-            cobbled_deepslate:15154,clay_ball:13355,sand:5223,oak_log:2499})){
+        for(const [id,n] of Object.entries({cobblestone:170807,andesite:26171,coal:22873,
+            cobbled_deepslate:15165,clay_ball:13355,sand:5223,oak_log:2451})){
             assert.equal(amounts[id],n,id)
         }
         await page.close()
@@ -105,7 +105,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
         assert.ok(await panel.evaluate(el=>el.clientWidth===el.scrollWidth&&el.scrollHeight>el.clientHeight))
         const shown=await panel.locator('.item-rows li').evaluateAll(rows=>rows.map(r=>[r.children[1].innerText,r.children[2].innerText]))
         assert.deepEqual(shown,before.resources.map(r=>[r.name,r.total.toLocaleString('en-US')]))
-        assert.deepEqual(shown.slice(0,3),[['Cobblestone','173,374'],['Andesite','26,166'],['Coal','23,193']])
+        assert.deepEqual(shown.slice(0,3),[['Cobblestone','170,807'],['Andesite','26,171'],['Coal','22,873']])
         console.log('First three rows in the saved guide',shown.slice(0,3))
         console.log('Offline guide showed all',shown.length,'names, icons and grouped totals at 820 px')
         console.log('Identical resources, items and notices on restart with both inputs disconnected')

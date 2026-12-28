@@ -119,6 +119,7 @@ node tests/browser/wand.cjs
 node tests/browser/brush.cjs
 node tests/browser/box.cjs
 node tests/browser/restore.cjs
+node tests/browser/buildings.cjs
 node tests/browser/academy.cjs
 node tests/browser/walkthrough.cjs
 node tests/browser/loading.cjs
@@ -142,9 +143,11 @@ Terrain uses the cliff house to verify the default suggestion, a manual start, c
 
 Sections samples adjacent uncertain and removed faces on light calcite and dark deepslate. It checks all three axes, picks, signed coordinates and the selection and totals with Terrain and Show below. Save with a section active and check the full thumbnail and guide for stray marks. Distance compares the marks at fit and close up on an original two-tower gatehouse. Preview all the included blocks at fit and at 26 pixels per block, compare the stone colors and check that Cancel restores the original image exactly.
 
+Buildings draws the [lodge, round tower and academy](milestones/10-selection.md#baseline) in separate browser pages without typing either height. Check both endpoints, the exact included and uncertain counts, a second detection, material totals and the layer range.
+
 Academy compares detection with hand labels from the private ZIP at Z 1,199. The path includes grass along its edges. The hill sample omits a torch and the pillars omit leaves. Cross-check an upright slice through the tower at X 704. Use a separate comparison at Z 1,250 for the mixed foundation, high walk, natural rock and the edge of a sloped path. Count the material inside the mixed foundation as part of the build, including ore. Exclude soil under the path. Use Box to exclude the entire revealed crop. Compare the count and history size across Undo and Redo. Revert that edit, correct only the disagreements, rerun detection and save. Disconnect both inputs, restart and compare the crop, all decisions, both sets of labels and all material totals. Keep world data outside the repository.
 
-Walkthrough uses the private ZIP with a fresh library. Cancel the import, retry, crop the tower and extend it to include the cliff. Compare the geometry of an upside-down stair with the stored block state. Check the pick in each quadrant of a section. Remove a strip of cliff with Wand. Undo and redo the corrections, add a garden and a step, empty the selection and recover. Save, use the layer slider and pick the stair again from below. Compare both tabs at both scopes, restart with neither input, check every byte of the crop and decisions and repeat the inspection and material checks. Rename, edit, cancel a deletion and then confirm it. Use Missing-recipe and Smithy for the unknown conversion cases.
+Walkthrough uses the private ZIP with a fresh library. Cancel the import, retry, crop the tower and extend it to include the cliff. Compare the geometry of an upside-down stair with the stored block state. Check the pick in each quadrant of a section. Reveal the terrain and mark all six blocks of a grassy strip with Wand. Five are already excluded. Undo and redo the corrections, add a garden and a step, empty the selection and recover. Save, use the layer slider and pick the stair again from below. Compare both tabs at both scopes, restart with neither input, check every byte of the crop and decisions and repeat the inspection and material checks. Rename, edit, cancel a deletion and then confirm it. Use Missing-recipe and Smithy for the unknown conversion cases.
 
 Loading cancels the real academy mesh upload at a partial progress report and checks the restored outline and cancellation of the old crop. Open the selection again. Hold the reply from a real pass of Detect terrain while orbiting, panning and zooming. Cancel, release the older reply, compare all selection bytes and totals and verify the original pick after Fit.
 
@@ -199,7 +202,7 @@ Run `node tests/browser/performance.cjs` with the same environment as the browse
 
 The standard viewport is 1280 × 840 at display scale 1. Repeat with `SCALE=2 ONLY=academy` and then with `LARGE=1 SCALE=2 ONLY=academy` for 1920 × 1200 at scale 2. Add `SAMPLES=1` to log individual timings for pooling across runs. Keep the M03 wall times, which include polling for controls. For a closer estimate of cold map and preview times, the test also measures in the page from the click to the frame after the GPU finishes drawing all visible tiles or the completed preview. Count WebGPU vertex buffer allocations separately from resident memory.
 
-Run `node tests/browser/repeated.cjs` for 36 consecutive visits to the original academy crop from the same map. Pick (677, 201, 1204), preview and scrub ten times per visit. Run again with `EDIT=1` to reopen a saved build in Edit, rerun detection, exclude one block, undo, save, open both materials tabs and make the same cuts. Use `TABS=1` instead to open Materials, show all 252 item and 93 resource pictures, then close the panel in one guide. Both modes check that later cycles reuse the first set of pictures. Use `ROUNDS` to change the number of cycles. Sample in the editor after returning from Preview or in the saved viewer after the last cut. Each sample records elapsed milliseconds, DOM and listener counts, heap and Wasm bytes and resident MiB after a requested collection. Chrome and local test instrumentation also use memory. The sampled maxima can miss transient peaks.
+Run `node tests/browser/repeated.cjs` for 36 consecutive visits to the original academy crop from the same map. Pick (677, 201, 1204), preview and scrub ten times per visit. Run again with `EDIT=1` to reopen a saved build in Edit, rerun detection, exclude one block, undo, save, open both materials tabs and make the same cuts. Use `TABS=1` instead to open Materials, show all 251 item and 93 resource pictures, then close the panel in one guide. Both modes check that later cycles reuse the first set of pictures. Use `ROUNDS` to change the number of cycles. Sample in the editor after returning from Preview or in the saved viewer after the last cut. Each sample records elapsed milliseconds, DOM and listener counts, heap and Wasm bytes and resident MiB after a requested collection. Chrome and local test instrumentation also use memory. The sampled maxima can miss transient peaks.
 
 For a memory control, compare the following in a fresh Chrome profile. The test saves the detected academy, restarts without either input and opens the same two lists on each pass. It uses a headless browser pipe so it can leave the DevTools Network domain off. The second command turns recording on. Both intercept HTTP and HTTPS and reject requests outside the local origin. The third repeats the entire editing cycle with recording off. These controls use scripted button clicks. Use them to check memory. For user-facing timing, use the same Playwright actions as the earlier runs.
 
@@ -226,6 +229,8 @@ cargo test --locked -p minecraft --bin terrain_probe same_floor -- --nocapture
 ```
 
 The first command writes a synthetic Java 1.21 region to memory, reads it back and compares a tentative terrain rule with hand-labeled blocks. It reports missed construction and retained terrain separately. It needs no game files. The second command checks the current detector on the same labels at three different origins, including across chunk and section boundaries.
+
+For the current detector run `cargo test --locked -p extraction --test terrain` and `cargo test --locked -p extraction --test buildings -- --nocapture`. The latter checks all five calibration buildings individually. The two reserved cases have a separate, ignored test. Do not use their scores to tune the detector.
 
 ## Check a running server
 

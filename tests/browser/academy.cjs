@@ -74,7 +74,7 @@ function audit(at,bytes){
     assert.equal(built,616)
     assert.equal(land,2401)
     assert.equal(errors.filter(e=>e.keep).length,0)
-    assert.ok(errors.length<=22)
+    assert.ok(errors.length<=6)
     let extra=0
     for(let z=1186;z<=1227;z++)for(let y=136;y<=180;y++){
         if(['air','cave_air','void_air'].includes(at(704,y,z)))continue
@@ -85,7 +85,7 @@ function audit(at,bytes){
     return errors
 }
 
-// second slice, labeled only after freezing the detector
+// second slice, first scored after freezing the 1.0 detector
 function holdout(at,bytes){
     const errors=[]
     const totals=[0,0]
@@ -108,7 +108,7 @@ function holdout(at,bytes){
     const missed=errors.filter(e=>e.keep).length
     assert.deepEqual(totals,[1967,847])
     console.log('Holdout missed',missed,'of',totals[1],'retained',errors.length-missed,'of',totals[0])
-    assert.ok(missed<=3&&errors.length-missed<=36)
+    assert.equal(errors.length,0)
     return errors
 }
 
@@ -160,6 +160,8 @@ if(require.main===module)test(async({dir,pageFor})=>{
         raw=await data.body()
         const at=index(raw)
         const initial=await preview(page,crop)
+        assert.equal(initial.bytes.filter(n=>n===3).length,60865)
+        assert.equal(await count(page),282360)
         const errors=[...audit(at,initial.bytes),...holdout(at,initial.bytes)]
         await section(page,'X',704)
         await button(page,'Terrain').click()

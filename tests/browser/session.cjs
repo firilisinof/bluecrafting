@@ -39,12 +39,12 @@ async function exercise(edit){
         await click('Edit')
         await wait('canvas[data-ready=true]')
         const count=()=>Number(sel('.edit-tools').dataset.count)
-        assert(count()===294772,'original')
+        assert(count()===282360,'original')
         await click('Terrain options')
         await click('Detect terrain')
         await wait('canvas[data-ready=false]')
         await wait('canvas[data-ready=true]')
-        assert(count()===294772,'redetection')
+        assert(count()===282360,'redetection')
         await click('Box')
         await click('Box options')
         for(const label of ['From','To']){
@@ -54,9 +54,9 @@ async function exercise(edit){
         }
         await click('Select box')
         await click('Apply')
-        await see(()=>count()===294771)
+        await see(()=>count()===282359)
         await click('Undo')
-        await see(()=>count()===294772)
+        await see(()=>count()===282360)
         await click('Save')
         await see(()=>btn('Library'))
     }
@@ -72,10 +72,10 @@ async function exercise(edit){
     }
     await click('Materials')
     await click('Blocks')
-    await icons(252)
+    await icons(251)
     await click('Raw resources')
     await icons(93)
-    assert(sel('#material-items').innerText.includes('173,374'),'raw report')
+    assert(sel('#material-items').innerText.includes('170,807'),'raw report')
     await click('Materials')
     if(edit){
         await click('Layers')

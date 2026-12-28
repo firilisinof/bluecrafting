@@ -44,7 +44,7 @@ impl Ground {
                 || matches!(sides[other], Kind::Stone | Kind::Upright)
                     && cells[other]
                         .and_then(|k| self.sides(k)[other])
-                        .is_some_and(|k| self.cells[k].open());
+                        .is_some_and(|k| self.cells[k].open() || self.cells[k] == Kind::Earth);
         }
         false
     }
@@ -80,13 +80,16 @@ impl Ground {
                     self.cells[key] = Kind::Upright;
                 }
             }
-            if self.cells[key] == Kind::Built {
+            if self.cells[key].placed() {
                 start[col] = start[col].min(y as u16);
             }
         }
         // protect the neighborhood of manufactured blocks from the cave and tree passes
         let mut near = start.clone();
         for (i, &height) in start.iter().enumerate() {
+            if i % 32768 == 0 {
+                progress(36 + (4 * i / plane) as u8)?;
+            }
             if height == u16::MAX {
                 continue;
             }
@@ -101,17 +104,5 @@ impl Ground {
             }
         }
         Ok(near)
-    }
-
-    pub fn foundation(&self, key: usize) -> bool {
-        let above = key + self.plane();
-        self.cells.get(above) == Some(&Kind::Upright)
-            || self.cells[key] == Kind::Earth
-                && above < self.cells.len()
-                && self
-                    .sides(above)
-                    .into_iter()
-                    .flatten()
-                    .any(|k| self.cells[k].wall())
     }
 }

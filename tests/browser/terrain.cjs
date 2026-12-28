@@ -74,7 +74,8 @@ if(require.main===module)test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     basement(folder)
     const all={stone:1884,stone_bricks:120,stone_brick_stairs:6}
-    const expected={...all,stone:127}
+    // three 6 by 6 stone planes, including the uncertain cellar floor
+    const expected={...all,stone:108}
     await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor(p=>p.addInitScript(()=>{
             const create=GPUDevice.prototype.createBuffer
@@ -96,8 +97,8 @@ if(require.main===module)test(async({dir,pageFor})=>{
         assert.equal(proposed.bytes[key(-2,-1,-2)],3,'buried floor is uncertain')
         assert.equal(proposed.bytes[key(-4,1,-1)],1)
         assert.equal(proposed.bytes[key(5,2,6)],2)
-        assert.equal(proposed.bytes.filter(n=>n===2).length,1757)
-        assert.equal(proposed.bytes.filter(n=>n===3).length,127)
+        assert.equal(proposed.bytes.filter(n=>n===2).length,1776)
+        assert.equal(proposed.bytes.filter(n=>n===3).length,36)
         await button(page,'Terrain').click()
         await frames(page)
         await shot(page,'terrain-revealed')

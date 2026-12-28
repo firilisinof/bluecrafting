@@ -269,3 +269,126 @@ fn sharp_polygon_keeps_neighbor_evidence_but_never_selects_the_exterior() {
     }
     assert!(s.included(added));
 }
+
+#[test]
+fn continuous_bedrock_stops_at_the_cellar_and_the_exposed_cliff_face() {
+    // matches the browser cliff house, with the same stone inside and outside
+    let bounds = Bounds::from_corners([-8, -8], [7, 7], -3, 12);
+    let home = |x: i32, z: i32| (-4..=1).contains(&x) && (-4..=1).contains(&z);
+    let v = support::volume(bounds, |[x, y, z]| {
+        let edge = x == -4 || z == -4 || x == 1 || z == 1;
+        match y {
+            -1 | 3 | 4 if home(x, z) => "stone",
+            0..=2 if home(x, z) && !edge => "air",
+            0..=2 | 5..=7 if home(x, z) && edge => "stone_bricks",
+            8 if home(x, z) && z == -4 => "stone_brick_stairs",
+            _ if y <= if x < -4 { 8 } else { 2 } => "stone",
+            _ => "air",
+        }
+    });
+    let proposal = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+    let mut total = 0;
+    for key in 0..bounds.volume() {
+        let [x, y, z] = bounds.point(key);
+        if proposal.class(key) == Class::Unassessed {
+            continue;
+        }
+        assert_eq!(
+            proposal.included(key),
+            home(x, z) && y >= -1,
+            "{x}, {y}, {z}"
+        );
+        total += u32::from(proposal.included(key));
+    }
+    assert_eq!(total, 234);
+}
+
+#[test]
+fn crossing_water_and_lava_follow_natural_banks_but_pools_and_falls_remain() {
+    for fluid in ["water", "lava"] {
+        let mut v = crop(|[x, y, z]| match (x, y, z) {
+            (0, 1..=4, -4) => fluid,
+            (_, -1..=0, -5..=-3) => fluid,
+            (-5..=5, 0, 2..=4) => fluid,
+            (3, 1, 1) => "stone_stairs",
+            (_, ..=0, _) => "dirt",
+            _ => "air",
+        });
+        let stairs = v
+            .palette
+            .iter_mut()
+            .find(|state| state.id() == "stone_stairs")
+            .unwrap();
+        stairs
+            .properties
+            .insert("waterlogged".into(), "true".into());
+        let mut before = Selection::new(&v);
+        let manual = v.bounds.offset([0, 0, -4]);
+        before.set_override(manual, Some(true));
+        let proposal = detect(&v, &before, |_| Ok::<_, ()>(())).unwrap();
+        for x in -19..=18 {
+            for y in -1..=0 {
+                for z in -5..=-3 {
+                    let key = v.bounds.offset([x, y, z]);
+                    assert_eq!(proposal.class(key), Class::Terrain);
+                    assert_eq!(proposal.included(key), key == manual);
+                }
+            }
+        }
+        for p in [
+            [0, 1, -4],
+            [0, 4, -4],
+            [-5, 0, 2],
+            [5, 0, 4],
+            [0, 0, 3],
+            [3, 1, 1],
+        ] {
+            assert!(proposal.included(v.bounds.offset(p)), "{fluid} {p:?}");
+        }
+        let channel = crop(|[_, y, z]| match (y, z) {
+            (0, -1..=1) => fluid,
+            (0, -2 | 2) => "bricks",
+            (..=-1, _) => "stone",
+            _ => "air",
+        });
+        let s = detect(&channel, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+        assert_eq!(s.class(channel.bounds.offset([0, 0, 0])), Class::Uncertain);
+    }
+}
+
+#[test]
+fn a_stone_platform_at_the_bottom_of_an_air_crop_is_not_a_hillside() {
+    let v = crop(|[x, y, z]| match (x, y, z) {
+        (-6..=5, -20, -4..=3) => "stone",
+        _ => "air",
+    });
+    let result = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+    for x in -6..=5 {
+        for z in -4..=3 {
+            assert_eq!(result.class(v.bounds.offset([x, -20, z])), Class::Uncertain);
+        }
+    }
+}
+
+#[test]
+fn detached_workshop_details_and_raised_walkways_survive_while_clipped_paths_stop() {
+    let v = crop(|[x, y, z]| match (x, y, z) {
+        (-4..=4, 1..=4, -4..=4) => "bricks",
+        (-19, 1, 0) => "oak_sign",
+        (15, 1, 2) => "campfire",
+        (14, 1, 2) => "stone_slab",
+        (11..=14, 5, 0) => "stone",
+        (16..=18, 0, -6) => "cobblestone",
+        (16, 0, -5) => "dirt_path",
+        (_, 0, _) => "grass_block",
+        (_, ..=-1, _) => "dirt",
+        _ => "air",
+    });
+    let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+    for p in [[-19, 1, 0], [15, 1, 2], [14, 1, 2], [11, 5, 0], [14, 5, 0]] {
+        assert!(s.included(v.bounds.offset(p)), "{p:?}");
+    }
+    for p in [[16, 0, -5], [16, 0, -6], [18, 0, -6]] {
+        assert_eq!(s.class(v.bounds.offset(p)), Class::Terrain, "{p:?}");
+    }
+}

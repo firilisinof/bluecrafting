@@ -107,3 +107,27 @@ For each whole build, aim to miss at most 2% of its construction and keep at mos
 | Buried cabin | 168 | 3 | 8 |
 
 Keep the lodge, round tower and the five controlled calibration buildings complete. The [academy acceptance criteria](#acceptance-criteria) still apply to the two established sections.
+
+### M10.3 / 2026-12-28 / Detector choice
+
+Compared two native implementations with the same crops, heights, masks and labels. A flood from the bottom and sides followed face connections through soil and supported rock. It stopped beside manufactured blocks and grew into plants. The [second approach](../specifications/extraction.md#terrain-detection) also checks the shape of the whole structure, including enclosed floors, terraces, rock beds, detached fragments and suspended masonry. Each pair below gives **missed construction / extra terrain**.
+
+| Case | Original rules | Flood | Structure |
+| --- | ---: | ---: | ---: |
+| Lodge | 0 / 841 | 27 / 3 | 0 / 0 |
+| Round tower | 28 / 578 | 59 / 97 | 0 / 9 |
+| Timber house | 0 / 553 | 0 / 0 | 0 / 0 |
+| Stone room | 4 / 39 | 99 / 0 | 0 / 0 |
+| Hillside | 0 / 129 | 0 / 0 | 0 / 0 |
+| Cellar | 0 / 96 | 34 / 160 | 0 / 0 |
+| Walled garden | 0 / 469 | 130 / 0 | 0 / 0 |
+| Academy, Z 1,199 | 0 / 22 | 13 / 2 | 0 / 6 |
+| Academy, Z 1,250 | 3 / 36 | 13 / 1 | 0 / 0 |
+
+- Chose the second approach. The flood lost stone floors and planted soil. It needed 29 corrections across the two academy sections, including 26 missed building blocks. The selected detector needed six removals, five stones and one grass block. All 280 positions on the third tower slice stayed included.
+- In the same Y 70 to 319 academy crop, uncertain positions fell from 181,141 of 1,711,463 (10.58%) to 60,865 (3.56%), including 16,925 plain stone. The flood left 147,609 uncertain (8.62%). Detection took 144 ms in a native run of the selected approach and 55 ms for the flood. Both candidates passed 33 seeds of translation, rotation, reflection, mask and override checks.
+- The [five calibration cases](../../crates/extraction/tests/buildings.rs) now assert each result. A separate cliff house exposed 88 extra blocks during development. Checking for rock beds beside walls removed them while keeping the footings and all 234 building blocks. Repeated at three origins. The 36 cellar floor blocks stayed uncertain. Added regressions for a platform on the bottom slice, detached furnishings, open water, lava, enclosed pools and falling water.
+- In the [browser](../../tests/browser/buildings.cjs) the same selection bytes came back as in the native comparison for the lodge, round tower and manual academy. The round tower extras were eight stones and one cornflower. The lodge starts at Y 96 after detection. Its supporting ground at 95 stays available for editing.
+- The [academy corrections](../../tests/browser/academy.cjs) took three Box operations, down from 25. Verified only the six requested changes after another detection and after an offline restart. The 9,527,516 decisions and 251 item totals matched. A fresh detection gives 251 items and 93 raw resources, including 170,807 cobblestone. Updated the counts after checking the selection and replaying the plans. The comparison build saved in 1.0 retains its original suggestions.
+- Formatting, both Clippy targets and 142 regular Rust tests passed. Checked Buildings, Terrain, Academy, Walkthrough, Restore, device recovery, Sections, Resources, Loading and the distance check in Chrome 159. Moved its close view to the uncertain piers because the upper tower now connects to masonry. The same threshold passed with zero gold pixels at fit and 6,281 close up. Reviewed 26 synthetic images against the [visual checks](../specifications/user-interface.md#visual-review). The red strokes mark exposed exclusions, the cellar stays visible and the guide and thumbnail have no edit marks.
+- Freeze this detector before running the four reserved cases. Record those results next, then start M10.4.

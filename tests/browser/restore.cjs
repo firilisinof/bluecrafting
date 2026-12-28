@@ -49,7 +49,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
             if(bytes[k]!==2)retained++
             bytes[k]|=8
         }
-        assert.equal(retained,1)
+        assert.equal(retained,0)
         await box(page,floor)
         await apply(page)
         bytes[cells(floor)]|=8
@@ -59,7 +59,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
         bytes[cells(ground)]|=16
         corrected=await preview(page,crop)
         assert.deepEqual(corrected.bytes,bytes)
-        assert.deepEqual(corrected.totals,{...proposal.totals,stone:126})
+        assert.deepEqual(corrected.totals,{...proposal.totals,stone:108})
         for(let i=0;i<3;i++)await button(page,'Undo').click()
         assert.deepEqual(await preview(page,crop),proposal)
         for(let i=0;i<3;i++)await button(page,'Redo').click()
@@ -92,7 +92,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
         const changed=Buffer.from(corrected.bytes)
         changed[cells(floor)]=3|16
         assert.deepEqual(restored.bytes,changed)
-        assert.equal(restored.totals.stone,127)
+        assert.equal(restored.totals.stone,109)
         await button(page,'Undo').click()
         assert.deepEqual(await preview(page,crop),corrected)
         await button(page,'Redo').click()
@@ -138,6 +138,6 @@ if(require.main===module)test(async({dir,pageFor})=>{
         const crop=await edit(page,saved.name)
         assert.deepEqual(await preview(page,crop),final)
         assert.deepEqual(await (await page.request.get(crop+'/data')).body(),raw)
-        console.log('Removed cliff of 768 and one basement position. Deleted synthetic input, restored the floor offline and cleared its override. Rerun, cancel, grouped history and two restarts matched all 4096 decisions and totals')
+        console.log('Pinned exclusion of all 768 cliff blocks and one basement position. Deleted synthetic input, restored the floor offline and cleared its override. Rerun, cancel, grouped history and two restarts matched all 4096 decisions and totals')
     })
 })

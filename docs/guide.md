@@ -13,7 +13,7 @@ Click **Open a world**. Choose a folder or ZIP containing `level.dat` and the Ov
 - Drag a rectangle to select blocks, or click for one column. Both corner blocks and both heights count. The dimensions show width × depth × height. Select at most 64 million positions across 4,096 chunks.
 - For a nonrectangular outline, click **Polygon** and choose at least three corners. **Undo point** removes the last one. Continue closes the shape. Blocks with centers on an edge count. Zoom in to see which cells are shaded. The crop keeps the surrounding rectangle for later additions.
 - Check **Bottom** and **Top** before continuing. Bluecrafting estimates the ground, follows foundations down and includes the highest block or decoration anchor. For a buried room or a build on a steep slope, check the lowest floor. Type any height from -64 to 319. Redrawing updates only the fields you left alone. **Clear footprint** resets both.
-- **Detect terrain** suggests a build inside the crop. Uncheck it or choose **Skip** to start with the full selection. Use **Terrain options** in the editor to run it again or clear its suggestions. You can orbit, pan and zoom during detection. Cancel keeps the previous result. Manual changes survive either choice.
+- **Detect terrain** looks for connected ground, plants and open water while keeping walls, floors and foundations. Leave a little space around the building so it can see the ground. Check where paths and slopes meet the walls. Uncheck it or choose **Skip** to start with the full selection. Use **Terrain options** in the editor to run it again or clear its suggestions. You can orbit, pan and zoom during detection. Cancel keeps the previous result. Manual changes survive either choice.
 
 ### Choose the game files
 

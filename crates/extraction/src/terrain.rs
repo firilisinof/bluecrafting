@@ -1,3 +1,4 @@
+mod components;
 mod continuity;
 mod heights;
 mod kind;
@@ -29,7 +30,7 @@ impl Ground {
     }
 
     // find continuous spans of floor between walls at the floor or the level above it
-    fn bridge(&self, start: usize, step: usize, len: usize, floor: &mut [bool]) {
+    fn bridge(&self, start: usize, step: usize, len: usize, floor: &mut [u8], axis: u8) {
         let mut i = 0;
         while i < len {
             let at = |i| start + i * step;
@@ -56,46 +57,106 @@ impl Ground {
                 && self.wall(at(i), height as usize)
             {
                 for j in left..i {
-                    floor[at(j)] = true;
+                    floor[at(j)] |= axis;
                 }
             }
         }
     }
 
-    fn classify(&self, key: usize, floor: &[bool], solid: bool) -> Class {
+    // follow a short, level strip of soil into a courtyard path
+    fn meets_path(&self, key: usize) -> bool {
+        for direction in 0..4 {
+            let mut k = key;
+            for _ in 0..4 {
+                let Some(next) = self.sides(k)[direction] else {
+                    break;
+                };
+                match self.cells[next] {
+                    Kind::Path => return true,
+                    Kind::Earth => k = next,
+                    _ => break,
+                }
+            }
+        }
+        false
+    }
+
+    fn classify(&self, key: usize, floor: &[u8], near: &[u16], solid: bool) -> Class {
+        use Kind::*;
         let plane = self.plane();
         let col = key % plane;
         let y = key / plane;
         let depth = usize::from(self.depth[col]);
-        // keep isolated pieces, spans over air and masonry, and ambiguous solid crops
-        if solid || depth < 2 || y >= depth {
+        if solid || y >= depth {
             return Class::Uncertain;
         }
-        let top = y + 1 == depth;
-        if self.foundation(key) || top && (floor[col] || self.wall(col, depth)) {
-            return Class::Uncertain;
-        }
-        let x = col % self.width;
-        let z = col / self.width;
-        let mut ground = 0;
-        let mut walls = 0;
-        let mut visit = |adjacent: usize| {
-            ground += usize::from(usize::from(self.depth[adjacent]) >= y.max(1));
-            walls += usize::from(self.cells[adjacent + y * plane].wall());
+        let cover = depth - y;
+        let top = cover == 1;
+        let above = self.cells.get(key + plane).copied().unwrap_or(Air);
+        let below = key.checked_sub(plane).map_or(Outside, |p| self.cells[p]);
+        let sides = || self.sides(key).into_iter().flatten();
+        let enclosed = top && floor[col] == 3;
+        let protected = match self.cells[key] {
+            // retain planted beds surrounded on both axes, including the end of a path
+            Earth => {
+                enclosed && !above.wall()
+                    || top
+                        && (floor[col] != 0
+                            || above == Paving
+                            || sides().any(|k| {
+                                self.cells[k].wall() || self.cells.get(k + plane) == Some(&Paving)
+                            }))
+                        && self.meets_path(key)
+            }
+            Path => enclosed || above.wall() || sides().any(|n| self.cells[n].wall()),
+            Ground => enclosed && !above.wall(),
+            Stone | Moss => {
+                let mut walls = 0;
+                let mut stone = 0;
+                let mut open = 0;
+                let mut soil = false;
+                let mut bed = 0;
+                for n in sides() {
+                    let c = self.cells[n];
+                    walls += u8::from(c.wall());
+                    stone += u8::from(matches!(c, Stone | Upright));
+                    open += u8::from(c.open());
+                    soil |= c == Earth;
+                    bed += u8::from(c == Stone && self.depth[n % plane] as usize >= depth);
+                }
+                // exposed facing and shallow footings can continue down a slope
+                let edge = cover <= 4 && y + 3 >= near[col] as usize && (open > 0 || soil);
+                if self.cells[key] == Moss {
+                    enclosed && !above.wall()
+                        || edge && open > 0 && (walls + stone >= 2 || above.wall())
+                } else if depth >= 4
+                    && bed >= 2
+                    && below == Stone
+                    && key
+                        .checked_sub(2 * plane)
+                        .is_some_and(|k| self.cells[k] == Stone)
+                    && !above.wall()
+                    && walls < 2
+                    && (!top || floor[col] == 0)
+                {
+                    // a level bed of rock continues into the hillside beside a buried wall
+                    false
+                } else {
+                    above.wall()
+                        || walls >= 2
+                        || top && (floor[col] != 0 || walls > 0 || below == Upright)
+                        || edge
+                            && (above == Stone || stone >= 2)
+                            && !matches!(above, Earth | Moss | Ground | Path)
+                        || cover <= 4
+                            && below == Earth
+                            && (above == Stone || stone > 0 || walls > 0)
+                        || above == Stone && (open >= 2 || cover <= 3 && walls > 0)
+                }
+            }
+            _ => true,
         };
-        if x > 0 {
-            visit(col - 1)
-        }
-        if x + 1 < self.width {
-            visit(col + 1)
-        }
-        if z > 0 {
-            visit(col - self.width)
-        }
-        if z + 1 < self.length {
-            visit(col + self.width)
-        }
-        if ground < 2 || walls >= 2 || (top && walls > 0) {
+        if protected {
             Class::Uncertain
         } else {
             Class::Terrain
@@ -122,6 +183,7 @@ pub fn detect<E>(
     let palette: Vec<_> = volume.palette.iter().map(kind).collect();
     let mut seen = 0;
     let mut solid = true;
+    let mut placed = 0;
     // section rows arrive bottom first in each column, even across section boundaries
     volume.try_visit_rows(None, |start, count, row| {
         let key = start as usize;
@@ -132,11 +194,11 @@ pub fn detect<E>(
             if !previous.outside(k as u32) {
                 ground.cells[k] = role;
                 solid &= role.natural();
-            }
-            // at a sharp polygon corner the surrounding rectangle still supplies ground heights
-            let depth = &mut ground.depth[k % plane];
-            if role.natural() && usize::from(*depth) == y {
-                *depth += 1;
+                placed += usize::from(role.placed());
+                let depth = &mut ground.depth[k % plane];
+                if role.natural() && usize::from(*depth) == y {
+                    *depth += 1;
+                }
             }
         }
         if seen / 32768 != (seen + count) / 32768 {
@@ -145,20 +207,21 @@ pub fn detect<E>(
         seen += count;
         Ok(())
     })?;
+    ground.anchor_ground(&mut progress)?;
     let near = ground.structure(&mut progress)?;
     progress(40)?;
-    let mut floor = vec![false; plane];
+    let mut floor = vec![0u8; plane];
     for z in 0..length {
         if z % 128 == 0 {
             progress(40 + (5 * z / length) as u8)?;
         }
-        ground.bridge(z * width, 1, width, &mut floor);
+        ground.bridge(z * width, 1, width, &mut floor, 1);
     }
     for x in 0..width {
         if x % 128 == 0 {
             progress(45 + (5 * x / width) as u8)?;
         }
-        ground.bridge(x, width, length, &mut floor);
+        ground.bridge(x, width, length, &mut floor, 2);
     }
     let mut proposal = if previous.bytes().is_empty() {
         Selection::new(volume)
@@ -172,14 +235,19 @@ pub fn detect<E>(
         let class = match cell {
             Kind::Outside => continue,
             Kind::Air => Class::Unassessed,
-            Kind::Built => Class::Construction,
-            k if k.natural() => ground.classify(i, &floor, solid),
+            k if k.placed() => Class::Construction,
+            k if k.natural() => ground.classify(i, &floor, &near, solid),
             _ => Class::Uncertain,
         };
         proposal.set_suggestion(i as u32, class, false);
     }
     ground.connect(&mut proposal, &near, false, &mut progress)?;
+    if palette.iter().any(|c| c.fluid()) {
+        ground.fluids(&mut proposal, &mut progress)?;
+    }
     ground.connect(&mut proposal, &near, true, &mut progress)?;
+    ground.fragments(&mut proposal, placed, &mut progress)?;
+    ground.attached_stone(&mut proposal, &near, &mut progress)?;
     for (i, d) in volume.decorations.iter().enumerate() {
         let key = volume.decoration_key(i);
         if !d.attached() && !previous.outside(key) {

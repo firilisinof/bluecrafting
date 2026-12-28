@@ -47,8 +47,8 @@ test(async({dir,pageFor})=>{
             await ready3d(page)
             assert.deepEqual(passes,detect?['1','2']:[])
             const first=await preview(page,crop)
-            assert.equal(first.totals.stone,detect?127:1884)
-            assert.equal(first.bytes.filter(v=>v===3).length,detect?127:0)
+            assert.equal(first.totals.stone,detect?108:1884)
+            assert.equal(first.bytes.filter(v=>v===3).length,detect?36:0)
             if(detect){
                 await button(page,'Terrain options').click()
                 await button(page,'Clear suggestions').click()

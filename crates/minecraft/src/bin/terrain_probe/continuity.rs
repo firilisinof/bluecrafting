@@ -62,8 +62,9 @@ fn same_floor_at_native_and_split_origins() -> Result<()> {
             assert_eq!(scores[&label].errors, 0, "{label:?}");
         }
         assert_eq!(scores[&Label::Basement].uncertain, 36);
-        assert_eq!(scores[&Label::Cliff].errors, 1);
-        assert_eq!(scores[&Label::Ground].errors, 18);
+        assert_eq!(scores[&Label::Cliff].errors, 0);
+        assert_eq!(scores[&Label::Ground].errors, 0);
+        assert_eq!(scores[&Label::Foundation].uncertain, 0);
     }
     Ok(())
 }

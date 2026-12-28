@@ -19,16 +19,16 @@ enum Block {
 fn block(state: &State) -> Block {
     // paths follow grade. geodes, sculk and ore veins are not basement evidence
     match state.id() {
-        "dirt_path" | "farmland" | "magma_block" | "raw_iron_block" | "raw_copper_block"
-        | "sculk" | "infested_stone" | "infested_deepslate" => Block::Ground,
+        "farmland" | "magma_block" | "raw_iron_block" | "raw_copper_block" | "sculk"
+        | "infested_stone" | "infested_deepslate" => Block::Ground,
         "bubble_column" | "sculk_vein" | "sculk_sensor" | "sculk_catalyst" | "sculk_shrieker"
         | "amethyst_cluster" => Block::Other,
         id if id.ends_with("_amethyst_bud") => Block::Other,
         _ => match kind(state) {
             Kind::Air => Block::Empty,
             Kind::Stone => Block::Rock,
-            Kind::Earth | Kind::Ground => Block::Ground,
-            Kind::Built => Block::Built,
+            Kind::Earth | Kind::Moss | Kind::Ground | Kind::Path => Block::Ground,
+            Kind::Built | Kind::Paving => Block::Built,
             _ => Block::Other,
         },
     }
