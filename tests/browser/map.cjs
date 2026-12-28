@@ -1,9 +1,44 @@
 const assert=require('node:assert/strict')
 const {join}=require('node:path')
-const {test, button, ready, serve}=require('./runtime.cjs')
+const {test, button, ready, serve, sample}=require('./runtime.cjs')
+const {save}=require('./fixture.cjs')
+const {frames,shot}=require('./saves.cjs')
+
+// level paving and grass have the same relief shading, so only the palette reveals the ruins
+async function garden(dir,pageFor){
+    const folder=join(dir,'garden')
+    save(folder,{min:[-48,74,-32],max:[47,74,31],name:'Sunken garden',spawn:[0,75,0],block:(x,y,z)=>{
+        if(y!==74)return
+        const a=Math.abs(x),b=Math.abs(z)
+        if(a<=2&&b<=2)return a===2||b===2?'stone_bricks':'water[level=0]'
+        if(a<=14&&b<=9){
+            if(a===14||b===9)return 'mossy_cobblestone'
+            if(a<=1||b<=1)return 'mossy_stone_bricks'
+            if((a===11&&b===5)||(a===6&&b===6))return 'moss_block'
+        }
+        return 'grass_block[snowy=false]'
+    }})
+    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'garden-db')},async()=>{
+        const page=await pageFor()
+        await button(page,'Open a world').click()
+        await ready(page)
+        for(let i=0;i<6;i++)await button(page,'Zoom in').click()
+        await ready(page)
+        await frames(page)
+        const box=await page.locator('canvas[aria-label="World map"]').boundingBox()
+        const scale=3*(4/3)**6
+        const at=(x,z)=>sample(page,Math.round(box.x+box.width/2+x*scale),Math.round(box.y+box.height/2+z*scale))
+        const grass=await at(7,4),path=await at(7,0),edge=await at(7,9)
+        console.log('Garden grass, mossy stone bricks and mossy cobblestone',grass,path,edge)
+        await shot(page,'garden-map')
+        for(const stone of [path,edge])assert.ok(grass[1]-stone[1]>30)
+        await page.close()
+    })
+}
 
 test(async ({dir,pageFor})=>{
     if(!process.env.BLUEPRINTS_WORLD)throw new Error('Set BLUEPRINTS_WORLD to the local Java 1.21 test world')
+    await garden(dir,pageFor)
     await serve({BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
         for(const issue of ['gpu','adapter','device','loss']){
             const page=await pageFor(p=>p.addInitScript(type=>{

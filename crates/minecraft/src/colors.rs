@@ -76,8 +76,21 @@ fn material(id: &str) -> u32 {
         0xe7b4bd
     } else if id.contains("leaves") || id.contains("vine") || id.contains("azalea") {
         0x436d41
-    } else if id.contains("grass") || id.contains("moss") || id.contains("fern") {
+    } else if id.starts_with("mossy_cobblestone") {
+        0x6e765f
+    } else if id.starts_with("mossy_stone_brick") {
+        0x737969
+    } else if id.contains("grass") || id.contains("fern") {
         0x84a85c
+    } else if id.contains("_coral") {
+        match id.split('_').next() {
+            Some("tube") => 0x3157cf,
+            Some("brain") => 0xcf5b9f,
+            Some("bubble") => 0xa51aa2,
+            Some("fire") => 0xa4232f,
+            Some("horn") => 0xd8c842,
+            _ => 0x827b78,
+        }
     } else if id.contains("lily_pad") || id.contains("kelp") {
         0x4c8f73
     } else if id.contains("dirt")
@@ -163,9 +176,16 @@ pub(crate) fn map_color(id: &str) -> [u8; 3] {
         "honey_block" | "honeycomb_block" | "glowstone" | "shroomlight" | "fire"
         | "orange_tulip" | "jack_o_lantern" => 0xe69d3e,
         "farmland" | "podzol" | "brown_mushroom" | "brown_mushroom_block" => 0x795335,
+        "moss_block" | "moss_carpet" => 0x596e2d,
+        "mud" | "muddy_mangrove_roots" => 0x3c393d,
+        "bookshelf" | "chiseled_bookshelf" => 0xa2834f,
+        "barrel" => 0x87653a,
+        "crafting_table" => 0x78492a,
         "cactus" | "big_dripleaf" | "small_dripleaf" | "sweet_berry_bush" => 0x4c863e,
         "sugar_cane" | "melon" | "slime_block" | "potatoes" | "carrots" => 0x8dbf56,
         "nether_wart_block" | "netherrack" => 0x702d2e,
+        "nether_quartz_ore" => 0x76423e,
+        "nether_gold_ore" => 0x73372a,
         "poppy" | "red_tulip" | "redstone_block" | "red_mushroom" | "red_mushroom_block"
         | "rose_bush" | "tnt" => 0xb02e26,
         "pink_tulip" | "pink_petals" | "peony" | "spore_blossom" => 0xf38baa,
@@ -182,6 +202,31 @@ pub(crate) fn map_color(id: &str) -> [u8; 3] {
 mod tests {
     use super::*;
     use std::collections::BTreeSet;
+
+    #[test]
+    fn distinguish_paving_from_grass_and_moss() {
+        let grass = map_color("grass_block");
+        let moss = map_color("moss_block");
+        assert_ne!(moss, grass);
+        for (root, block) in [
+            ("mossy_cobblestone", "mossy_cobblestone"),
+            ("mossy_stone_brick", "mossy_stone_bricks"),
+        ] {
+            let stone = map_color(block);
+            assert_ne!(stone, grass);
+            assert_ne!(stone, moss);
+            for kind in ["slab", "stairs", "wall"] {
+                assert_eq!(map_color(&format!("{root}_{kind}")), stone);
+            }
+        }
+        assert_ne!(map_color("mud"), map_color("mud_bricks"));
+        assert_ne!(map_color("nether_quartz_ore"), map_color("quartz_block"));
+        assert_ne!(map_color("nether_gold_ore"), map_color("gold_block"));
+        let coral = ["tube", "brain", "bubble", "fire", "horn"];
+        let live: BTreeSet<_> = coral.map(|c| map_color(&format!("{c}_coral_block"))).into();
+        assert_eq!(live.len(), coral.len());
+        assert!(!live.contains(&map_color("dead_brain_coral_block")));
+    }
 
     #[test]
     fn roofs_keep_the_material_and_weathering_stage() {

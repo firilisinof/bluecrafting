@@ -172,3 +172,10 @@ For each viewport, pooled 180 consecutive steps, 120 jumps and 120 reversals fro
 - Under heavier concurrency the parallel reviewer still found missed releases with Playwright interception. The reviewer's comparison saw 28 of 1,350 jobs remain open with interception and zero of 1,400 without. In a separate local run closing four guides at a time, all 200 closes in each condition released the job. A further 12 in each condition with a simulated delay in the test route also passed. The local runs did not reproduce the intermittent failure.
 - Before the final tab close in `reload.cjs`, observe requests passively so the test driver cannot hold the browser's cleanup request. Keep blocking remote requests through the preceding actions and on the next page. Keep the 500 ms check for release. Passed eight more runs including six reloads each. No app changes.
 - Next, distinguish mossy ruins from grass on the map, then finalize the release checks.
+
+### M08.4 · 2026-12-28 · Mossy masonry
+
+- The parallel reviewer found that mossy stone shared the color of grass. Reproduced a missing path and border in a level garden at Y 74. Before the fix `map.cjs` measured RGB (132, 168, 92) on all three surfaces. The path now measures (115, 121, 105) for mossy stone bricks and the border (110, 118, 95) for mossy cobblestone. Both are visible in the garden capture with the lawn unchanged. These values match the average colors measured on the local Java 1.21 textures. No game files needed for the map.
+- Keep the same color on stairs, slabs and walls of each type. Distinguish plain moss, the five live coral families, dead coral, mud, bookshelves, barrels, crafting tables and Nether ores. The palette still approximates each top surface before shading.
+- Passed 81 regular Rust tests, formatting and native and Wasm lint. Ran the optimized build with `map.cjs`, `smithy.cjs`, `import.cjs` and `polygon.cjs`. Compared the same four views of the private ZIP and folder in memory. All four pairs matched. All 87 source hashes stayed unchanged.
+- Next, repeat release verification and request the independent review.
