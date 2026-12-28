@@ -189,17 +189,17 @@ impl Ui {
             return;
         };
         self.close();
-        self.job.set(Some(id.clone()));
+        self.job.set(Some(id));
         self.page.set(page);
-        spawn_local(async move {
-            loop {
-                TimeoutFuture::new(300_000).await;
-                if self.job.try_get_untracked().flatten().as_ref() != Some(&id) {
-                    break;
-                }
+    }
+
+    async fn keep_alive(self) {
+        while !self.job.is_disposed() {
+            TimeoutFuture::new(300_000).await;
+            if let Some(id) = self.job.try_get_untracked().flatten() {
                 let _ = Request::get(&format!("/api/worlds/{id}")).send().await;
             }
-        });
+        }
     }
 
     async fn poll(self, epoch: u32) -> Result<(), String> {
@@ -279,6 +279,7 @@ fn App() -> impl IntoView {
         crop_id: RwSignal::new(0),
         progress: RwSignal::new(0),
     };
+    spawn_local(ui.keep_alive());
     view! {
         <style>{include_str!("app.css")}</style>
         <main data-world=move ||ui.job.get() data-pending=move ||ui.pending.get()>
