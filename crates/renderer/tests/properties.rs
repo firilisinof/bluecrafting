@@ -516,3 +516,93 @@ fn grid_touched_rebuilds_match_full_rebuild_across_chunk_seams() {
         let _ = (w, d);
     }
 }
+
+#[test]
+fn touched_rebuilds_neighbor_chunk_when_only_a_seam_cell_changes() {
+    let (mut rng, seed) = Rng::seeded(33);
+    for axis in 0..3 {
+        let mut size = [3i32; 3];
+        size[axis] = CHUNK[axis] as i32 + 2;
+        let min = [
+            rng.range_i32(-20, 4),
+            rng.range_i32(-20, 4),
+            rng.range_i32(-20, 4),
+        ];
+        let bounds = Bounds {
+            min,
+            max: [
+                min[0] + size[0] - 1,
+                min[1] + size[1] - 1,
+                min[2] + size[2] - 1,
+            ],
+        }
+        .validate()
+        .unwrap();
+        let palette = ["air", "stone"]
+            .map(|id| State {
+                name: format!("minecraft:{id}"),
+                properties: BTreeMap::new(),
+            })
+            .to_vec();
+        let volume = Volume {
+            bounds,
+            palette,
+            decorations: vec![],
+            sections: vec![vec![1]; bounds.sections().volume() as usize],
+        };
+        volume.validate().unwrap();
+        let models = cube_models(&volume);
+
+        // edit a single seam cell at a time: first the last cell of chunk 0, then the first of chunk 1
+        for offset in [CHUNK[axis] - 1, CHUNK[axis]] {
+            let mut grid = Grid::new(
+                &volume,
+                Models {
+                    faces: models.faces.clone(),
+                    states: models.states.clone(),
+                    extras: vec![],
+                    names: BTreeMap::new(),
+                    pixels: vec![],
+                },
+                Selection::new(&volume),
+            );
+            let starts = grid.batches();
+            assert_eq!(starts.len(), 2, "seed={seed} axis={axis}");
+            let mut cached: BTreeMap<[u32; 3], _> = starts
+                .iter()
+                .map(|&s| (s, grid.build(s).unwrap()))
+                .collect();
+
+            let mut local = [
+                rng.usize(size[0] as usize) as u32,
+                rng.usize(size[1] as usize) as u32,
+                rng.usize(size[2] as usize) as u32,
+            ];
+            local[axis] = offset;
+            let point = [
+                bounds.min[0] + local[0] as i32,
+                bounds.min[1] + local[1] as i32,
+                bounds.min[2] + local[2] as i32,
+            ];
+            let key = bounds.offset(point);
+            grid.selection.set_override(key, Some(false));
+
+            let dirty = grid.touched(&volume, std::iter::once(key));
+            let expected: BTreeSet<[u32; 3]> = starts.iter().copied().collect();
+            assert_eq!(
+                dirty, expected,
+                "seed={seed} axis={axis} offset={offset} missed adjacent chunk"
+            );
+            for &start in &dirty {
+                cached.insert(start, grid.build(start).unwrap());
+            }
+            for &start in &starts {
+                let fresh = grid.build(start).unwrap();
+                assert_eq!(
+                    cached[&start].faces, fresh.faces,
+                    "seed={seed} axis={axis} offset={offset} stale faces at {start:?}"
+                );
+            }
+        }
+    }
+}
