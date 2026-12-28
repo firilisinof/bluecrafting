@@ -30,6 +30,22 @@ Test each interaction as its milestone lands. In [M08](milestones/archive/08-per
 
 Exercise every [recovery case](specifications/user-interface.md#recovery-in-the-running-app) and a damaged library card. Check that the player can continue or return to the library without losing a valid save. Record observed behavior and any gaps in the owning milestone.
 
+## Real Java saves
+
+Use local copies of [RestWorld](https://cleanpack.art/restworld/), the test world by [Cleanpack](https://cleanpack.art/restworld/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Keep each ZIP outside Git. Only the save metadata and Overworld region and entity files are needed for the extracted copy. Some distant chunks still use older or preview formats. Never rewrite their versions to make a test pass.
+
+Set `BLUECRAFTING_WORLD` to a ZIP and `BLUECRAFTING_FOLDER` to its folder. Compare both inputs. In mixed mode only identical unsupported-version errors at the same chunk are allowed. The ordinary comparison still fails on any error.
+
+```sh
+cargo run --locked --release -p minecraft --example check_world -- "$BLUECRAFTING_FOLDER" "$BLUECRAFTING_WORLD" --mixed
+```
+
+With the browser prerequisites below, check a 32 × 32 crop around spawn. Supply the actual release and both inclusive XYZ corners. Set `BLUECRAFTING_JAR` to the matching client for the preview, model checks, counts, save, server restart and offline reopen. Leaving it unset tests only import and the first prompt. Verify those outcomes separately.
+
+```sh
+node tests/browser/java-world.cjs 26.4 -16 96 -16 15 119 15
+```
+
 ## Browser regression checks
 
 Build with `./run.sh --build-only` and stop any running instance. The tests launch an isolated server on port 4317 with a temporary database and block external requests. Use Node with `playwright-core` on its module search path. Set `CHROME` to the Chrome executable and `BLUECRAFTING_WORLD` to a single Java 1.21 save (folder or ZIP). Set `BLUECRAFTING_JAR` to an unmodified local Java 1.21 client JAR for 3D cases. The game test uses Python 3 to generate a version mismatch and validate the cache. It also damages a temporary cache, reopens a saved guide and replaces the cache using the client JAR. A final restart checks the original save and supplies with neither input. The versions test checks the chooser and mixed-age chunks. The game versions test opens two synthetic releases in separate windows, compares names, pictures and recipes, saves, restarts without inputs, then swaps one cache to check recovery.

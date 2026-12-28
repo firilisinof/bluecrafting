@@ -78,7 +78,7 @@ function save(folder,{version=3953,release,chunkVersion=()=>version,dimension='m
         const sections=[],DataVersion=chunkVersion(x,z)
         for(let y=y0;y<=y1;y++)sections.push(section(x,y,z,block,DataVersion))
         write('region',x,z,{
-            DataVersion, xPos:x,zPos:z,Status:'minecraft:full',sections,
+            DataVersion, xPos:x,zPos:z,[DataVersion>=5136?'status':'Status']:'minecraft:full',sections,
             block_entities:blockEntities.filter(e=>(e.x>>4)===x&&(e.z>>4)===z),
         })
     }

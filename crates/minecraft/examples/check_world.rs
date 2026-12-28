@@ -9,7 +9,11 @@ fn main() -> Result<()> {
         .skip(1)
         .map(PathBuf::from)
         .collect::<Vec<_>>();
-    ensure!(paths.len() == 2, "expected WORLD_FOLDER WORLD_ZIP");
+    let mixed = paths.get(2).is_some_and(|p| p.as_os_str() == "--mixed");
+    ensure!(
+        paths.len() == 2 + usize::from(mixed),
+        "expected WORLD_FOLDER WORLD_ZIP [--mixed]"
+    );
     let start = Instant::now();
     let a = Source::open(&paths[0], |_| Ok(()))?;
     let b = Source::open(&paths[1], |_| Ok(()))?;
@@ -27,6 +31,7 @@ fn main() -> Result<()> {
         info.spawn,
         regions.len()
     );
+    let mut rejected = 0;
     let mut full = 0;
     let mut partial = 0;
     let mut kinds = BTreeMap::<String, usize>::new();
@@ -47,11 +52,24 @@ fn main() -> Result<()> {
             }
             let x = rx * 32 + (i % 32) as i32;
             let z = rz * 32 + (i / 32) as i32;
-            let chunk = a.chunk(0, x, z, true)?;
-            ensure!(
-                chunk == b.chunk(0, x, z, true)?,
-                "different chunk at {x},{z}"
-            );
+            let chunk = match (a.chunk(0, x, z, true), b.chunk(0, x, z, true)) {
+                (Err(left), Err(right))
+                    if mixed
+                        && left
+                            .root_cause()
+                            .to_string()
+                            .starts_with("Unsupported chunk from ")
+                        && format!("{left:#}") == format!("{right:#}") =>
+                {
+                    rejected += 1;
+                    continue;
+                }
+                (left, right) => {
+                    let chunk = left?;
+                    ensure!(chunk == right?, "different chunk at {x},{z}");
+                    chunk
+                }
+            };
             if let Some(c) = chunk {
                 full += 1;
                 for d in c.decorations {
@@ -62,8 +80,9 @@ fn main() -> Result<()> {
             }
         }
     }
+    ensure!(full > 0, "no readable full chunks");
     println!(
-        "{full} full, {partial} incomplete, {kinds:?} in {:?}",
+        "{full} full, {partial} incomplete, {rejected} matching version rejections, {kinds:?} in {:?}",
         start.elapsed()
     );
     Ok(())

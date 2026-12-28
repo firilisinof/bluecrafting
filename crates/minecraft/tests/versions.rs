@@ -60,7 +60,8 @@ fn terrain(x: i32, version: i32) -> Value {
     } else {
         nbt!({"front":{"id":"minecraft:heart_pottery_sherd","count":1},"left":{"id":"minecraft:archer_pottery_sherd","count":1}})
     };
-    nbt!({"DataVersion":version,"xPos":x,"zPos":0,"Status":"minecraft:full",
+    let status = if version >= 5136 { "status" } else { "Status" };
+    nbt!({"DataVersion":version,"xPos":x,"zPos":0,(status):"minecraft:full",
         "sections":[{"Y":-1i8,"block_states":{"palette":[state]}}],
         "block_entities":[
             {"id":"minecraft:sign","x":1,"y":0,"z":1,"front_text":{"messages":text}},

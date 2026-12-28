@@ -36,7 +36,7 @@ The [official manifest](https://piston-meta.mojang.com/mc/game/version_manifest_
 | [26.1.2](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1-2) | 4790 | 1168 | 1506 | 2392 / 1284 | 1515 | Same layout and ID sets. |
 | [26.2](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-2) | 4903 | 1196 | 1537 | 2657 / 1271 | 1585 | Sulfur and cinnabar masonry. Beds lose block entities. Beds and signs use block models and textures. |
 | [26.3](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-3) | 5023 | 1286 | 1658 | 2883 / 1309 | 2042 | Block state keys and pot sherds change. Poplar, colored slabs and stairs. Model shading changes. Brewing gains recipe files. |
-| [26.4](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4) | 5136 | 1311 | 1686 | 2953 / 1314 | 2107 | Ice, snow and calcite masonry. Jukebox gains playlist mode. New icicle models, removed `cube_top`. New freezing recipes. |
+| [26.4](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4) | 5136 | 1311 | 1686 | 2953 / 1314 | 2107 | Chunk status changes from `Status` to `status`. Ice, snow and calcite masonry. Jukebox gains playlist mode. New icicle models, removed `cube_top`. New freezing recipes. |
 | [26.4.1](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4-1) | 5141 | 1311 | 1686 | 2953 / 1314 | 2107 | Same layout and ID sets. |
 
 ### Save layouts
@@ -45,6 +45,8 @@ The [official manifest](https://piston-meta.mojang.com/mc/game/version_manifest_
 - Through 1.21.11 look in `region/` and `entities/` at the root. From 26.1 resolve both under `dimensions/minecraft/overworld/`, including external chunks. Ignore other dimensions, player files and unrelated data.
 - Decode each terrain and entity chunk by its own `DataVersion`. Upgraded worlds may contain older supported chunks. Translate old chain IDs, creaking heart states and jukebox properties in memory for the target release. Refuse unrecognized or newer chunks with their coordinates and version. A chunk from before 1.21 gets a suggestion to optimize a copy in Minecraft. Keep the rest of the map usable and refuse any crop through an incompatible chunk. Do not edit the source.
 - From 1.21.5, sign components are native NBT, hanging entities use `block_pos`, and stands use named slots in `equipment`. From 26.3 accept `id` and `properties` alongside the earlier `Name` and `Properties` state fields. Accept [compact palette entries](https://github.com/MEMOxiiii/bridger/blob/master/docs/formats/anvil.md) as bare strings and as strings wrapped under the empty key in mixed NBT lists. Read pots in back, left, right, front order from the four named item stacks, using brick for an absent face.
+- Use `Status` through 26.3 and `status` from 26.4. Keep chunks whose status is short of `full` separate from generated ones.
+- Keep the 64-level nesting limit for general NBT. When deeply nested sign lines exceed it, read only the visible text, translation and ordered extras with an explicit stack. Bound that stack to 256 frames, each line to 8,192 encoded bytes and each side to four lines. Drop click commands. Preserve ordinary sign components as before.
 
 ## Decode on the backend
 

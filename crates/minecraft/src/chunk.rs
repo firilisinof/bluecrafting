@@ -19,7 +19,7 @@ struct StoredChunk {
     x: i32,
     #[serde(rename = "zPos")]
     z: i32,
-    #[serde(rename = "Status")]
+    #[serde(rename = "Status", alias = "status")]
     status: String,
     #[serde(default)]
     sections: Vec<StoredSection>,
