@@ -223,3 +223,8 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 
 - The [protocol tests](../../crates/blueprint/tests/protocol.rs) match five [release and data version pairs](../specifications/world-import.md#supported-java-releases), reject an unlisted version, read two warnings after the map tile planes and reject short or malformed tiles. Checked incomplete material notices, reserved height values and the liquid flag used by the shader.
 - Checked the [saved selection bytes](../specifications/blueprint-format.md) of attached details and a free frame after a manual edit. A second application of the same proposal reports no change. Checked the inclusive limits of 64 million positions and 4,096 chunks separately. All 19 regular `blueprint` tests and Clippy passed.
+
+### M13.5 / 2026-12-28 / Crop format limits
+
+- Checked both sides of the [65,536-entry palette and decoration limits](../specifications/blueprint-format.md#file-format-1) and round-tripped exactly 16 MiB of crop metadata. A single extra byte failed both encoding and decoding, even with well-formed JSON.
+- Invalid states, missing or malformed sections, empty or repeated decoration IDs and nonfinite positions or rotations failed before serialization. All 22 `blueprint` tests passed. The six [validation tests](../../crates/blueprint/tests/validation.rs) took 0.09 s together.

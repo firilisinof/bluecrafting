@@ -101,3 +101,77 @@ fn crop_limits_include_the_last_allowed_block_and_chunk() {
         assert!(reversed.validate().is_err(), "reversed axis {axis}");
     }
 }
+
+#[test]
+fn invalid_volume_fields_fail_before_serialization() {
+    let invalid = |field, edit: fn(&mut Volume)| {
+        let mut v = crop();
+        edit(&mut v);
+        assert!(v.encode().is_err(), "{field}");
+    };
+    invalid("no palette", |v| v.palette.clear());
+    invalid("non-air entry zero", |v| v.palette.swap(0, 1));
+    invalid("unnamed state", |v| v.palette[1].name.clear());
+    invalid("missing section", |v| v.sections.clear());
+    invalid("empty section", |v| v.sections[0].clear());
+    invalid("long section", |v| v.sections[0].push(0));
+    invalid("unnamed decoration", |v| v.decorations[0].id.clear());
+    invalid("reused id", |v| {
+        v.decorations.push(v.decorations[0].clone())
+    });
+    invalid("nonfinite position", |v| {
+        v.decorations[0].position[0] = f64::INFINITY
+    });
+    invalid("nonfinite rotation", |v| {
+        v.decorations[0].rotation[1] = f32::NAN
+    });
+}
+
+#[test]
+fn palette_and_decoration_counts_allow_all_65536_slots() {
+    let mut v = crop();
+    v.palette.resize(65_536, v.palette[1].clone());
+    v.sections[0][1] = u16::MAX;
+    assert_eq!(v.validate(), Ok(()));
+    v.palette.push(v.palette[1].clone());
+    assert!(v.validate().is_err());
+
+    let mut v = crop();
+    let frame = v.decorations.pop().unwrap();
+    v.decorations = (0..65_536)
+        .map(|i| Decoration {
+            id: i.to_string(),
+            ..frame.clone()
+        })
+        .collect();
+    assert_eq!(v.validate(), Ok(()));
+    v.decorations.push(frame);
+    assert!(v.validate().is_err());
+}
+
+fn header_len(bytes: &[u8]) -> usize {
+    u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize
+}
+
+// a trailing JSON space changes only the length, leaving the payload well formed
+fn extend_header(bytes: &mut Vec<u8>) {
+    let size = header_len(bytes);
+    bytes.insert(4 + size, b' ');
+    bytes[..4].copy_from_slice(&((size + 1) as u32).to_le_bytes());
+}
+
+#[test]
+fn crop_metadata_accepts_sixteen_mib_and_rejects_one_more_byte_in_both_directions() {
+    let mut v = crop();
+    let size = 16 * 1024 * 1024;
+    let padding = size - header_len(&v.encode().unwrap());
+    v.decorations[0].id.push_str(&"x".repeat(padding));
+    let mut packet = v.encode().unwrap();
+    assert_eq!(header_len(&packet), size);
+    assert_eq!(Volume::decode(&packet).unwrap(), v);
+
+    extend_header(&mut packet);
+    assert!(Volume::decode(&packet).is_err());
+    v.decorations[0].id.push('x');
+    assert!(v.encode().is_err());
+}
