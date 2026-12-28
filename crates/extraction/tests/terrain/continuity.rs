@@ -96,3 +96,22 @@ fn protect_trees_within_three_blocks_of_construction_on_both_axes() {
         }
     }
 }
+
+#[test]
+fn rooted_tulips_and_saplings_follow_soil_but_their_pots_stay() {
+    let b = Bounds::from_corners([-3, -3], [3, 3], 0, 1);
+    for (id, expected) in [
+        ("oak_sapling", Class::Terrain),
+        ("white_tulip", Class::Terrain),
+        ("potted_oak_sapling", Class::Construction),
+        ("potted_white_tulip", Class::Construction),
+    ] {
+        let v = support::volume(b, |p| match p {
+            [_, 0, _] => "dirt",
+            [0, 1, 0] => id,
+            _ => "air",
+        });
+        let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+        assert_eq!(s.class(b.offset([0, 1, 0])), expected, "{id}");
+    }
+}

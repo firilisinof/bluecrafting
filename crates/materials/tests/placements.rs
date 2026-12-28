@@ -63,8 +63,13 @@ fn game() -> GameData {
 
 fn state(text: &str) -> State {
     let mut parts = text.split_whitespace();
+    let id = parts.next().unwrap();
     State {
-        name: format!("minecraft:{}", parts.next().unwrap()),
+        name: if id.contains(':') {
+            id.to_owned()
+        } else {
+            format!("minecraft:{id}")
+        },
         properties: parts
             .map(|p| {
                 let (k, v) = p.split_once('=').unwrap();
@@ -333,6 +338,12 @@ fn bed_feet_and_pistons_use_the_facing_neighbor_even_after_a_selection_edit() {
 fn adjacent_but_mismatched_parts_do_not_hide_split_notices() {
     let g = game();
     for (base, next, width) in [
+        ("piston extended=true", "piston_head type=normal", 2),
+        (
+            "blue_bed facing=up part=foot",
+            "blue_bed facing=up part=head",
+            2,
+        ),
         (
             "piston extended=true facing=east",
             "piston_head type=sticky facing=east",
@@ -842,4 +853,71 @@ fn counting_uniform_sections_checks_for_cancellation_in_batches() {
         panic!("returned a partial count")
     };
     assert_eq!(error.to_string(), "cancelled during scan");
+}
+
+#[test]
+fn invalid_properties_and_foreign_ids_keep_their_own_warning_positions() {
+    let v = volume(
+        &[
+            "candle candles=0",
+            "snow layers=9",
+            "water level=16",
+            "lava level=bad",
+            "example:stone",
+            "stone",
+        ],
+        6,
+    );
+    let r = report(&v, &game(), None);
+    assert_eq!(totals(&r), BTreeMap::from([("stone", 1)]));
+    assert_eq!(r.notices.len(), 5);
+    let warnings = r
+        .notices
+        .iter()
+        .map(|n| {
+            assert_eq!(n.kind, NoticeKind::Unknown);
+            assert!(!n.multiple);
+            (n.key, n.id.as_str())
+        })
+        .collect::<BTreeMap<_, _>>();
+    assert_eq!(
+        warnings,
+        BTreeMap::from([
+            (0, "candle"),
+            (1, "snow"),
+            (2, "water"),
+            (3, "lava"),
+            (4, "example:stone")
+        ])
+    );
+}
+
+#[test]
+fn damaged_frame_contents_leave_the_frame_and_a_warning() {
+    let mut v = volume(&["air", "air"], 2);
+    for (x, detail) in [(0, "{"), (1, r#"{"Count":1}"#)] {
+        v.decorations.push(Decoration {
+            id: x.to_string(),
+            kind: "minecraft:item_frame".into(),
+            position: [x as f64, 0., 0.],
+            anchor: [x, 0, 0],
+            rotation: [0.; 2],
+            details: BTreeMap::from([("Item".into(), detail.into())]),
+        });
+    }
+    v.validate().unwrap();
+    let r = report(&v, &game(), None);
+    assert_eq!(totals(&r), BTreeMap::from([("item_frame", 2)]));
+    let [warning] = r.notices.as_slice() else {
+        panic!("expected one grouped warning")
+    };
+    assert_eq!(
+        (
+            warning.kind,
+            warning.id.as_str(),
+            warning.key,
+            warning.multiple
+        ),
+        (NoticeKind::Unknown, "item_frame", 2, true)
+    );
 }

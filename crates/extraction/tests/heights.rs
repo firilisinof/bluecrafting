@@ -249,3 +249,17 @@ fn negative_tile_seams_are_clipped_to_the_footprint() {
             .contains("outline changed")
     );
 }
+
+#[test]
+fn tree_heights_count_towards_the_top_and_leave_the_soil_at_grade() {
+    let b = Bounds::from_corners([0, 0], [0, 0], 0, 0);
+    let result = suggest_heights(b, &[], |tile| {
+        Ok(volume(tile, |[_, y, _]| match y {
+            -3..=0 => "dirt",
+            1..=4 => "oak_log",
+            5 => "oak_leaves",
+            _ => "air",
+        }))
+    });
+    assert_eq!(result, Ok([0, 5]));
+}

@@ -597,3 +597,34 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn a_pot_or_a_dyed_box_needs_its_own_special_recipe() {
+    use super::super::Source;
+
+    let check = |kind: &str, output: &str, absent: &str, inputs: &[(&str, u64)]| {
+        let book = load(&[(output, json!({"type":kind}))]);
+        assert_eq!((book.dynamic, book.invalid), (1, 0));
+        let graph = book.defaults();
+        assert_eq!(graph.source(absent), Source::Missing);
+        let Source::Produce(step) = graph.source(output) else {
+            panic!("missing {output}")
+        };
+        assert_eq!(step.yield_count, 1);
+        assert!(!step.smelt);
+        let expected = inputs.iter().map(|(id, n)| (id.to_string(), *n)).collect();
+        assert_eq!(step.ingredients, expected);
+    };
+    check(
+        "minecraft:crafting_decorated_pot",
+        "decorated_pot",
+        "blue_shulker_box",
+        &[("brick", 4)],
+    );
+    check(
+        "minecraft:crafting_special_shulkerboxcoloring",
+        "blue_shulker_box",
+        "decorated_pot",
+        &[("shulker_box", 1), ("blue_dye", 1)],
+    );
+}

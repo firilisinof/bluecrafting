@@ -27,6 +27,16 @@ fn anchors_and_palette_indices_must_refer_to_the_saved_crop() {
     let mut packet = v.encode().unwrap();
     assert_eq!(Volume::decode(&packet).unwrap(), v);
 
+    // A two-block section can contain one uniform index or two individual indices.
+    // Even complete sections of zero or three indices have the wrong size.
+    let header = &packet[..packet.len() - 6];
+    for count in [0u16, 3] {
+        let mut malformed = header.to_vec();
+        malformed.extend(count.to_le_bytes());
+        malformed.extend(vec![0; usize::from(count) * 2]);
+        assert!(Volume::decode(&malformed).is_err());
+    }
+
     // the last index of the only section points to stone, slot two is out of range
     let end = packet.len();
     packet[end - 2..].copy_from_slice(&2u16.to_le_bytes());
