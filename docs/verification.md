@@ -49,7 +49,7 @@ To check the actual pictures at 30 px, point `BLUECRAFTING_JAR` at each client i
 QA="$OUTPUT_FOLDER" node tests/browser/java-pictures.cjs
 ```
 
-For an exhaustive check, add `--states` to either command. Use a folder of local `RELEASE.blocks.json` reports from [mcmeta](https://github.com/misode/mcmeta), for example [1.21.blocks.json](https://raw.githubusercontent.com/misode/mcmeta/1.21-summary/blocks/data.json). The optional check compares the IDs, tries every combination of each block's properties and checks the result of placing that block alone. It includes combinations with [no vanilla geometry](specifications/rendering.md#changes-after-java-121). Treat the reports as test inputs and keep them outside the repository.
+For an exhaustive check, add `--states` to either command. Use a folder of local `RELEASE.blocks.json` reports from [mcmeta](https://github.com/misode/mcmeta), for example [1.21.blocks.json](https://raw.githubusercontent.com/misode/mcmeta/1.21-summary/blocks/data.json). The optional check compares the IDs, tries every combination of each block's properties and checks the result of placing that block alone. From 26.3 it also expands each bare block ID and compares every default key and value to the report. It includes combinations with [no vanilla geometry](specifications/rendering.md#changes-after-java-121). Treat the reports as test inputs and keep them outside the repository.
 
 ## Real Java saves
 

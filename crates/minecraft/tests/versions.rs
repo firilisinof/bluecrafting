@@ -276,21 +276,35 @@ fn unsupported_worlds_are_identified_before_parsing_their_spawn_or_regions() -> 
 }
 
 #[test]
-fn stateless_and_mixed_palettes_in_a_dimension_folder() -> Result<()> {
+fn default_and_explicit_states_in_a_dimension_folder() -> Result<()> {
     let tmp = tempdir()?;
     let mut words = vec![0i64; 256];
-    words[0] = 1;
+    words[0] = 0x321;
     let chunk = nbt!({"DataVersion":5023,"xPos":0,"zPos":0,"Status":"minecraft:full","sections":[
         {"Y":-1i8,"block_states":{"palette":["minecraft:stone"]}},
-        {"Y":0i8,"block_states":{"palette":[{"":"minecraft:air"},{"id":"minecraft:poplar_stairs","properties":{"facing":"south","half":"bottom","shape":"straight","waterlogged":"false"}}],"data":fastnbt::LongArray::new(words)}}
+        {"Y":0i8,"block_states":{"palette":[
+            {"":"minecraft:air"},
+            {"id":"minecraft:poplar_stairs","properties":{"facing":"south","half":"bottom","shape":"straight","waterlogged":"false"}},
+            {"":"minecraft:poplar_stairs"},
+            {"":"minecraft:oak_log"}
+        ],"data":fastnbt::LongArray::new(words)}},
+        {"Y":1i8,"block_states":{"palette":["minecraft:jukebox"]}}
     ]});
     for src in both(tmp.path(), 5023, "26.3", region(&[(0, chunk)])?, vec![])? {
-        let crop = src.crop(0, Bounds::from_corners([0, 0], [1, 1], -1, 0), |_| Ok(()))?;
+        let crop = src.crop(0, Bounds::from_corners([0, 0], [3, 1], -1, 16), |_| Ok(()))?;
         assert_eq!(crop.at([0, -1, 0]).unwrap().id(), "stone");
         let stair = crop.at([0, 0, 0]).unwrap();
         assert_eq!(stair.id(), "poplar_stairs");
         assert_eq!(stair.property("facing"), "south");
-        assert!(crop.at([1, 0, 0]).unwrap().air());
+        let default = crop.at([1, 0, 0]).unwrap();
+        assert_eq!(default.property("facing"), "north");
+        assert_eq!(default.property("shape"), "straight");
+        assert_eq!(default.properties.len(), 4);
+        assert_eq!(crop.at([2, 0, 0]).unwrap().property("axis"), "y");
+        assert!(crop.at([3, 0, 0]).unwrap().air());
+        let jukebox = crop.at([0, 16, 0]).unwrap();
+        assert_eq!(jukebox.property("has_record"), "false");
+        assert!(!jukebox.properties.contains_key("playlist_mode"));
     }
     Ok(())
 }

@@ -1,3 +1,5 @@
+mod defaults;
+
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result, ensure};
@@ -40,7 +42,7 @@ struct Blocks {
     data: Option<LongArray>,
 }
 
-// since 26.3 a stateless block is a string, wrapped under "" in a mixed nbt list
+// since 26.3 a default state is a string, wrapped under "" in a mixed nbt list
 struct PaletteEntry(State);
 
 impl<'de> Deserialize<'de> for PaletteEntry {
@@ -234,9 +236,14 @@ impl Source {
                 .with_context(|| format!("missing block states in section {y}"))?;
             let mut section =
                 Section::from_blocks(blocks).with_context(|| format!("section {y}"))?;
-            if version != target {
+            if version.data() >= 5023 || version != target {
                 for state in &mut section.palette {
-                    upgrade(state, version, target);
+                    if version.data() >= 5023 {
+                        defaults::expand(state, version);
+                    }
+                    if version != target {
+                        upgrade(state, version, target);
+                    }
                 }
             }
             ensure!(

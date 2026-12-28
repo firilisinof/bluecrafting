@@ -67,7 +67,13 @@ def audit(path, expected, rows, states):
                        cwd=ROOT, env=local, check=True)
     checks = {"check_items": [], "check_plan": []}
     if states:
-        checks["check_states"] = [str(states.absolute() / f"{release}.blocks.json")]
+        report = str(states.absolute() / f"{release}.blocks.json")
+        if rows[release][0] >= 5023:
+            local["BLUECRAFTING_STATES"] = report
+            subprocess.run(["cargo", "test", "--locked", "--release", "-p", "minecraft",
+                            "--lib", "audit_palette_defaults", "--", "--ignored", "--nocapture"],
+                           cwd=ROOT, env=local, check=True)
+        checks["check_states"] = [report]
     for check, extra in checks.items():
         subprocess.run(["cargo", "run", "--quiet", "--locked", "--release", "-p",
                         "materials", "--example", check, "--", str(path), *extra],
