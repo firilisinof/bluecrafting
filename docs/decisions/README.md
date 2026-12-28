@@ -132,3 +132,9 @@ The code uses the [MIT license](../../LICENSE) since 2026-12-28. The Barlow font
 ## D23. Name the app Bluecrafting
 
 The project uses Bluecrafting from 2026-12-28. Describe it as a building guide for Minecraft Java. Keep the product name separate from the game name and retain the unofficial product notice. Use the same name for the executable, packages, launcher, environment variables and local API headers. A blueprint is a saved guide. Existing libraries, `.mcbp` files, game caches and save locations stay compatible with version 1.0.
+
+## D24. Measure the tests and check every push
+
+The product owner approved this on 2026-12-28. Judge the tests by four [targets](../milestones/13-reliable-tests.md#targets), which are coverage, deliberate bugs caught, flaky tests and check time. Run the checks on GitHub for every push. Tests that need a private world or the official game files stay on the player's Mac.
+
+GitHub may build a release and leave it as a draft. Only the product owner publishes it. The app itself stays local under [D01](#d01-run-entirely-on-the-players-mac).
