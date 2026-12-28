@@ -646,7 +646,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             <section class="confirm">
                 <h1 id="discard-title">"Discard unsaved changes?"</h1>
                 <div class="row"><button node_ref=cancel_discard on:click=move |_|stay()>"Cancel"</button>
-                <button class="primary" on:click=move |_|leave()>"Discard"</button></div>
+                <button class="destructive" on:click=move |_|leave()>"Discard"</button></div>
             </section>
         </div>
     }

@@ -265,7 +265,7 @@ fn Entry(ui: Ui, card: Card, filter: Memo<String>, actions: Actions, focus: bool
                     <div class="options" role="group" aria-label="Build options" hidden=move ||!expanded()>
                         <button hidden=damaged on:click=move |_|ui.resume(build.get_value().id,false,trigger.get_untracked().map(Into::into))>"Edit"</button>
                         <button hidden=damaged on:click=move |_|actions.dialog.set(Some(Action::Rename(build.get_value())))>"Rename"</button>
-                        <button on:click=move |_|actions.dialog.set(Some(Action::Delete(build.get_value())))>"Delete"</button>
+                        <button class="destructive" on:click=move |_|actions.dialog.set(Some(Action::Delete(build.get_value())))>"Delete"</button>
                     </div>
                 </div>
             </div>
@@ -314,7 +314,7 @@ fn DeleteBuild(saved: Saved, cancel: Callback<()>, refresh: Callback<Focus>) -> 
                 <p role="alert" hidden=move||error.with(Option::is_none)>{move||error.get()}</p>
                 <div class="row">
                     <button node_ref=focus disabled=move||busy.get() on:click=move |_|cancel.run(())>"Cancel"</button>
-                    <button class="primary" hidden=stale disabled=move||busy.get() on:click=remove>"Delete"</button>
+                    <button class="destructive" hidden=stale disabled=move||busy.get() on:click=remove>"Delete"</button>
                     <button class="primary" hidden=move||!stale() on:click=move |_|refresh.run(Focus::Search)>"Refresh library"</button>
                 </div>
             </section>

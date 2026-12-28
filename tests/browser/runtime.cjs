@@ -100,4 +100,15 @@ async function sample(page,x,y){
     },Array.from(data))
 }
 
-module.exports={sample,button,origin,ready,serve,test,game}
+function contrast(mark,back,minimum=3){
+    const luminance=color=>{
+        const values=color.match(/rgb\((\d+), (\d+), (\d+)\)/)
+        assert.ok(values,color)
+        const [r,g,b]=values.slice(1).map(n=>n/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+        return r*.2126+g*.7152+b*.0722
+    }
+    const [light,dark]=[luminance(mark),luminance(back)].sort((a,b)=>b-a)
+    assert.ok((light+.05)/(dark+.05)>=minimum,[mark,back].join(' and '))
+}
+
+module.exports={contrast,sample,button,origin,ready,serve,test,game}

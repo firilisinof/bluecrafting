@@ -1,21 +1,11 @@
 const assert=require('node:assert/strict')
 const {join}=require('node:path')
-const {test,button,ready,serve,game}=require('./runtime.cjs')
+const {test,button,ready,serve,game,contrast}=require('./runtime.cjs')
 const {harbor,min,max}=require('./harbor.cjs')
 const {outline}=require('./fixture.cjs')
 const {shot,frames}=require('./saves.cjs')
 
 const focused=async control=>assert.ok(await control.evaluate(el=>el.matches(':focus-visible')),String(control))
-// map colors vary, so each indicator must contrast with its own backing
-function contrast(mark,back){
-    const luminance=color=>{
-        const values=color.match(/rgb\((\d+), (\d+), (\d+)\)/)
-        assert.ok(values,color)
-        const [r,g,b]=values.slice(1).map(n=>n/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
-        return r*.2126+g*.7152+b*.0722
-    }
-    assert.ok((luminance(mark)+.05)/(luminance(back)+.05)>=3,[mark,back].join(' and '))
-}
 async function press(page,key,n=1){
     for(let i=0;i<n;i++)await page.keyboard.press(key)
 }
@@ -248,11 +238,15 @@ async function mixed(page){
     await ready(page)
     await button(page,'Polygon').click()
     await switchInput(page,'map')
+    // restore the scale used to place the two corners in outline()
+    await page.mouse.wheel(0,100)
+    await frames(page)
     await button(page,'Polygon').click()
     await outline(page,min,max)
     await button(page,'Continue').click()
     await game(page)
     await page.locator('canvas[data-ready=true]').waitFor()
+    assert.equal(await page.locator('.crop-size').innerText(),'7 × 6 × 6')
     await switchInput(page,'editor')
     await button(page,'Preview').click()
     await button(page,'Layers').waitFor()

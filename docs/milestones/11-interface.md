@@ -117,3 +117,11 @@ A separate full run on `ea71b8d` found one failure in 65 browser scripts. In [Fu
 U21. Reproduced the extra frame and crosshair after Shift and Escape at 1,280 × 840 on all three screens. In `editor-Escape-1280.png` the hints also changed. The bell test measured RGB 152, 146, 84 at the crosshair. The canvas now checks how it received focus once. Aiming with keys turns on the indicators. A click, move or scroll turns them off. Shift and Escape leave that choice alone.
 
 [The new mixed-input checks](../../tests/browser/keyboard.cjs) failed at Shift on the map before the change. Now the click, Shift, pan, Escape, arrow, move, Tab and wheel sequence passes on the map, editor and viewer. Reviewed 15 matched pairs. The four keyboard walkthroughs and the unchanged Furniture script passed. All ten hosted scenarios passed locally with private inputs unset, including the generated-client rerun of Keyboard. All 213 Rust tests, formatting and both Clippy checks passed. Next, improve card targets and destructive actions.
+
+### M11.3 Library actions, 2026-12-28
+
+U13, U17 and U19. The name target is at least 24 × 28 pixels. The Detect terrain label also extends the checkbox target to 34 pixels high. Opening a menu keeps a contrasting thumbnail behind it. Delete and Discard use the same warning colors, and Cancel takes focus in the confirmation.
+
+The [library management test](../../tests/browser/manage.cjs) now checks the sizes, colors and hover state. The menu against the active thumbnail measured 3.09 to 1. Warning text reached 7.42 to 1, rising to 10.59 to 1 on hover. Reviewed 56 captures across the four sizes including long names, missing files and the two dialogs. Search, rename, cancel, discard, blocked stale deletion and confirmed deletion passed.
+
+The mixed-input walkthrough now reverses the wheel step and asserts a 7 × 6 × 6 crop with both clients. Library, Manage, Focus, Keyboard, the ten hosted checks, 213 Rust tests, formatting and both Clippy checks passed. Next, check the layer grid and measurement stroke.
