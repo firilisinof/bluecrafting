@@ -336,3 +336,9 @@ The clean macOS report after the preview and recipe tests covered 8,553 of 9,172
 
 - In the [placement tests](../../crates/materials/tests/placements.rs), one and 16 uniform sections give 256 and 4,096 stone blocks. The longer scan checks for cancellation more often. Replacing the row increment with multiplication would check every row, exceeding the bound. Canceling on the second check returns the original error without a partial list.
 - All 42 regular materials tests and native Clippy passed. Two local Java audits stayed ignored.
+
+### M13.5 / 2026-12-28 / Eaves on stepped roofs
+
+- At a hip roof corner, three stairs and one full tile passed the level-square check. Moving the sample turned a slope of 66 tiles into a dome of 165. The [regression test](../../crates/extraction/tests/parts/roofs.rs) checks every position selected from all four corners and both end eaves. It failed on `8f1cf4e`. When the picked tile lies below the crown, the Wand now uses the original 17 by 17 sample centered on the click.
+- Compared 54,252 picks across gables, hip roofs and domes with `2c66f69`. All 19,008 eave picks and 28,200 interior slope picks kept their original selection. Of the 1,765 changes, 1,149 were on crowns and 616 on adjacent treads. The follow-up restored just the 128 eave corners that had changed.
+- Repeated all 146,340 picks in the [platform table](#m135--2026-12-28--platforms-and-domes). The counts and selected sets held. All 896 wide-roof checks, 114 extraction tests and both Clippy targets passed.

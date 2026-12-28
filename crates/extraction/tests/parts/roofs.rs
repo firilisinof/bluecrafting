@@ -291,3 +291,43 @@ fn the_narrow_ridge_of_an_oblong_hip_roof_keeps_the_two_long_slopes_separate() {
         }
     }
 }
+
+#[test]
+fn a_stepped_hip_roof_keeps_the_clicked_slope_at_the_corner_and_end_eaves() {
+    let b = Bounds::from_corners([-5, -5], [5, 9], -10, 0);
+    let distance = |x: i32, z: i32| x.abs().max(-z).max(z - 4);
+    let v = roof(b, |[x, y, z]| {
+        let d = distance(x, z);
+        if y != -(d / 2) {
+            "air"
+        } else if d % 2 == 0 {
+            "spruce_planks"
+        } else {
+            "tread"
+        }
+    });
+    let cells = v.expand();
+    let s = Selection::new(&v);
+    let w = work(&v, &cells, &s);
+
+    // each course is two tiles wide. the corner meets a long slope,
+    // the middle of either end meets the shorter triangular face
+    for end in [-5, 9] {
+        for x in [-5i32, 0, 5] {
+            let found = w
+                .wand_face(b.offset([x, -2, end]), Wand::default(), Some([0, 1, 0]))
+                .unwrap();
+            let side = x.signum();
+            check(&w, &found, |[x, y, z]| {
+                let along = if side != 0 {
+                    x * side
+                } else if end < 0 {
+                    -z
+                } else {
+                    z - 4
+                };
+                along >= 0 && y == -(along / 2) && y == -(distance(x, z) / 2)
+            });
+        }
+    }
+}

@@ -198,12 +198,19 @@ pub(super) fn dome_or_platform(
     } else {
         start
     };
-    let samples = profile::<17>(faces, start, seed, center, |_| true);
+    let sample = |center| profile::<17>(faces, start, seed, center, |_| true);
+    let mut samples = sample(center);
+    // a corner of the eaves can also have three level tiles and a stair.
+    // only a pick on the crown gets to move the sample away from the click
+    let on_crown = flat && samples.iter().all(|(_, h)| *h <= seed + 1);
+    if !on_crown && center != start {
+        samples = sample(start);
+    }
     let peak = samples.iter().map(|(_, h)| *h).max()?;
     // a broad level platform can have a flight of stairs on every side
     let crown = samples.iter().filter(|(_, h)| *h >= peak - 1).count();
     if 4 * crown >= samples.len() {
-        if seed < peak - 1 || !flat {
+        if !on_crown {
             return None;
         }
         // a flat roof has zero rise. keep its tiles visible under overhanging leaves
