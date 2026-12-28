@@ -57,7 +57,7 @@ fn collect<'a>(node: &'a Value, models: &mut BTreeSet<&'a str>) {
 #[test]
 #[ignore = "uses the user-selected Java 1.21 archive"]
 fn audit_client_models() -> Result<()> {
-    let path = env::var_os("BLUEPRINTS_JAR").context("Set BLUEPRINTS_JAR")?;
+    let path = env::var_os("BLUECRAFTING_JAR").context("Set BLUECRAFTING_JAR")?;
     let game = GameData::load(Path::new(&path), |_| Ok(()))?;
     let mut tint_ids = Vec::new();
     let mut count = 0;

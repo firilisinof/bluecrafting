@@ -174,7 +174,7 @@ impl Scene {
         let project = self.project.get_value();
         let path = format!("{}/models", project.path);
         let response = crate::send(gloo_net::http::Request::get(&path)).await?;
-        let session = response.headers().get("x-blueprints-assets");
+        let session = response.headers().get("x-bluecrafting-assets");
         let bytes = response
             .binary()
             .await

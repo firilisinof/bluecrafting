@@ -19,7 +19,7 @@ test(async({dir,pageFor})=>{
         if(x===3&&z===2&&y===1)return 'gold_block'
     },entities:[-1,1].map(x=>({id:'minecraft:item_frame',Pos:[x+.5,1.5,2.03125],Facing:byte(3),Item:{id:'minecraft:diamond',count:1}}))})
     let saved,final
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:db},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:db},async()=>{
         const page=await pageFor()
         await page.setViewportSize({width:820,height:610})
         await button(page,'Open a world').click()
@@ -113,7 +113,7 @@ test(async({dir,pageFor})=>{
         saved=await store(page)
         await page.close()
     })
-    await serve({BLUEPRINTS_WORLD:join(dir,'gone'),BLUEPRINTS_JAR:join(dir,'none'),BLUEPRINTS_DATA_DIR:db},async()=>{
+    await serve({BLUECRAFTING_WORLD:join(dir,'gone'),BLUECRAFTING_JAR:join(dir,'none'),BLUECRAFTING_DATA_DIR:db},async()=>{
         const page=await pageFor()
         const opening=page.waitForResponse(r=>r.url().endsWith('/'+saved.id+'/open'))
         await menu(page,name,'Edit')

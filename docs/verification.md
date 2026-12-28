@@ -32,7 +32,7 @@ Exercise every [recovery case](specifications/user-interface.md#recovery-in-the-
 
 ## Browser regression checks
 
-Build with `./run.sh --build-only` and stop any running instance. The tests launch an isolated server on port 4317 with a temporary database and block external requests. Use Node with `playwright-core` on its module search path. Set `CHROME` to the Chrome executable and `BLUEPRINTS_WORLD` to a single Java 1.21 save (folder or ZIP). Set `BLUEPRINTS_JAR` to an unmodified local Java 1.21 client JAR for 3D cases. The game test uses Python 3 to generate a version mismatch and validate the cache. It also damages a temporary cache, reopens a saved guide and replaces the cache using the client JAR. A final restart checks the original save and supplies with neither input.
+Build with `./run.sh --build-only` and stop any running instance. The tests launch an isolated server on port 4317 with a temporary database and block external requests. Use Node with `playwright-core` on its module search path. Set `CHROME` to the Chrome executable and `BLUECRAFTING_WORLD` to a single Java 1.21 save (folder or ZIP). Set `BLUECRAFTING_JAR` to an unmodified local Java 1.21 client JAR for 3D cases. The game test uses Python 3 to generate a version mismatch and validate the cache. It also damages a temporary cache, reopens a saved guide and replaces the cache using the client JAR. A final restart checks the original save and supplies with neither input.
 
 ```sh
 node tests/browser/map.cjs
@@ -83,13 +83,13 @@ node tests/browser/academy.cjs
 node tests/browser/walkthrough.cjs
 node tests/browser/loading.cjs
 cargo build --locked -p materials --example check_plan
-target/debug/examples/check_plan "$BLUEPRINTS_JAR"
+target/debug/examples/check_plan "$BLUECRAFTING_JAR"
 node tests/browser/raw.cjs
 node tests/browser/missing-recipe.cjs
 node tests/browser/smithy.cjs
 node tests/browser/harvest.cjs
 node tests/browser/resources.cjs
-cargo run --locked -p materials --example check_items -- "$BLUEPRINTS_JAR"
+cargo run --locked -p materials --example check_items -- "$BLUECRAFTING_JAR"
 ```
 
 The map check covers missing WebGPU, adapter failure, device rejection and loss, signed input, panning, zoom, resize, spawn and returning to the library. The import check generates disposable saves for cancellation, late results, damaged chunks, invalid versions, broken archives and choosing among worlds. Test the actual native panel separately with the environment variable unset.
@@ -126,7 +126,7 @@ Follow the [setup instructions](../README.md). Use a new directory for the first
 
 ```sh
 scratch="$(mktemp -d)"
-BLUEPRINTS_DATA_DIR="$scratch" CARGO_NET_OFFLINE=true ./run.sh
+BLUECRAFTING_DATA_DIR="$scratch" CARGO_NET_OFFLINE=true ./run.sh
 ```
 
 In another terminal, run `lsof -nP -iTCP:4317 -sTCP:LISTEN` and `curl --fail http://127.0.0.1:4317/api/status`. Check for a single loopback listener and the same SQLite version as the page header. Use a fresh browser context with requests outside that origin blocked. The page, JS, Wasm and API must all succeed.
@@ -189,6 +189,6 @@ The first command writes a synthetic Java 1.21 region to memory, reads it back a
 
 ## Check a running server
 
-With the app running, `curl -i http://127.0.0.1:4317/api/status` shows the app version in the `X-Blueprints-Version` header and the SQLite version in the body. Check the browser network panel for local requests only.
+With the app running, `curl -i http://127.0.0.1:4317/api/status` shows the app version in the `X-Bluecrafting-Version` header and the SQLite version in the body. Check the browser network panel for local requests only.
 
-For browser tests, setting `BLUEPRINTS_WORLD` to a folder or ZIP or `BLUEPRINTS_JAR` to the client file before launch replaces the corresponding file chooser. Unset both and restart for normal use.
+For browser tests, setting `BLUECRAFTING_WORLD` to a folder or ZIP or `BLUECRAFTING_JAR` to the client file before launch replaces the corresponding file chooser. Unset both and restart for normal use.

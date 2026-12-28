@@ -27,7 +27,7 @@ use tokio::net::TcpListener;
 use tower_http::services::ServeFile;
 
 const ADDRESS: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::LOCALHOST, 4317);
-const ASSETS: [&str; 2] = ["blueprints_web.js", "blueprints_web_bg.wasm"];
+const ASSETS: [&str; 2] = ["bluecrafting_web.js", "bluecrafting_web_bg.wasm"];
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -43,13 +43,13 @@ async fn main() -> ExitCode {
 
 async fn run() -> Result<()> {
     let dir =
-        env::var_os("BLUEPRINTS_DATA_DIR").map_or_else(|| PathBuf::from("data"), PathBuf::from);
+        env::var_os("BLUECRAFTING_DATA_DIR").map_or_else(|| PathBuf::from("data"), PathBuf::from);
     let app = app(open_database(&dir).await?, Path::new("target/web"), &dir)?;
     let listener = TcpListener::bind(ADDRESS)
         .await
         .with_context(|| format!("Cannot bind {ADDRESS}"))?;
     println!(
-        "Minecraft Blueprints {}\nOpen http://{ADDRESS}",
+        "Bluecrafting {}\nOpen http://{ADDRESS}",
         env!("CARGO_PKG_VERSION")
     );
     axum::serve(listener, app).await?;
@@ -59,7 +59,7 @@ async fn run() -> Result<()> {
 async fn open_database(dir: &Path) -> Result<SqlitePool> {
     ensure!(
         !dir.as_os_str().is_empty(),
-        "BLUEPRINTS_DATA_DIR must be a nonempty directory path"
+        "BLUECRAFTING_DATA_DIR must be a nonempty directory path"
     );
     fs::create_dir_all(dir)
         .with_context(|| format!("Cannot create directory {}", dir.display()))?;
@@ -216,7 +216,7 @@ async fn status(State(pool): State<SqlitePool>) -> Result<impl IntoResponse, Sta
             StatusCode::SERVICE_UNAVAILABLE
         })?;
     Ok((
-        [("x-blueprints-version", env!("CARGO_PKG_VERSION"))],
+        [("x-bluecrafting-version", env!("CARGO_PKG_VERSION"))],
         sqlite,
     ))
 }
@@ -287,7 +287,7 @@ mod tests {
             .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(
-            response.headers()["x-blueprints-version"],
+            response.headers()["x-bluecrafting-version"],
             env!("CARGO_PKG_VERSION")
         );
         assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
@@ -295,7 +295,7 @@ mod tests {
         assert!(version.starts_with(b"3."));
         let wasm = router
             .clone()
-            .oneshot(get_local("/pkg/blueprints_web_bg.wasm"))
+            .oneshot(get_local("/pkg/bluecrafting_web_bg.wasm"))
             .await
             .unwrap();
         assert_eq!(wasm.headers()[header::CONTENT_TYPE], "application/wasm");

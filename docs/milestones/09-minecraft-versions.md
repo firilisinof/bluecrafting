@@ -42,3 +42,8 @@ A real save from each supported release line opens, previews, counts, saves and 
 - Compared every academy chunk from the original folder and ZIP. Both yielded 28 terrain regions, 12,855 full chunks, 6,930 incomplete chunks, 12 stands, 12 banners, 29 signs and one hanging sign. All 87 source hashes matched. The comparison took 6.75 s for both inputs together.
 - Chrome 159 passed the import, versions, map and footprint scripts. At 820 × 610 a map warning covered the crop failure. Hid the map warning until Adjust and put skipped worlds on an alert panel. The repeat at 820 × 610 and 1280 × 840 passed, including Tab, Enter, focus, reduced motion and overflow checks in the chooser. Reviewed ten synthetic chooser, error, map and crop images against D17. The hatching marks only unreadable terrain. No remaining visual failure in those cases.
 - Newer saves still need real examples at the milestone gate. Next is M09.3, selecting and persisting the matching game data.
+
+### D23 / 2026-12-28 / Bluecrafting
+
+- The renamed launcher, native picker bundle, browser title, version header, script and Wasm passed their startup checks. No former name remained outside the archive and design links. The 1.0.0 library reopened offline with identical selection bytes, item rows, raw resources and notices.
+- On Apple silicon, formatting, native and Wasm Clippy, 86 standard Rust tests, three 1.21 archive audits and 56 browser runs passed. Chrome 159 exercised the academy walkthrough, editing, saving, reopening and performance checks. All 87 source hashes matched. M09.3 is next.

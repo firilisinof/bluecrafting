@@ -29,7 +29,7 @@ function combine(scopes,field){
 }
 function replay(plans){
     const command=process.env.CHECK_PLAN||'target/debug/examples/check_plan'
-    const result=spawnSync(command,[process.env.BLUEPRINTS_JAR,'--stdin'],{input:JSON.stringify(plans),encoding:'utf8'})
+    const result=spawnSync(command,[process.env.BLUECRAFTING_JAR,'--stdin'],{input:JSON.stringify(plans),encoding:'utf8'})
     if(result.error)throw result.error
     assert.equal(result.status,0,result.stderr)
     console.log(result.stdout.trim())
@@ -60,7 +60,7 @@ module.exports={raw,report,replay}
 if(require.main===module)test(async({dir,pageFor})=>{
     const db=join(dir,'db')
     let saved,before
-    await serve({BLUEPRINTS_DATA_DIR:db},async()=>{
+    await serve({BLUECRAFTING_DATA_DIR:db},async()=>{
         const tower=await pageFor()
         const crop=await enter(tower,[685,91,1186],[723,240,1227],false)
         await ready3d(tower)
@@ -87,7 +87,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
         }
         await page.close()
     })
-    await serve({BLUEPRINTS_DATA_DIR:db,BLUEPRINTS_WORLD:join(dir,'missing'),BLUEPRINTS_JAR:join(dir,'gone')},async()=>{
+    await serve({BLUECRAFTING_DATA_DIR:db,BLUECRAFTING_WORLD:join(dir,'missing'),BLUECRAFTING_JAR:join(dir,'gone')},async()=>{
         const page=await pageFor()
         const path=await edit(page,saved.name)
         const reopened=await compare(page,path,'Offline saved selection')

@@ -35,7 +35,7 @@ module.exports={start,finish,count,wall}
 if(require.main===module)test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     wall(folder)
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         await page.setViewportSize({width:1433,height:900})
         const crop=await enter(page,min,max,false)

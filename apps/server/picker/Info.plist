@@ -3,8 +3,8 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleExecutable</key><string>Picker</string>
-  <key>CFBundleIdentifier</key><string>local.minecraft-blueprints.picker</string>
-  <key>CFBundleName</key><string>Blueprints Picker</string>
+  <key>CFBundleIdentifier</key><string>local.bluecrafting.picker</string>
+  <key>CFBundleName</key><string>Bluecrafting Picker</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>LSUIElement</key><true/>

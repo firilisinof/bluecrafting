@@ -1,4 +1,4 @@
-# Minecraft Blueprints
+# Bluecrafting
 
 Start here when picking up work on the local desktop app for turning a Minecraft Java world into a guide for building by hand. The [roadmap](roadmap.md) tells you what is ready. The [product brief](product.md) defines what success looks like.
 

@@ -13,7 +13,7 @@ test(async ({dir,pageFor})=>{
     malformed.writeUInt32BE(0x201,0)
     malformed.writeUInt32BE(5000,8192)
     writeFileSync(file,malformed)
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         await button(page,'Open a world').click()
         await ready(page)

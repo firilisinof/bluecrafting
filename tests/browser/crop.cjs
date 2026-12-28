@@ -6,7 +6,7 @@ const {outline,save}=require('./fixture.cjs')
 test(async ({dir,pageFor})=>{
     const folder=join(dir,'input')
     save(folder,{block:(x,y,z)=>x||y||z?'stone':'gold_block'})
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         await button(page,'Open a world').click()
         await ready(page)

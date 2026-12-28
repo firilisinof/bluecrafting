@@ -95,7 +95,7 @@ module.exports={gatehouse,min,max,outline}
 if(require.main===module)test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     gatehouse(folder)
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         const [result]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/terrain/1/result')),enter(page,min,max)])
         await ready3d(page)

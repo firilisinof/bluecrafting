@@ -16,7 +16,7 @@ with zipfile.ZipFile(sys.argv[1]) as a, zipfile.ZipFile(sys.argv[2],"w") as b:
   if not name.endswith(('.json','.png')):continue
   if '/models/' in name and name.endswith('/chiseled_stone_bricks.json'):continue
   if '/recipe/' in name and json.loads(a.read(name)).get('result',{}).get('id')=='minecraft:chiseled_stone_bricks':continue
-  b.writestr(name,a.read(name))`,process.env.BLUEPRINTS_JAR,jar])
+  b.writestr(name,a.read(name))`,process.env.BLUECRAFTING_JAR,jar])
 }
 
 function extra(folder){
@@ -29,7 +29,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
     incomplete(jar)
     extra(folder)
     const unknown={'Chiseled Stone Bricks':'?'}
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_JAR:jar,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_JAR:jar,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         const blocks=tab(page,'Blocks'),raw=tab(page)
         await page.setViewportSize({width:1440,height:900})

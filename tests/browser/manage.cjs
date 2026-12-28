@@ -42,7 +42,7 @@ module.exports={menu,change,title,pencil,options,input,view}
 if(require.main===module)test(async({dir,pageFor})=>{
     const folder=join(dir,'input'),db=join(dir,'db'),files=join(db,'blueprints')
     sampleBuild(folder)
-    const env={BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:db}
+    const env={BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:db}
     const long='Walkway across the North Dock, from the eastern pier to the west warehouse and the old lighthouse'
     let saved,png,before,after,source
     await serve(env,async()=>{
@@ -93,7 +93,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
         console.log('Draft and viewer rename, Cancel, Escape, validation and 5 × 3 × 2 card passed')
     })
     renameSync(folder,folder+'-away')
-    await serve({...env,BLUEPRINTS_JAR:join(dir,'missing')},async()=>{
+    await serve({...env,BLUECRAFTING_JAR:join(dir,'missing')},async()=>{
         const page=await pageFor()
         await page.setViewportSize({width:820,height:610})
         await pictures(page,1)

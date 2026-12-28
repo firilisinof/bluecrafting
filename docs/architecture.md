@@ -1,6 +1,6 @@
 # Architecture
 
-Minecraft Blueprints 1.0 serves a desktop browser from one local process. See [D01 through D05](decisions/README.md) for the stack and the [roadmap](roadmap.md) for verification.
+Bluecrafting 1.0 serves a desktop browser from one local process. See [D01 through D05](decisions/README.md) for the stack and the [roadmap](roadmap.md) for verification.
 
 ## Runtime boundaries
 

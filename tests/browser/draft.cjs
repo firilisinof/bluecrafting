@@ -9,7 +9,7 @@ const {card}=require('./library.cjs')
 test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     sampleBuild(folder)
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor(p=>p.addInitScript(()=>{
             const request=GPUAdapter.prototype.requestDevice
             GPUAdapter.prototype.requestDevice=async function(...args){

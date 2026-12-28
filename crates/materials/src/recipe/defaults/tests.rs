@@ -78,7 +78,7 @@ fn a_missing_recipe_is_not_a_gathering_rule() {
 #[test]
 #[ignore = "requires a local 1.21 archive"]
 fn audit_client_recipes_defaults() {
-    let path = std::env::var_os("BLUEPRINTS_JAR").unwrap();
+    let path = std::env::var_os("BLUECRAFTING_JAR").unwrap();
     let game = GameData::load(std::path::Path::new(&path), |_| Ok(())).unwrap();
     let book = Book::read(&game);
     let graph = book.defaults();

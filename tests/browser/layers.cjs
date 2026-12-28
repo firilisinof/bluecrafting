@@ -23,7 +23,7 @@ test(async({dir,pageFor})=>{
         if(x===10&&z===2&&y===3)return 'oak_fence[east=false,west=true,north=false,south=false,waterlogged=false]'
         if(x===12&&z===2&&y>=0&&y<=6)return 'water[level=0]'
     },entities:[{id:'minecraft:armor_stand',Pos:[14.5,3,2.5]}]})
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         const {mouse}=page
         const enter=async (a,b)=>{

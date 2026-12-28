@@ -13,7 +13,7 @@ test(async ({dir,pageFor})=>{
         if([x,y,z].every(v=>v===-1||v===16))return corners[index(x,y,z)]
         return x||y||z?'stone':'gold_block'
     }})
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         const mouse=page.mouse
         const enter=async()=>{

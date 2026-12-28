@@ -9,7 +9,7 @@ const {chromium} = require('playwright-core')
 const origin = 'http://127.0.0.1:4317'
 
 async function serve(inputs, run) {
-    const server = spawn(process.env.SERVER || 'target/release/blueprints-server', [], {
+    const server = spawn(process.env.SERVER || 'target/release/bluecrafting-server', [], {
         env: {...process.env, ...inputs},
         stdio: ['ignore','pipe','inherit'],
     })
@@ -28,7 +28,7 @@ async function serve(inputs, run) {
 }
 
 async function test(run) {
-    const dir = mkdtempSync(join(tmpdir(), 'blueprints-'))
+    const dir = mkdtempSync(join(tmpdir(), 'bluecrafting-'))
     const browser = await chromium.launch({executablePath:process.env.CHROME,headless:true,ignoreDefaultArgs:['--hide-scrollbars']})
     const errors = []
     const remote = []
@@ -72,7 +72,7 @@ async function game(page) {
     // a failed graphics request may hide the canvas before we see it
     await choose.or(page.locator('canvas[aria-label="3D preview"]')).first().waitFor({state:'attached'})
     if(await choose.isVisible()){
-        if(!process.env.BLUEPRINTS_JAR)throw new Error('Set BLUEPRINTS_JAR to the local Java 1.21 client JAR')
+        if(!process.env.BLUECRAFTING_JAR)throw new Error('Set BLUECRAFTING_JAR to the local Java 1.21 client JAR')
         await choose.click()
     }
 }

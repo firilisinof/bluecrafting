@@ -84,8 +84,8 @@ async function cropCycle(page){
 }
 
 test(async({dir,pageFor})=>{
-    if(!process.env.BLUEPRINTS_JAR||!process.env.BLUEPRINTS_WORLD)throw Error('Set BLUEPRINTS_WORLD and BLUEPRINTS_JAR')
-    await serve({BLUEPRINTS_DATA_DIR:join(dir,'db')},async server=>{
+    if(!process.env.BLUECRAFTING_JAR||!process.env.BLUECRAFTING_WORLD)throw Error('Set BLUECRAFTING_WORLD and BLUECRAFTING_JAR')
+    await serve({BLUECRAFTING_DATA_DIR:join(dir,'db')},async server=>{
         const page=await pageFor()
         const cdp=await page.context().browser().newBrowserCDPSession()
         const dev=await page.context().newCDPSession(page)
@@ -121,7 +121,7 @@ test(async({dir,pageFor})=>{
             const {nodes,jsEventListeners}=await dev.send('Memory.getDOMCounters')
             const {usedSize,backingStorageSize}=await dev.send('Runtime.getHeapUsage')
             const wasm=await page.evaluate(async()=>{
-                const client=await import('/pkg/blueprints_web.js')
+                const client=await import('/pkg/bluecrafting_web.js')
                 return (await client.default()).memory.buffer.byteLength
             })
             const rss=await processMemory(cdp,server)

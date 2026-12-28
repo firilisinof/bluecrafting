@@ -44,7 +44,7 @@ module.exports={fixture,enter,min,max,totals,post}
 if(require.main===module)test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     fixture(folder)
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         const url=await enter(page)
         const all=await (await post(page,url,null)).json()

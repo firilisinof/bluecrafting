@@ -34,7 +34,7 @@ module.exports={tab,plans,verify}
 if(require.main===module)test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     harbor(folder)
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         const blocks=tab(page,'Blocks'),raw=tab(page)
         const launch=button(page,'Materials')

@@ -11,10 +11,10 @@ if ! command -v wasm-bindgen >/dev/null 2>&1; then
     exit 1
 fi
 
-cargo build --locked --offline --release --target-dir target --target wasm32-unknown-unknown -p blueprints-web
+cargo build --locked --offline --release --target-dir target --target wasm32-unknown-unknown -p bluecrafting-web
 wasm-bindgen --target web --no-typescript --out-dir target/web \
-    target/wasm32-unknown-unknown/release/blueprints_web.wasm
-cargo build --locked --offline --release --target-dir target -p blueprints-server
+    target/wasm32-unknown-unknown/release/bluecrafting_web.wasm
+cargo build --locked --offline --release --target-dir target -p bluecrafting-server
 if [ "$#" = 0 ]; then
-    exec ./target/release/blueprints-server
+    exec ./target/release/bluecrafting-server
 fi

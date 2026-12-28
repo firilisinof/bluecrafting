@@ -14,7 +14,7 @@ test(async({dir,pageFor})=>{
         if(z===4&&y===1)return heads[x].replace(/_(skull|head)$/,'_wall_$1')+'[facing=south]'
         if(z===2&&y===0)return chests[x]+'[facing=south,waterlogged=false,type='+(x<3?'single':x%2?'right':'left')+']'
     }})
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         const frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
         const snap=async name=>{if(process.env.QA)await page.screenshot({path:join(process.env.QA,name+'.png')})}

@@ -9,10 +9,10 @@ const {list}=require('./materials.cjs')
 const {tab,verify}=require('./raw.cjs')
 
 test(async ({dir,pageFor})=>{
-    if(!process.env.BLUEPRINTS_JAR)throw new Error('Set BLUEPRINTS_JAR to a local 1.21 client JAR')
+    if(!process.env.BLUECRAFTING_JAR)throw new Error('Set BLUECRAFTING_JAR to a local 1.21 client JAR')
     const folder=join(dir,'input'),db=join(dir,'db'),jar=join(dir,'client.jar')
     const cache=join(db,'cache','java-3953-v1.pack')
-    const env={BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:db,BLUEPRINTS_JAR:jar}
+    const env={BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:db,BLUECRAFTING_JAR:jar}
     let saved
     save(folder,{block:()=> 'stone'})
     const preview=async()=>{
@@ -42,7 +42,7 @@ with zipfile.ZipFile(sys.argv[1],'w') as f:f.writestr('version.json','{"id":"1.2
         await page.getByText(/This is Minecraft 1.21.1/).waitFor()
         if(process.env.QA)await page.screenshot({path:join(process.env.QA,'wrong-version.png')})
         assert.equal(existsSync(cache),false)
-        copyFileSync(process.env.BLUEPRINTS_JAR,jar)
+        copyFileSync(process.env.BLUECRAFTING_JAR,jar)
         const posted=page.waitForResponse(r=>r.url().endsWith('/api/game')&&r.request().method()==='POST')
         await choose.click()
         const path=await (await posted).text()
@@ -90,7 +90,7 @@ with zipfile.ZipFile(sys.argv[1]) as f:
         await button(page,'← Back').click()
         await open.click()
         await page.getByText(/cached game files are unreadable/).waitFor()
-        copyFileSync(process.env.BLUEPRINTS_JAR,jar)
+        copyFileSync(process.env.BLUECRAFTING_JAR,jar)
         await button(page,'Choose its file').click()
         await page.locator('canvas[data-ready=true]').waitFor()
         await button(page,'Materials').click()

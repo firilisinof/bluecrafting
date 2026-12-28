@@ -14,7 +14,7 @@ test(async({dir,pageFor})=>{
         if(y===1)return details[x]
         if(!y)return x===6?'pink_shulker_box[facing=up]':'white_shulker_box[facing='+facing[x]+']'
     }})
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         const frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
         const snap=async name=>{if(process.env.QA)await page.screenshot({path:join(process.env.QA,name+'.png')})}

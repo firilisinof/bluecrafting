@@ -22,7 +22,7 @@ async function garden(dir,pageFor){
         }
         return 'grass_block[snowy=false]'
     }})
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'garden-db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'garden-db')},async()=>{
         const page=await pageFor()
         await button(page,'Open a world').click()
         await ready(page)
@@ -45,9 +45,9 @@ async function garden(dir,pageFor){
 }
 
 test(async ({dir,pageFor})=>{
-    if(!process.env.BLUEPRINTS_WORLD)throw new Error('Set BLUEPRINTS_WORLD to the local Java 1.21 test world')
+    if(!process.env.BLUECRAFTING_WORLD)throw new Error('Set BLUECRAFTING_WORLD to the local Java 1.21 test world')
     await garden(dir,pageFor)
-    await serve({BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         for(const issue of ['gpu','adapter','device','loss']){
             const page=await pageFor(p=>p.addInitScript(type=>{
                 if(type==='gpu')Object.defineProperty(navigator,'gpu',{value:undefined})

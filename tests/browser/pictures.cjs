@@ -31,7 +31,7 @@ test(async({dir,pageFor})=>{
     const folder=join(dir,'input'),db=join(dir,'db')
     const requests=[]
     let page,initial
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:db},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:db},async()=>{
         page=await pageFor()
         await create(page,folder,samples.find(([name])=>name==='Harbor Gate'))
         page.on('request',req=>{
@@ -68,7 +68,7 @@ test(async({dir,pageFor})=>{
         assert.ok(initial.every((url,i)=>url===again[i]))
         assert.equal(requests.length,0)
     })
-    await serve({BLUEPRINTS_DATA_DIR:db,BLUEPRINTS_WORLD:join(dir,'gone'),BLUEPRINTS_JAR:join(dir,'gone')},async()=>{
+    await serve({BLUECRAFTING_DATA_DIR:db,BLUECRAFTING_WORLD:join(dir,'gone'),BLUECRAFTING_JAR:join(dir,'gone')},async()=>{
         const reloaded=await pictures(page)
         assert.equal(requests.length,9)
         assert.ok(initial.every((url,i)=>url===reloaded[i]))

@@ -96,7 +96,7 @@ fn invalid_or_recursive_inputs_never_become_free_items() {
 #[test]
 #[ignore = "requires a local 1.21 archive"]
 fn audit_client_recipes() {
-    let path = std::env::var_os("BLUEPRINTS_JAR").unwrap();
+    let path = std::env::var_os("BLUECRAFTING_JAR").unwrap();
     let game = minecraft::assets::GameData::load(std::path::Path::new(&path), |_| Ok(())).unwrap();
     let book = Book::read(&game);
     let n = book.choices.values().map(Vec::len).sum::<usize>();

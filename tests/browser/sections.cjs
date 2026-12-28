@@ -32,7 +32,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
         if(y===0)return x<0?'calcite':'deepslate[axis=y]'
         if(x===0&&z===0&&Math.abs(y)===1)return 'stone_bricks'
     }})
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         await page.setViewportSize({width:1440,height:900})
         const crop=await enter(page,min,max)

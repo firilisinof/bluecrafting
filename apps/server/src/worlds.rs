@@ -58,14 +58,14 @@ impl Job {
 // only a native pick or an explicit launch-time input can grant access to a path
 pub fn pick(kind: &str, cancel: &AtomicBool) -> Result<Option<PathBuf>> {
     let variable = if kind == "world" {
-        "BLUEPRINTS_WORLD"
+        "BLUECRAFTING_WORLD"
     } else {
-        "BLUEPRINTS_JAR"
+        "BLUECRAFTING_JAR"
     };
     if let Some(path) = env::var_os(variable) {
         return Ok(Some(PathBuf::from(path)));
     }
-    let picker = option_env!("BLUEPRINTS_PICKER")
+    let picker = option_env!("BLUECRAFTING_PICKER")
         .context("Choose a local file on macOS, or set a launch-time input")?;
     let mut child = Command::new(picker)
         .arg(kind)

@@ -16,7 +16,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
     save(join(folder,'river'),{...options,name:'River',version:3955,release:'1.21.1'})
     save(join(folder,'quarry'),{...modern,name:'Quarry',dimension:'minecraft:the_nether'})
     save(join(folder,'preview'),{...options,name:'Test',version:5143,release:'26.5-test'})
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         for(const [width,height] of [[820,610],[1280,840]]){
             const page=await pageFor(null,1,{width,height})
             const open=button(page,'Open a world')

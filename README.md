@@ -1,6 +1,6 @@
-<h1 align="center">Minecraft Blueprints</h1>
+<h1 align="center">Bluecrafting</h1>
 
-<p align="center">Turn any build in a Minecraft world into a guide you can follow by hand, one layer at a time.</p>
+<p align="center">A building guide for Minecraft Java. Rebuild a structure by hand, one layer at a time.</p>
 
 <img src="docs/images/hero.webp" alt="A gothic academy on a cliff, shown in 3D over blue drafting paper">
 
@@ -49,8 +49,8 @@ You need:
 - the Java 1.21 client JAR from your own copy of the game, for textures, names and recipes
 
 ```sh
-git clone https://github.com/firilisinof/minecraft-blueprints.git
-cd minecraft-blueprints
+git clone https://github.com/firilisinof/bluecrafting.git
+cd bluecrafting
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version '=0.2.131' --bin wasm-bindgen --locked
 cargo fetch --locked
@@ -64,7 +64,7 @@ cargo fetch --locked
 
 The first build can take several minutes. Then open [http://127.0.0.1:4317](http://127.0.0.1:4317) and click **Open a world**. The app asks for the client JAR on your first 3D preview. After that it works offline.
 
-Your library lives in `data/`. Set `BLUEPRINTS_DATA_DIR` to keep it somewhere else.
+Your library lives in `data/`. Set `BLUECRAFTING_DATA_DIR` to keep it somewhere else.
 
 The [user guide](docs/guide.md) covers every tool, saving and backups.
 
@@ -80,7 +80,7 @@ The [user guide](docs/guide.md) covers every tool, saving and backups.
 cargo fmt --all -- --check
 cargo test --locked --workspace
 cargo clippy --locked --workspace --all-targets -- -D warnings
-cargo clippy --locked --target wasm32-unknown-unknown -p blueprints-web -p renderer -- -D warnings
+cargo clippy --locked --target wasm32-unknown-unknown -p bluecrafting-web -p renderer -- -D warnings
 ```
 
 The app is written in Rust. Leptos draws the interface, wgpu draws the blocks and Axum with SQLite runs the local server. Start with the [project guide](docs/README.md) to work on it. The [verification guide](docs/verification.md) covers the browser tests.

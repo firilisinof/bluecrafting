@@ -369,7 +369,7 @@ async function reopen(page,state){
 test(async({dir,pageFor})=>{
     const db=join(dir,'db'),size={width:1440,height:900}
     let state
-    await serve({BLUEPRINTS_DATA_DIR:db},async()=>{
+    await serve({BLUECRAFTING_DATA_DIR:db},async()=>{
         const page=await pageFor(null,1,size)
         const {volume,path}=await importZip(page)
         const {expected,saved}=await correct(page,path)
@@ -379,7 +379,7 @@ test(async({dir,pageFor})=>{
         state={expected,saved,volume,plans}
         await page.close()
     })
-    await serve({BLUEPRINTS_DATA_DIR:db,BLUEPRINTS_WORLD:join(dir,'absent'),BLUEPRINTS_JAR:join(dir,'gone')},async()=>{
+    await serve({BLUECRAFTING_DATA_DIR:db,BLUECRAFTING_WORLD:join(dir,'absent'),BLUECRAFTING_JAR:join(dir,'gone')},async()=>{
         const page=await pageFor(null,1,size)
         await reopen(page,state)
         await page.close()

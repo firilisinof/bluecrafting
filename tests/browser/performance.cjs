@@ -155,15 +155,15 @@ async function cuts(){
 }
 
 test(async({dir,pageFor})=>{
-    if(!process.env.BLUEPRINTS_JAR||!process.env.BLUEPRINTS_WORLD)throw Error('Set BLUEPRINTS_WORLD and BLUEPRINTS_JAR')
+    if(!process.env.BLUECRAFTING_JAR||!process.env.BLUECRAFTING_WORLD)throw Error('Set BLUECRAFTING_WORLD and BLUECRAFTING_JAR')
     for(const [name,bounds] of [['academy',academy],['controlled',controlled]]){
         if(process.env.ONLY&&process.env.ONLY!==name)continue
-        const world=name==='academy'?process.env.BLUEPRINTS_WORLD:join(dir,'solid')
+        const world=name==='academy'?process.env.BLUECRAFTING_WORLD:join(dir,'solid')
         if(name==='controlled'){
             const [min,max]=bounds
             save(world,{min,max,name:'Solid test',spawn:[80,70,80],block:(x,y,z)=>y%32===0?'gold_block':(x+z)%8===0?'cobblestone':'stone_bricks'})
         }
-        await serve({BLUEPRINTS_WORLD:world,BLUEPRINTS_DATA_DIR:join(dir,name)},async server=>{
+        await serve({BLUECRAFTING_WORLD:world,BLUECRAFTING_DATA_DIR:join(dir,name)},async server=>{
             const page=await pageFor(p=>p.addInitScript(instrumentation),scale,viewport)
             await button(page,'Open a world').waitFor()
             await page.waitForFunction(()=>window.elapsed.home>0)

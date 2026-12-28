@@ -126,3 +126,7 @@ Package the app with Tauri and support installing it with Homebrew and with Nix.
 ## D22. License under MIT
 
 The code uses the [MIT license](../../LICENSE) since 2026-12-28. The Barlow font and the code adapted from Deepslate keep their own notices. Check the license of each new dependency, icon, font or data file before adding it.
+
+## D23. Name the app Bluecrafting
+
+The project uses Bluecrafting from 2026-12-28. Describe it as a building guide for Minecraft Java. Keep the product name separate from the game name and retain the unofficial product notice. Use the same name for the executable, packages, launcher, environment variables and local API headers. A blueprint is a saved guide. Existing libraries, `.mcbp` files, game caches and save locations stay compatible with version 1.0.

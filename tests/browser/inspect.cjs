@@ -6,7 +6,7 @@ const {section}=require('./sections.cjs')
 test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     harbor(folder)
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         const {mouse}=page
         const shot=async n=>{if(process.env.QA)await page.screenshot({path:join(process.env.QA,n+'.png')})}

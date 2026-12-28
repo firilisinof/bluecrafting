@@ -9,7 +9,7 @@ const {box}=require('./box.cjs')
 test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     basement(folder)
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         const crop=await enter(page)
         await ready3d(page)

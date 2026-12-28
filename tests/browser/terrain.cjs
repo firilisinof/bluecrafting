@@ -75,7 +75,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
     basement(folder)
     const all={stone:1884,stone_bricks:120,stone_brick_stairs:6}
     const expected={...all,stone:127}
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor(p=>p.addInitScript(()=>{
             const create=GPUDevice.prototype.createBuffer
             window.planeCount=0

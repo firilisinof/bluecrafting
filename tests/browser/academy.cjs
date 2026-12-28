@@ -144,7 +144,7 @@ async function correction(page,initial,errors){
 if(require.main===module)test(async({dir,pageFor})=>{
     const db=join(dir,'db')
     let saved,raw,corrected
-    await serve({BLUEPRINTS_DATA_DIR:db},async()=>{
+    await serve({BLUECRAFTING_DATA_DIR:db},async()=>{
         const page=await pageFor()
         let start=0
         page.on('request',r=>{if(r.method()==='POST'&&r.url().endsWith('/terrain/1'))start=performance.now()})
@@ -202,7 +202,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
         saved=await store(page)
         await page.close()
     })
-    await serve({BLUEPRINTS_DATA_DIR:db,BLUEPRINTS_WORLD:join(dir,'gone'),BLUEPRINTS_JAR:join(dir,'gone')},async()=>{
+    await serve({BLUECRAFTING_DATA_DIR:db,BLUECRAFTING_WORLD:join(dir,'gone'),BLUECRAFTING_JAR:join(dir,'gone')},async()=>{
         const page=await pageFor()
         const crop=await edit(page,saved.name)
         const bytes=await (await page.request.get(crop+'/data')).body()

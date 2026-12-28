@@ -3,8 +3,8 @@ const {join} = require('node:path')
 const {test, button, ready, serve} = require('./runtime.cjs')
 
 test(async ({dir,pageFor})=>{
-    if(!process.env.BLUEPRINTS_WORLD) throw new Error('Set BLUEPRINTS_WORLD to the local Java 1.21 test world')
-    await serve({BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    if(!process.env.BLUECRAFTING_WORLD) throw new Error('Set BLUECRAFTING_WORLD to the local Java 1.21 test world')
+    await serve({BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         await button(page,'Open a world').click()
         await ready(page)

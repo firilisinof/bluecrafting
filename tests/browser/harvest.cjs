@@ -17,7 +17,7 @@ test(async({dir,pageFor})=>{
         if(x)return 'wheat[age=7]'
         if(!z)return 'hay_block[axis=y]'
     }})
-    await serve({BLUEPRINTS_WORLD:farm,BLUEPRINTS_DATA_DIR:db},async()=>{
+    await serve({BLUECRAFTING_WORLD:farm,BLUECRAFTING_DATA_DIR:db},async()=>{
         const page=await pageFor()
         await page.setViewportSize({width:1440,height:900})
         await enter(page,min,field,false)
@@ -43,7 +43,7 @@ test(async({dir,pageFor})=>{
         id:'minecraft:item_frame',Pos:[x+.5,y+.5,1.03],Facing:byte(3),Item:{id:'minecraft:'+item,count:1},
     }))
     save(wall,{min,max:planks,name:'Trophy Wall',block:(x,y,z)=>!z&&x<=3&&y<=3?'spruce_planks':'air',entities})
-    await serve({BLUEPRINTS_WORLD:wall,BLUEPRINTS_DATA_DIR:db},async()=>{
+    await serve({BLUECRAFTING_WORLD:wall,BLUECRAFTING_DATA_DIR:db},async()=>{
         const page=await pageFor()
         await page.setViewportSize({width:1440,height:900})
         await enter(page,min,planks,false)

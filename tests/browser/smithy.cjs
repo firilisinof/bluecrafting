@@ -43,7 +43,7 @@ function smithy(folder) {
 test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     const {min,max}=smithy(folder)
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         await page.setViewportSize({width:1440,height:900})
         await button(page,'Open a world').click()

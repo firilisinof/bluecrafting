@@ -7,7 +7,7 @@ const frames=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>re
 test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     const min=[0,0,0],max=[6,3,6]
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         const {mouse}=page
         const seen={}

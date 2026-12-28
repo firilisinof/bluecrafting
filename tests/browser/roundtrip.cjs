@@ -11,7 +11,7 @@ const {pictures}=require('./library.cjs')
 test(async({dir,pageFor})=>{
     const db=join(dir,'library')
     let saved,raw,all,layer,selection
-    await serve({BLUEPRINTS_DATA_DIR:db},async()=>{
+    await serve({BLUECRAFTING_DATA_DIR:db},async()=>{
         const page=await pageFor()
         await button(page,'Open a world').click()
         await ready(page)
@@ -31,7 +31,7 @@ test(async({dir,pageFor})=>{
             'volume bytes',raw.length,'selection bytes',selection.length,'file bytes',statSync(join(db,'blueprints',saved.token+'.mcbp')).size)
         await page.close()
     })
-    await serve({BLUEPRINTS_DATA_DIR:db,BLUEPRINTS_WORLD:join(dir,'missing'),BLUEPRINTS_JAR:join(dir,'gone')},async()=>{
+    await serve({BLUECRAFTING_DATA_DIR:db,BLUECRAFTING_WORLD:join(dir,'missing'),BLUECRAFTING_JAR:join(dir,'gone')},async()=>{
         const page=await pageFor()
         await pictures(page,1)
         const restored=page.waitForResponse(r=>r.url()===origin+'/api/builds/'+saved.id+'/open')

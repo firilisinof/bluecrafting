@@ -24,7 +24,7 @@ async function fitWarning(page,name){
 test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     sampleBuild(folder)
-    const env={BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')}
+    const env={BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')}
     let page,saved
     await serve(env,async()=>{
         page=await pageFor()

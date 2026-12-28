@@ -24,11 +24,11 @@ const base=[
 
 test(async({dir,pageFor})=>{
     const folder=join(dir,'input'),jar=join(dir,'without-model.jar')
-    if(!process.env.BLUEPRINTS_JAR)throw new Error('Provide BLUEPRINTS_JAR for the model check')
+    if(!process.env.BLUECRAFTING_JAR)throw new Error('Provide BLUECRAFTING_JAR for the model check')
     execFileSync('python3',['-c',`import sys,zipfile
 with zipfile.ZipFile(sys.argv[1]) as a, zipfile.ZipFile(sys.argv[2],"w") as b:
  for name in a.namelist():
-  if name.endswith(('.json','.png')) and not ('/models/' in name and name.endswith('/chiseled_stone_bricks.json')):b.writestr(name,a.read(name))`,process.env.BLUEPRINTS_JAR,jar])
+  if name.endswith(('.json','.png')) and not ('/models/' in name and name.endswith('/chiseled_stone_bricks.json')):b.writestr(name,a.read(name))`,process.env.BLUECRAFTING_JAR,jar])
     save(folder,{min,max,block:(x,y,z)=>{
         if(z===0&&y===1)return 'gold_block'
         if(z===1&&y===1)return base[x]
@@ -42,7 +42,7 @@ with zipfile.ZipFile(sys.argv[1]) as a, zipfile.ZipFile(sys.argv[2],"w") as b:
         {id:'minecraft:armor_stand',Pos:[6.5,3,1.5],ShowArms:byte(1),Pose:{Head:[0,20,0]},ArmorItems:[{},{},{id:'minecraft:iron_chestplate',count:1},{id:'minecraft:diamond_helmet',count:1}]},
         {id:'minecraft:glow_item_frame',Pos:[8.5,3.5,1.03125],TileX:8,TileY:3,TileZ:1,Facing:byte(3),Item:{id:'minecraft:apple',count:1}},
     ]})
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db'),BLUEPRINTS_JAR:jar},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db'),BLUECRAFTING_JAR:jar},async()=>{
         const page=await pageFor()
         await button(page,'Open a world').click()
         await ready(page)

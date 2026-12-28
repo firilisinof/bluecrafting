@@ -223,7 +223,7 @@ async fn models(
     .await
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     Ok(match result {
-        Ok(data) => ([("x-blueprints-assets", session)], data).into_response(),
+        Ok(data) => ([("x-bluecrafting-assets", session)], data).into_response(),
         Err(reason) => (StatusCode::UNPROCESSABLE_ENTITY, format!("{reason:#}")).into_response(),
     })
 }

@@ -72,7 +72,7 @@ module.exports={samples,create,pictures,search,card}
 
 if(require.main===module)test(async({dir,pageFor})=>{
     const folder=join(dir,'input'),db=join(dir,'db')
-    const env={BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:db}
+    const env={BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:db}
     const saved=[]
     await serve(env,async()=>{
         const page=await pageFor()
@@ -146,7 +146,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
         await page.close()
     })
     renameSync(folder,folder+'-away')
-    await serve({...env,BLUEPRINTS_JAR:join(dir,'missing')},async()=>{
+    await serve({...env,BLUECRAFTING_JAR:join(dir,'missing')},async()=>{
         const page=await pageFor()
         await pictures(page,3)
         let resume,arrived

@@ -54,7 +54,7 @@ Select **Library** to search by name. Each card shows the width × depth × heig
 
 Save changes before closing the tab or stopping the local server. A server restart ends the editing session. Reopen the last saved version from the library.
 
-Stop the server before backing up the whole `data/` directory, or the directory you set with `BLUEPRINTS_DATA_DIR`. Keep the SQLite database, blueprint files and game cache together. A damaged or missing file leaves a warning on its card. Other cards still work. To recover a backup, stop the server and point `BLUEPRINTS_DATA_DIR` at a separate copy of the complete backup.
+Stop the server before backing up the whole `data/` directory, or the directory you set with `BLUECRAFTING_DATA_DIR`. Keep the SQLite database, blueprint files and game cache together. A damaged or missing file leaves a warning on its card. Other cards still work. To recover a backup, stop the server and point `BLUECRAFTING_DATA_DIR` at a separate copy of the complete backup.
 
 ## Limits in 1.0
 

@@ -33,7 +33,7 @@ test(async({dir,pageFor})=>{
         {x:2,y:0,z:2,id:'minecraft:hanging_sign',front_text:{messages:['','{"text":"Town"}','',''],color:'black'}},
         {x:6,y:0,z:2,id:'minecraft:banner',patterns:[{pattern:'minecraft:cross',color:'red'}]},
     ]})
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         const frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
         const snap=async name=>{if(process.env.QA)await page.screenshot({path:join(process.env.QA,name+'.png')})}

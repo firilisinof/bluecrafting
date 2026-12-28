@@ -35,7 +35,7 @@ async function withLock(db,run){
 test(async({dir,pageFor})=>{
     const folder=join(dir,'input'),db=join(dir,'db'),files=join(db,'blueprints')
     sampleBuild(folder)
-    const env={BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:db}
+    const env={BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:db}
     const headers={Origin:origin}
     let saved,raw,first
     await serve(env,async server=>{
@@ -59,7 +59,7 @@ test(async({dir,pageFor})=>{
         await page.close()
     })
     renameSync(folder,folder+'-away')
-    await serve({...env,BLUEPRINTS_JAR:join(dir,'gone')},async()=>{
+    await serve({...env,BLUECRAFTING_JAR:join(dir,'gone')},async()=>{
         const page=await pageFor()
         const result=await page.request.post(origin+'/api/builds/'+saved.id+'/open',{headers})
         assert.ok(result.ok(),await result.text())

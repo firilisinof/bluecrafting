@@ -10,7 +10,7 @@ test(async({dir,pageFor})=>{
     const order=['skull','archer','blade','heart']
     const tiles=JSON.parse(execFileSync('python3',['-c',`import base64,json,sys,zipfile
 with zipfile.ZipFile(sys.argv[1]) as archive:
- print(json.dumps({name:base64.b64encode(archive.read("assets/minecraft/textures/entity/decorated_pot/"+name+"_pottery_pattern.png")).decode() for name in sys.argv[2:]}))`,process.env.BLUEPRINTS_JAR,...order]))
+ print(json.dumps({name:base64.b64encode(archive.read("assets/minecraft/textures/entity/decorated_pot/"+name+"_pottery_pattern.png")).decode() for name in sys.argv[2:]}))`,process.env.BLUECRAFTING_JAR,...order]))
     save(folder,{min,max,spawn:[0,1,0],block:(x,y,z)=>{
         if(y===0&&x===z&&x<2)return 'decorated_pot[facing='+(x?'east':'north')+',cracked=false,waterlogged=false]'
     },blockEntities:[0,1].map(x=>({x,y:0,z:x,id:'minecraft:decorated_pot',sherds:order.map(id=>'minecraft:'+id+'_pottery_sherd')}))})
@@ -22,7 +22,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
         ['north',-175,0,'archer','skull'],
         ['west',-174,0,'archer','heart'],
     ]
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         await button(page,'Open a world').click()
         await ready(page)

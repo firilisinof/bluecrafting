@@ -7,7 +7,7 @@ const {basement,enter,preview,ready3d,min,max}=require('./terrain.cjs')
 test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     basement(folder)
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         for(const detect of ['default',false]){
             const page=await pageFor(p=>p.addInitScript(()=>{
                 const request=GPUAdapter.prototype.requestDevice

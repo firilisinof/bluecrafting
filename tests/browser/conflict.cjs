@@ -10,7 +10,7 @@ const {post,totals}=require('./counts.cjs')
 test(async({dir,pageFor})=>{
     const folder=join(dir,'input'),db=join(dir,'db'),files=join(db,'blueprints')
     sampleBuild(folder)
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:db},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:db},async()=>{
         const editor=await pageFor()
         await enterBuild(editor)
         const first=await store(editor)

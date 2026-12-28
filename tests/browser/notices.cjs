@@ -8,7 +8,7 @@ const {layer}=require('./harbor.cjs')
 test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     fixture(folder)
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         const shot=async n=>{if(process.env.QA)await page.screenshot({path:join(process.env.QA,n+'.png')})}
         const frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))

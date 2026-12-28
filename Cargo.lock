@@ -236,15 +236,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "blueprint"
-version = "1.0.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "blueprints-server"
+name = "bluecrafting-server"
 version = "1.0.0"
 dependencies = [
  "anyhow",
@@ -268,7 +260,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "blueprints-web"
+name = "bluecrafting-web"
 version = "1.0.0"
 dependencies = [
  "base64",
@@ -282,6 +274,14 @@ dependencies = [
  "serde",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "blueprint"
+version = "1.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

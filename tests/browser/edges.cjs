@@ -5,7 +5,7 @@ const {outline,save}=require('./fixture.cjs')
 test(async ({dir,pageFor})=>{
     const folder=join(dir,'input')
     save(folder,{min:[-1,-64,-1],max:[1,319,1],block:(x,y,z)=>y===-64?'bedrock':y===319?'oak_planks':'air'})
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor(p=>p.addInitScript(()=>{
             const request=GPUAdapter.prototype.requestDevice
             let count=0

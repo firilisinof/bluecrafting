@@ -43,7 +43,7 @@ test(async ({dir,pageFor})=>{
     const region=join(folder,'region','r.0.0.mca')
     const db=join(dir,'db')
     save(folder,'Old world')
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:db},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:db},async()=>{
         const page=await pageFor()
         const open=button(page,'Open a world')
         let resume,arrived

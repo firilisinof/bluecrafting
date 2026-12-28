@@ -89,7 +89,7 @@ async function exercise(edit){
     }
     await pause()
     await pause()
-    const client=await import('/pkg/blueprints_web.js')
+    const client=await import('/pkg/bluecrafting_web.js')
     return (await client.default()).memory.buffer.byteLength
 }
 
@@ -193,14 +193,14 @@ async function chrome(dir,server,watch,editing,rounds){
 }
 test(async({dir,pageFor})=>{
     const db=join(dir,'db')
-    await serve({BLUEPRINTS_DATA_DIR:db},async()=>{
+    await serve({BLUECRAFTING_DATA_DIR:db},async()=>{
         const page=await pageFor()
         await enter(page,min,max)
         await ready3d(page)
         await store(page)
         await page.close()
     })
-    await serve({BLUEPRINTS_DATA_DIR:db,BLUEPRINTS_JAR:join(dir,'missing'),BLUEPRINTS_WORLD:join(dir,'missing')},async(server)=>{
+    await serve({BLUECRAFTING_DATA_DIR:db,BLUECRAFTING_JAR:join(dir,'missing'),BLUECRAFTING_WORLD:join(dir,'missing')},async(server)=>{
         await chrome(dir,server,process.env.RECORD==='1',process.env.EDIT==='1',rounds)
     })
 }).catch(error=>{console.error(error);process.exitCode=1})

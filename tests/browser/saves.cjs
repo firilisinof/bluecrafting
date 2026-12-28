@@ -58,7 +58,7 @@ module.exports={sampleBuild,enterBuild,store,front,frames,shot,retained}
 if(require.main===module)test(async({dir,pageFor})=>{
     const folder=join(dir,'input'),db=join(dir,'db')
     sampleBuild(folder)
-    const env={BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:db}
+    const env={BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:db}
     const headers={Origin:origin}
     let saved,raw,decisions
     await serve(env,async()=>{
@@ -137,7 +137,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
         await page.close()
     })
     renameSync(folder,folder+'-away')
-    await serve({...env,BLUEPRINTS_JAR:join(dir,'missing')},async()=>{
+    await serve({...env,BLUECRAFTING_JAR:join(dir,'missing')},async()=>{
         const page=await pageFor()
         const response=await page.request.post(origin+'/api/builds/'+saved.id+'/open',{headers})
         assert.ok(response.ok(),await response.text())

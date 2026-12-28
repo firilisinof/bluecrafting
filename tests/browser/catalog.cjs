@@ -65,7 +65,7 @@ test(async({dir,pageFor})=>{
     const blocks=JSON.parse(execFileSync('python3',['-c',`import json,sys,zipfile
 with zipfile.ZipFile(sys.argv[1]) as archive:
  prefix="assets/minecraft/blockstates/"
- print(json.dumps(sorted(n[len(prefix):-5] for n in archive.namelist() if n.startswith(prefix) and n.endswith(".json"))))`,process.env.BLUEPRINTS_JAR]))
+ print(json.dumps(sorted(n[len(prefix):-5] for n in archive.namelist() if n.startswith(prefix) and n.endswith(".json"))))`,process.env.BLUECRAFTING_JAR]))
     assert.equal(blocks.length,1062)
     const min=[0,0,0],max=[35,1,29]
     const connected='[east=true,west=true,north=false,south=false,waterlogged=false]'
@@ -78,7 +78,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
         if(x<36)return blocks[z*36+x]
         if(!y&&!z)return thin[x-36]
     }})
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
         await button(page,'Open a world').click()
         await ready(page)

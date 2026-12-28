@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Minecraft Blueprints</title>
+  <title>Bluecrafting</title>
   <link rel="icon" href="data:,">
   <link rel="preload" href="/theme/medium.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="/theme/semibold.ttf" as="font" type="font/ttf" crossorigin>
   <style>body{margin:0;background:#06142f;color:#eaf2ff;font:15px system-ui,sans-serif}</style>
 </head>
 <body>
-  <noscript>Enable JavaScript to load Minecraft Blueprints.</noscript>
+  <noscript>Enable JavaScript to load Bluecrafting.</noscript>
   <script type="module">
     try {
-      const {default: init} = await import("/pkg/blueprints_web.js");
+      const {default: init} = await import("/pkg/bluecrafting_web.js");
       await init();
       window.addEventListener("pagehide", event => {
         if (event.persisted) return;
@@ -23,7 +23,7 @@
         }
       });
     } catch (error) {
-      document.body.textContent = "Could not start Minecraft Blueprints. Check the server and reload.";
+      document.body.textContent = "Could not start Bluecrafting. Check the server and reload.";
       console.error(error);
     }
   </script>

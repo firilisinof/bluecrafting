@@ -8,7 +8,7 @@ const {ready3d,preview,rerun}=require('./terrain.cjs')
 const {frames}=require('./saves.cjs')
 
 test(async({dir,pageFor})=>{
-    await serve({BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
+    await serve({BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor(p=>p.addInitScript(()=>{
             window.draws=0
             const submit=GPUQueue.prototype.submit

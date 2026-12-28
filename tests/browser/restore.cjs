@@ -23,12 +23,12 @@ module.exports={edit}
 if(require.main===module)test(async({dir,pageFor})=>{
     const folder=join(dir,'input'),db=join(dir,'db')
     basement(folder)
-    const offline={BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:db,BLUEPRINTS_JAR:join(dir,'missing')}
+    const offline={BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:db,BLUECRAFTING_JAR:join(dir,'missing')}
     const floor=[-2,-1,-2],ground=[5,2,6]
     const cliff=[[-8,-3,-8],[-5,8,7]]
     const cells=p=>key(...p)
     let saved,raw,corrected,final
-    await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:db},async()=>{
+    await serve({BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:db},async()=>{
         const page=await pageFor()
         const crop=await enter(page)
         await ready3d(page)
