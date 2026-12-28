@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 use anyhow::ensure;
 use axum::{
@@ -6,11 +6,12 @@ use axum::{
     extract::{Path, State},
     http::StatusCode,
 };
-use blueprint::Bounds;
+use blueprint::{Bounds, Volume};
 use extraction::{polygon, suggest_heights};
+use minecraft::Source;
 use tokio::task::spawn_blocking;
 
-use super::{Jobs, WORKERS, lookup};
+use super::{Job, Jobs, WORKERS, lookup};
 
 type Error = (StatusCode, String);
 
@@ -40,12 +41,12 @@ pub(super) async fn suggest(
     let result = spawn_blocking(move || {
         let _permit = permit;
         suggest_heights(bounds, &points, |area| {
-            source.crop(index, area, |_| {
-                ensure!(active.strong_count() > 0, "Cancelled");
-                job.check()
-            }).map_err(|why| {
-                if active.strong_count() != 0 {
-                    eprintln!("{}", serde_json::json!({"event":"height_scan_failed","error":format!("{why:#}")}));
+            read_tile(&source, index, area, &job, &active).map_err(|error| {
+                if let ScanError::Read(why) = error {
+                    eprintln!(
+                        "{}",
+                        serde_json::json!({"event":"height_scan_failed","error":format!("{why:#}")})
+                    );
                 }
                 "Could not read the ground here. Adjust the outline or enter heights.".to_owned()
             })
@@ -56,4 +57,31 @@ pub(super) async fn suggest(
     result
         .map(Json)
         .map_err(|message| (StatusCode::UNPROCESSABLE_ENTITY, message))
+}
+
+#[derive(Debug)]
+pub(super) enum ScanError {
+    Disconnected,
+    Read(anyhow::Error),
+}
+
+pub(super) fn read_tile(
+    source: &Source,
+    index: usize,
+    area: Bounds,
+    job: &Job,
+    active: &Weak<()>,
+) -> Result<Volume, ScanError> {
+    source
+        .crop(index, area, |_| {
+            ensure!(active.strong_count() > 0, "Cancelled");
+            job.check()
+        })
+        .map_err(|why| {
+            if active.strong_count() != 0 {
+                ScanError::Read(why)
+            } else {
+                ScanError::Disconnected
+            }
+        })
 }

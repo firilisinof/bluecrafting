@@ -401,6 +401,34 @@ async fn poll_terrain(router: &Router, world: &str, rev: u32, pass: u32) -> Dete
     panic!("terrain detection timed out");
 }
 
+#[test]
+fn height_scan_stops_on_disconnect_and_reports_only_live_read_errors() {
+    use super::heights::{ScanError, read_tile};
+    use std::sync::Arc;
+
+    let dir = tempfile::tempdir().unwrap();
+    write_synthetic_world(dir.path(), "Height Test", 3953);
+    let (_, job) = super::register(
+        &super::Jobs::default(),
+        Opening::Picking,
+        Default::default(),
+    )
+    .unwrap();
+    job.import(dir.path().to_owned()).unwrap();
+    let source = job.source.lock().unwrap().clone().unwrap();
+    let request = Arc::new(());
+    let active = Arc::downgrade(&request);
+    let tile = Bounds::from_corners([0, 0], [15, 15], 0, 15);
+    let missing = Bounds::from_corners([16, 0], [31, 15], 0, 15);
+    let read = |area| read_tile(&source, 0, area, &job, &active);
+
+    assert_eq!(read(tile).unwrap().bounds, tile);
+    assert!(matches!(read(missing), Err(ScanError::Read(_))));
+    // the same readable tile must stop at the next progress check after a disconnect
+    drop(request);
+    assert!(matches!(read(tile), Err(ScanError::Disconnected)));
+}
+
 #[tokio::test]
 async fn world_import_tiles_heights_refresh_and_capacity_limit() {
     let temp = tempfile::tempdir().unwrap();
@@ -462,11 +490,8 @@ async fn world_import_tiles_heights_refresh_and_capacity_limit() {
     )
     .await;
     assert_eq!(st, StatusCode::OK);
-    let [bottom, top]: [i32; 2] = serde_json::from_slice(&bytes).unwrap();
-    assert!(
-        bottom <= 4 && top >= 6,
-        "unexpected heights {bottom}..={top}"
-    );
+    // most columns end in grass at y=3 and the plank walls reach y=6
+    assert_eq!(serde_json::from_slice::<[i32; 2]>(&bytes).unwrap(), [3, 6]);
 
     let poly = vec![[1, 1], [9, 1], [9, 9], [1, 9]];
     let poly_bounds = Bounds::from_corners([1, 1], [9, 9], 0, 15);
@@ -479,8 +504,23 @@ async fn world_import_tiles_heights_refresh_and_capacity_limit() {
     )
     .await;
     assert_eq!(st, StatusCode::OK);
-    let [p_bottom, p_top]: [i32; 2] = serde_json::from_slice(&bytes).unwrap();
-    assert!(p_bottom <= 4 && p_top >= 6);
+    assert_eq!(serde_json::from_slice::<[i32; 2]>(&bytes).unwrap(), [3, 6]);
+
+    // an ungenerated chunk calls for manual entry, without exposing a server error
+    let missing = Bounds::from_corners([16, 0], [31, 15], 0, 15);
+    let (st, bytes, _) = send(
+        &router,
+        Method::POST,
+        &format!("/api/worlds/{id}/0/heights"),
+        Body::from(serde_json::to_vec(&(missing, Vec::<[i32; 2]>::new())).unwrap()),
+        Some("application/json"),
+    )
+    .await;
+    assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(
+        bytes,
+        b"Could not read the ground here. Adjust the outline or enter heights."
+    );
 
     // invalid world index and unknown job return 409 / 404
     let (st, _, _) = send(

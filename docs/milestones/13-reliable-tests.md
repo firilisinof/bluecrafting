@@ -176,3 +176,10 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 - Audited every `waitForResponse` call across `tests/browser/` and paired all remaining unpaired calls in 16 synthetic browser scripts (`counts`, `crop`, `draft`, `furniture`, `game-versions`, `game`, `heights`, `import`, `library`, `manage`, `missing-recipe`, `models`, `notices`, `polygon`, `raw`, `terrain`) with `Promise.all`, plus replaced a hardcoded port 4317 URL in `import.cjs` with `origin`.
 - Verified all 16 scripts pass in a clean scratch run on port 4617 in 99 s. Task M13.6 stays open until the remaining private-world scripts (`java-world`, `roundtrip`, `walkthrough`) are checked and 20 full consecutive runs pass.
 - Ran the same 16 scripts on the merged build in Chrome 159. All passed, including cancellation during imports and terrain edits.
+
+### M13.4 / 2026-12-28 / Height scans
+
+- The [route test](../../apps/server/src/worlds/tests.rs) now requires `[3, 6]` for both outlines. The grass at Y 3 supplies the lower fifth of supported surfaces and the plank walls end at Y 6. An ungenerated chunk returns HTTP 422 with instructions for manual entry.
+- Dropping the request before the next tile stops a scan of readable terrain. A missing chunk on a live request still reports a read error. In separate runs, the new test failed when the chunk progress check always succeeded and when the error handler treated all requests as disconnected.
+- All 22 tests in `cargo test --locked -p bluecrafting-server` and the server Clippy check passed.
+- The production report measured 8,519 of 9,164 lines overall and 1,333 of 1,462 server lines on macOS. Raised the minimums to 92.7% and 91.1%, allowing for the previously measured Linux difference in extraction. Confirm the new floors on the next push.

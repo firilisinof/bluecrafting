@@ -245,7 +245,7 @@ Install `llvm-tools-preview`, `cargo-llvm-cov` and `cargo-mutants` once before r
 
 ```sh
 python3 tests/coverage.py
-python3 tests/coverage.py --min-total 92.6 --min-server 90.7
+python3 tests/coverage.py --min-total 92.7 --min-server 91.1
 nice -n 15 env CARGO_BUILD_JOBS=2 cargo mutants -p blueprint -p materials -j 1 -- --locked
 ```
 
@@ -257,7 +257,7 @@ The `cargo mutants` command runs with low CPU priority and a single worker so lo
 
 [Checks](../.github/workflows/checks.yml) runs on every push and pull request with read-only repository permissions and SHA-pinned actions.
 
-- **Rust job (`ubuntu-latest`)**: runs `cargo fmt --all -- --check`, both Clippy targets (native workspace and `wasm32-unknown-unknown`), `cargo test --locked --workspace` and `python3 tests/coverage.py --min-total 92.6 --min-server 90.7`.
+- **Rust job (`ubuntu-latest`)**: runs `cargo fmt --all -- --check`, both Clippy targets (native workspace and `wasm32-unknown-unknown`), `cargo test --locked --workspace` and `python3 tests/coverage.py --min-total 92.7 --min-server 91.1`.
 - The **browser job** (`macos-latest`) builds the release bundle with `./run.sh --build-only` and runs `import.cjs`, `versions.cjs` and `game-versions.cjs`. Its WebGPU probe loads a loopback page in Chromium twice. On the first green push, the default launch found no adapter and `--enable-unsafe-webgpu` exposed SwiftShader. Use software rendering for correctness checks only.
 - **Nightly property job (`schedule`, `workflow_dispatch`)**: runs all property test targets five times with fresh random `BLUECRAFTING_PROP_SEED` values.
 
