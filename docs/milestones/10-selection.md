@@ -261,3 +261,9 @@ On the round tower, the wand from `e14691f` took 138 blocks from either the ston
 - In the same 1440 × 900 view, (780, 560) now selects 25 positions at Y 97 on the eastern landing. The pick at (735, 530) selects the nine blocks of the stairwell at Z 891. The [browser replay](../../tests/browser/parts.cjs) verifies each position and undoes both edits. The lower entrance steps stay in place.
 - Checked platforms with both stair orientations and three courses down on all four sides. Repeated with and without a glass ceiling. The 14 part tests and both Clippy targets passed. The 1,245 roof probes, all nine prior small-building clicks and the five original academy clicks still match. Reviewed the edited views alongside the outlines.
 - Next, repeat the full browser suite and speed checks for the milestone review.
+
+### M10.4 / 2026-12-28 / Steep dome
+
+- On the academy dome at X 642, Y 276, Z 1232, a top pick selects a 16-block ring. One Grow selects 25 blocks. Material family selects 259 deepslate bricks and walls over 12 layers. Repeated on all four sides. The south pick starts at 11 blocks and the other three at 16. Grow and Material family gave the same counts as on top.
+- Added both options to the [guide](../guide.md). Check the outline before applying, since matching by family can reach adjoining walls. The precise selection still depends on the clicked face.
+- Compared 134 local captures across 22 cases, including all six before and after outlines and the five original picks. Checked that every image loads locally and that the comparison works by keyboard. The full run and speed checks are next.
