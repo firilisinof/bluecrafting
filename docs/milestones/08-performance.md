@@ -166,3 +166,9 @@ For each viewport, pooled 180 consecutive steps, 120 jumps and 120 reversals fro
 - Ran five paired comparisons at 1440 × 900 with no game cache or JAR. All 20 pairs matched in both the readout and every byte of the image. Compared spawn, X 635 and Z 1225, the academy outline and the return to spawn. Checked in memory. The release build of `check_world` also matched 12,855 full and 6,930 incomplete chunks across 28 regions in 10.48 seconds.
 - Passed 12 more browser checks including both crop sizes and the full walkthrough. The standard performance check with the new wait measured 60.00 and 60.03 FPS. Every loaded layer change finished within 36.2 ms. Rechecked the 87 source hashes.
 - Next, verify that intercepting browser requests does not affect the close check, then record the final release results.
+
+### M08.4 · 2026-12-28 · Tab closure and interception
+
+- Under heavier concurrency the parallel reviewer still found missed releases with Playwright interception. The reviewer's comparison saw 28 of 1,350 jobs remain open with interception and zero of 1,400 without. In a separate local run closing four guides at a time, all 200 closes in each condition released the job. A further 12 in each condition with a simulated delay in the test route also passed. The local runs did not reproduce the intermittent failure.
+- Before the final tab close in `reload.cjs`, observe requests passively so the test driver cannot hold the browser's cleanup request. Keep blocking remote requests through the preceding actions and on the next page. Keep the 500 ms check for release. Passed eight more runs including six reloads each. No app changes.
+- Next, distinguish mossy ruins from grass on the map, then finalize the release checks.

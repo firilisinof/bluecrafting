@@ -85,7 +85,12 @@ test(async({dir,pageFor})=>{
             previous=await active()
             assert.equal(await status(previous),200)
         }
+        // interception can hold the pagehide DELETE until the closing tab drops it
+        const remote=[]
+        page.on('request',r=>{if(new URL(r.url()).origin!==origin)remote.push(r.url())})
+        await page.unroute('**/*')
         await page.close()
+        assert.deepEqual(remote,[])
         const fresh=await pageFor()
         await button(fresh,saved.name).waitFor()
         await released(fresh,previous,'Closing the tab')
