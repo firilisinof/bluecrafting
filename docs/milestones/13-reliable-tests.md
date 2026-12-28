@@ -235,15 +235,31 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 - A [regression test](../../crates/blueprint/tests/validation.rs) failed before the fix. In a synthetic preview packet, replacing a free frame's selection key with its anchor block's key passed the decoder. The renderer would use the block's selection for both. The server generates these packets for each preview. No player report or saved file was involved.
 - The [decoder](../../crates/blueprint/src/models.rs) now checks the available pairs of selection keys and anchors, including their counts. Tests accept an omitted detail and a sign sharing its block key. They reject a reused frame key, an independent sign key, a wrong anchor and an invalid face range. The packet format and error message are unchanged.
 - Confirmed that reversed face ranges fail. Round-tripped 32 MiB of model metadata, 500,000 faces and a 4,096-row texture. A single extra byte, face or row failed the corresponding check.
-- All 210 regular workspace tests passed. The 11 validation tests took 0.22 s together. Clippy passed for `blueprint` and the Wasm targets. Browser verification is pending.
+- All 210 regular workspace tests passed. The 11 validation tests took 0.22 s together. Clippy passed for `blueprint` and the Wasm targets. The browser suite passed with the fix, including Models, Pictures and Furniture. Java World also passed with a separate client for each of the 19 supported releases.
 
 ### M13.6 / 2026-12-28 / Five 3D checks with a generated client
 
 - Added Saves, Restore, Crop, Wand and Materials to the [push workflow](../../.github/workflows/checks.yml). The [browser runtime](../../tests/browser/runtime.cjs) can generate a Java 1.21 archive in each test's temporary directory. It contains 50 original JSON and PNG entries, with checkerboards and simple shapes. No test assertions or time limits changed. Local runs still use the real client by default.
 - In a local Rust check, opened the five synthetic saves and loaded their crops and models. No block or item picture was missing. The saved frame and diamond had their own entries, all four retained items matched and all six Harbor Gate layers summed to the expected inventory. Checked the workflow syntax and the [inventory of 64 browser scripts](../verification.md#automated-github-checks).
-- Browser and hosted timings are pending. The hosted checks exercise correctness on the software adapter. Speed measurements stay local.
+- On a clean local copy without private inputs, the five new checks and the three original ones passed in 34 s on Metal and 41 s on SwiftShader. The browser reported the software adapter after forcing it on this Mac.
+- Added Focus and Keyboard after both passed unchanged with the same archive on both adapters. Together they took another 14 s on each. These times cover only the browser scripts. Hosted build times are pending.
 
 ### M13.6 / 2026-12-28 / Private browser waits
 
 - Paired seven remaining response waits with the actions that trigger them in Java World, Roundtrip, Walkthrough and Performance. The cancellation check still releases the delayed import only once the home control is visible. The two measured clicks still start the clock after registering the listener.
-- All 68 browser files passed `node --check`. Of the 74 response waits, 72 are inside `Promise.all` and two join it immediately after reading the clock. No retries, longer waits or changed expectations. Browser runs are pending.
+- All 68 JavaScript files passed `node --check`. Of the 74 response waits, 72 are inside `Promise.all` and two join it immediately after reading the clock. No retries, longer waits or changed expectations. Java World passed on all 19 releases. Roundtrip and Walkthrough passed too. Performance still needs a quiet machine.
+- In a rehearsal, 20 consecutive runs of `cargo test --locked --offline --workspace` passed on the same revision. Each ran 211 tests and skipped the same five ignored checks. All 4,220 results passed without retries. The counted Rust and browser series will share the approved M11 revision.
+
+### M13.6 / 2026-12-28 / Deliberate failures
+
+Each mistake applied separately to a clean copy. All five failed locally at the intended step. The GitHub trials and inspection of their logs remain open pending authorization for temporary branches.
+
+| Check | Deliberate change | Local result |
+| --- | --- | --- |
+| Formatting | Removed spaces around the type and value of `TILE` | Diff in `crates/blueprint/src/lib.rs` |
+| Native Clippy | Added zero to `TILE` | `clippy::identity_op` on that expression |
+| Workspace tests | Expected one extra block at the crop limit | `crop_limits_include_the_last_allowed_block_and_chunk` reported 64,000,000 against 64,000,001 |
+| Browser | Expected success for oversized bounds | `crop.cjs` reported HTTP 422 against 200 with the generated client on SwiftShader |
+| Coverage | Removed the idle client eviction test | Server coverage fell to 90.22%, below the unchanged 91.10% floor |
+
+The clean macOS report after the preview and recipe tests covered 8,553 of 9,172 production lines (93.25%) and 1,333 of 1,462 server lines (91.18%). Check the Linux result before raising the combined floor.

@@ -146,7 +146,7 @@ jobs:
           node tests/browser/import.cjs
           node tests/browser/versions.cjs
           node tests/browser/game-versions.cjs
-          for check in saves restore crop wand materials; do
+          for check in saves restore crop wand materials focus keyboard; do
             echo "Running tests/browser/$check.cjs with the synthetic client"
             BLUECRAFTING_SYNTHETIC_CLIENT=1 node "tests/browser/$check.cjs"
           done
