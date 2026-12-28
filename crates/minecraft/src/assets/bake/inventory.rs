@@ -5,7 +5,7 @@ use blueprint::{Models, Shape, State};
 use glam::{Mat3, Vec2, Vec3};
 use serde_json::Value;
 
-use super::{Baker, GameData, template, tint};
+use super::{Baker, GameData, LEATHER, Sprite, rgb, template, tint};
 use crate::assets::{Part, texture::Atlas};
 
 // a still, unused item in an inventory. use the first layer for a composite icon
@@ -103,6 +103,23 @@ impl GameData {
 }
 
 impl Baker<'_> {
+    // overlays retain their original colors, including on dyed armor in a frame
+    pub(super) fn item_colors(&mut self, id: &str) -> Result<(Vec3, Option<Sprite>)> {
+        if !id.starts_with("leather_") {
+            return Ok((Vec3::ONE, None));
+        }
+        let overlay = format!("item/{id}_overlay");
+        let file = format!("assets/minecraft/textures/{overlay}.png");
+        let trim = self
+            .atlas
+            .data
+            .files
+            .contains_key(&file)
+            .then(|| self.atlas.get(&overlay))
+            .transpose()?;
+        Ok((rgb(LEATHER), trim))
+    }
+
     pub(super) fn inventory_item(&mut self, state: &State) -> Result<()> {
         let id = state.id();
         let model = self.atlas.data.inventory_model(id);
@@ -179,25 +196,32 @@ impl Baker<'_> {
                 .as_deref()
                 .unwrap_or(&model)
                 .trim_start_matches("minecraft:");
-            let color = if texture.starts_with("block/") {
-                tint(state)
+            let (color, overlay) = if texture.starts_with("block/") {
+                (tint(state), None)
             } else {
-                Vec3::ONE
+                self.item_colors(id)?
             };
             let sprite = self.atlas.get(texture)?;
             let turn =
                 Mat3::from_rotation_y(-std::f32::consts::FRAC_PI_4) * Mat3::from_rotation_x(-0.54);
             let u = turn * Vec3::X * 1.5;
             let v = turn * Vec3::Y * 1.5;
-            self.faces.push(template(
-                [Vec3::splat(0.5) - (u + v) * 0.5, u, v],
-                Some(sprite),
-                [Vec2::Y, Vec2::ONE, Vec2::ZERO],
-                color,
-                1.,
-                0.,
-                0,
-            ));
+            let origin = Vec3::splat(0.5) - (u + v) * 0.5;
+            let mut draw = |z, layer, tint| {
+                self.faces.push(template(
+                    [origin + turn * Vec3::Z * z, u, v],
+                    Some(layer),
+                    [Vec2::Y, Vec2::ONE, Vec2::ZERO],
+                    tint,
+                    1.,
+                    0.,
+                    0,
+                ));
+            };
+            draw(0., sprite, color);
+            if let Some(trim) = overlay {
+                draw(0.001, trim, Vec3::ONE);
+            }
             return Ok(());
         }
         if !matches!(id, "water" | "lava") {

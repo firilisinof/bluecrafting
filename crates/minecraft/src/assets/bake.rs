@@ -16,6 +16,7 @@ use super::{
 };
 
 pub(super) const SIDES: [&str; 6] = ["west", "east", "down", "up", "north", "south"];
+const LEATHER: u32 = 0xa06540;
 const NORMALS: [Vec3; 6] = [
     Vec3::NEG_X,
     Vec3::X,

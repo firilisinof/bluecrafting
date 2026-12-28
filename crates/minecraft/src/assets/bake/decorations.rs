@@ -6,7 +6,7 @@ use glam::{Mat3, Vec3};
 use serde_json::Value;
 
 use super::{
-    Baker, rgb,
+    Baker, LEATHER, rgb,
     special::{Frame, Paint, board, dye, flag},
 };
 
@@ -326,7 +326,7 @@ impl Baker<'_> {
                 let texture = layer.context("No still picture for the displayed item")?;
                 self.paint(texture.trim_start_matches("minecraft:"))
             });
-        let Ok(mut image) = image else {
+        let Ok(image) = image else {
             // special items such as beds and chests have geometry but no flat picture
             return self.display_model(
                 f.at([0., 0., 3.], Mat3::from_rotation_y(-0.25) * 7.),
@@ -334,15 +334,17 @@ impl Baker<'_> {
                 glow,
             );
         };
-        image.glow = glow;
-        let image = image.dyed(dye_color(item).unwrap_or(Vec3::ONE));
-        f.panel(&mut self.faces, [-4., -4., 0.], [8., 8.], image);
-        f.at([0., 0., -0.02], Mat3::from_rotation_y(PI)).panel(
-            &mut self.faces,
-            [-4., -4., 0.],
-            [8., 8.],
-            image,
-        );
+        let (color, overlay) = self.item_colors(name)?;
+        let mut draw = |offset: f32, mut paint: Paint| {
+            paint.glow = glow;
+            f.panel(&mut self.faces, [-4., -4., offset], [8., 8.], paint);
+            f.at([0., 0., -0.02 - offset], Mat3::from_rotation_y(PI))
+                .panel(&mut self.faces, [-4., -4., 0.], [8., 8.], paint);
+        };
+        draw(0., image.dyed(dye_color(item).unwrap_or(color)));
+        if let Some(trim) = overlay {
+            draw(0.02, Paint::new(trim));
+        }
         Ok(())
     }
 
@@ -538,7 +540,7 @@ impl Baker<'_> {
         let tex = self.paint(&name).ok()?;
         let (base, overlay) = if material == "leather" {
             (
-                tex.dyed(dye_color(item).unwrap_or_else(|| rgb(0xa06540))),
+                tex.dyed(dye_color(item).unwrap_or_else(|| rgb(LEATHER))),
                 self.paint(&format!("{name}_overlay")).ok(),
             )
         } else {

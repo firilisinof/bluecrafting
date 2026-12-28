@@ -54,6 +54,18 @@ test(async({dir,pageFor})=>{
             return !ctx.getImageData(0,0,30,30).data.some((v,i)=>i%4===3&&v>100)
         }).map(img=>img.parentElement.innerText))
         assert.deepEqual(blank,[])
+        const brown=await page.locator('.item-rows li').filter({hasText:'Leather Tunic'}).locator('img').evaluate(img=>{
+            const ctx=new OffscreenCanvas(30,30).getContext('2d')
+            ctx.imageSmoothingEnabled=false
+            ctx.drawImage(img,0,0,30,30)
+            const pixels=ctx.getImageData(0,0,30,30).data
+            let count=0
+            for(let i=0;i<pixels.length;i+=4){
+                if(pixels[i+3]>170&&pixels[i]>pixels[i+1]+10&&pixels[i+1]>pixels[i+2]+6)count++
+            }
+            return count
+        })
+        assert.ok(brown>20,`Expected a leather tint, found ${brown} brown pixels`)
         if(QA){
             await page.locator('.item-rows').evaluate(list=>{
                 const sheet=list.cloneNode(true)

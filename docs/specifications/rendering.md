@@ -63,7 +63,7 @@ Resolve each model against the client's own files. Support variant rotations abo
 
 For item definitions from 1.21.4 onward, show the idle model. For a display context selection, use the case containing `gui`, including a list of contexts. For other selections and ranges use the fallback or first available case. Follow the inactive branch for conditions, the base for special renderers and the first usable layer for a composite. An icon can therefore omit a dynamic overlay.
 
-For items in a frame or on a stand, prefer a flat item or block picture or the first layer of the idle model. When those are absent, scale the inventory model to fit. A plain shield uses its plate and handle. On a stand, tint the leather base and preserve the color of the overlay. Clocks and compasses show a fixed image. Painting dimensions come from their variant in the client.
+For items in a frame or on a stand, prefer a flat item or block picture or the first layer of the idle model. When those are absent, scale the inventory model to fit. A plain shield uses its plate and handle. For leather equipment, tint only the base and keep the overlay’s original colors. Use undyed brown in Materials and the stored dye when the item is displayed or worn. Clocks and compasses show a fixed image. Painting dimensions come from their variant in the client.
 
 On an armor stand draw worn heads at the neck pivot with the stand’s scale and pose. Use the actual skull geometry at 1.1875 times its block size. Center an ordinary block four model pixels above the neck at 0.625 times its size. These factors match the Java 1.21 client’s [head layer](https://mappings.dev/1.21.1/net/minecraft/client/renderer/entity/layers/CustomHeadLayer.html).
 

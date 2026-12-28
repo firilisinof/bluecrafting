@@ -93,6 +93,36 @@ fn worn_skulls_and_blocks_enclose_the_stand_post() -> Result<()> {
 }
 
 #[test]
+fn leather_icons_and_held_items_only_tint_the_base_layer() -> Result<()> {
+    let game = render_fixture(
+        "26.4.1",
+        &[
+            "entity/armorstand/armorstand",
+            "block/oak_planks",
+            "item/leather_chestplate",
+            "item/leather_chestplate_overlay",
+        ],
+    )?;
+    let icon = game.inventory(&["leather_chestplate".into()])?;
+    assert!(!icon.states[0].missing);
+    let tint = |face: &Template| Vec3::from_slice(&face[5]);
+    assert_eq!(icon.faces.len(), 2);
+    assert_eq!(tint(&icon.faces[0]), rgb(0xa06540));
+    assert_eq!(tint(&icon.faces[1]), Vec3::ONE);
+    for (components, expected) in [
+        (json!({}), rgb(0xa06540)),
+        (json!({"minecraft:dyed_color":255}), Vec3::Z),
+    ] {
+        let held = json!({"Invisible":true,"HandItems":[{"id":"minecraft:leather_chestplate","components":components},{}]});
+        let faces = geometry(&game, "air", "armor_stand", held)?;
+        assert_eq!(faces.len(), 4);
+        assert!(faces[..2].iter().all(|face| tint(face) == expected));
+        assert!(faces[2..].iter().all(|face| tint(face) == Vec3::ONE));
+    }
+    Ok(())
+}
+
+#[test]
 fn shields_and_leather_overlays_have_geometry_on_both_layouts() -> Result<()> {
     for (release, shield, stand, leather, overlay) in [
         (

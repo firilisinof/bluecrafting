@@ -43,7 +43,7 @@ Check the version and resource counts against the table first. For each block, b
 
 Check each item in the inventory and in the hand of an invisible stand. Air is the only empty item. Before 1.21.4, match item models to item or block names to skip alternate frames. Check the registry total independently. Also test worn armor including both leather layers, sherds, paintings and banners against each definition.
 
-To check the actual pictures at 30 px, point `BLUECRAFTING_JAR` at each client in turn. Use a private output folder under `target`. Look at every item whose model depends on display context, including spyglasses, tridents and spears.
+To check the actual pictures at 30 px, point `BLUECRAFTING_JAR` at each client in turn. Use a private output folder under `target`. Look at every item whose model depends on display context, including spyglasses, tridents and spears. Verify that the leather tunic is brown and its overlay remains untinted.
 
 ```sh
 QA="$OUTPUT_FOLDER" node tests/browser/java-pictures.cjs

@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Status** Version 1.0 is released. Next is the final picture check and [M09.4 review](milestones/09-minecraft-versions.md#evidence). All 19 releases passed the original client audits and real save checks. [M10.3](milestones/10-selection.md#tasks) has started with the detector comparison.
+**Status** Version 1.0 is released. Next is the [M09.4 review](milestones/09-minecraft-versions.md#evidence). All 19 releases passed the original client audits and real save checks. [M10.3](milestones/10-selection.md#tasks) has started with the detector comparison.
 
 Start with the [agent guide](README.md). Take the milestones in this order. The approved [interface](specifications/user-interface.md) and the [decisions](decisions/README.md) still apply unless a newer decision replaces them.
 
@@ -11,7 +11,7 @@ Start with the [agent guide](README.md). Take the milestones in this order. The 
 | [M11 Interface polish](milestones/11-interface.md) | Planned | M10 | Every screen reviewed in a real browser and its defects fixed |
 | [M12 Mac app](milestones/12-mac-app.md) | Planned | M11 | A Mac app with locally tested Homebrew and Nix packages |
 
-The [first M09 review](milestones/09-minecraft-versions.md#first-review) permits independent M10 work with 1.21 and synthetic inputs following the three code and audit fixes. M09.4 remains open for picture review. Complete the M09 review before closing M10 or starting M11.
+The [first M09 review](milestones/09-minecraft-versions.md#first-review) permits independent M10 work with 1.21 and synthetic inputs following the three code and audit fixes. M09.4 remains open for the final review. Complete the M09 review before closing M10 or starting M11.
 
 M09 comes first because detection, wand families, map colors and recipes all depend on the list of blocks. M11 follows the tool changes in M10. M12 packages the result.
 
