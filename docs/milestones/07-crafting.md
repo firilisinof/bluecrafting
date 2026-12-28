@@ -14,7 +14,7 @@ Turn the building materials into one reproducible list of what to gather.
 
 - [x] **M07.1** Read vanilla Java 1.21 recipes from local game data. Detect cycles and missing conversions.
 - [x] **M07.2** Use [D15](../decisions/README.md#d15-show-raw-totals-from-default-recipes) defaults even if another recipe costs less. Prefer the crafting table over the stonecutter and the furnace for smelting. Record remaining tie-breaks, including interchangeable ingredients.
-- [ ] **M07.3** Combine demand across the selected scope, round up to whole batches, reuse surplus and include coal for smelting.
+- [x] **M07.3** Combine demand across the selected scope, round up to whole batches, reuse surplus and include coal for smelting.
 - [ ] **M07.4** Add Raw resources beside Blocks in the existing Materials panel. Keep the same scope when switching tabs. Show only a 3D icon, name and total per row. Use `?` in place of an unknown recipe's total. Recalculate when membership or the requested layer changes.
 
 ## Acceptance criteria
@@ -42,3 +42,13 @@ Starting with no stock, nine stone brick stairs require 20 stone. Adding two bri
 - Both local client recipe audits passed. The intact Java 1.21 archive gave 358 gathering stops and 850 conversions including the in-world and special cases. Every chosen fixed batch matched a valid set of recipe slots and yield. No unresolved cycles, invalid IDs or missing ingredients. Repeated the full block mapping audit. Of 899 distinct placement items, only chipped and damaged anvils lack a predictable conversion. Both remain unknown.
 - The gathering rules are assumptions about how to obtain materials. The app has no data on the popularity of individual recipes. Formatting, 71 workspace tests, native and WebAssembly Clippy, the two archive tests and the diff check passed.
 - Next, combine demand, round batches and pool furnace fuel across the selected scope.
+
+### M07.3 · 2026-12-28 · Plan the complete scope and replay production
+
+- The server now counts both lists in one worker from one confirmed selection. Resolve shared demand before rounding a product to whole batches. Add one coal for each eight smelts, rounded up after combining all furnace work. Missing and cyclic conversions remain unknown. Checked arithmetic also prevents a corrupt recipe from wrapping a large total into a smaller number.
+- Ran `check_plan` with the Java 1.21 archive. An inventory simulation consumed exactly the listed supplies on 2,550 individual requests, then all 850 products together in both orders. Nine stone brick stairs consumed 20 cobblestone and 3 coal with 3 stairs and 2 bricks left. Adding 2 placed bricks used that surplus. The 74 workspace tests, both Clippy checks, formatting and the diff check passed.
+- In Chrome 159 on the M1 Max, resources.cjs checked the tower at Y 168. Eight deepslate bricks and four polished walls need 14 polished deepslate, so four batches use 16 cobbled deepslate. Four andesite walls need one batch of 6 andesite. Three stone need 3 cobblestone and 1 coal. All four totals matched the 19 hand-counted positions.
+- Compared the complex at X 577 to 761, Z 1,094 to 1,299, Y 70 to 319. For the entire rectangle the combined vs separate layer plans used 1,374,181 vs 1,375,606 cobblestone and 173,317 vs 173,951 coal. The 253 item types expanded to 94 resources.
+- After detection, saved the unedited proposal and restarted without either input. All 252 item types, 93 resources and notices matched. The combined plan used 173,374 vs 174,799 cobblestone, 26,166 vs 27,184 andesite, 13,355 vs 18,923 clay balls and 23,193 vs 23,828 coal. Of that combined coal, 20,804 covers 166,425 smelts. Pooling batches and furnace capacity lowered 33 resource totals in each comparison. The others stayed equal. The combined results matched a separate calculation for seven sampled resources.
+- Both runs replayed all 502 reports with no unused or missing raw supplies. Counts, Materials and the existing offline round trip also passed. All 87 source hashes matched. These are supply estimates for the selected positions, including any selection mistakes.
+- Next, add Raw resources to Materials and check the approved rows, scopes and recovery cases.

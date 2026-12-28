@@ -2,6 +2,7 @@
 
 mod defaults;
 mod graph;
+mod plan;
 mod read;
 
 use std::collections::BTreeMap;

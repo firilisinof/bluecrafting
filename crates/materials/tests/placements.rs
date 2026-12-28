@@ -3,6 +3,7 @@ use std::{collections::BTreeMap, fs::File, io::Write};
 use blueprint::{
     Bounds, Decoration, MaterialRequest, Materials, NoticeKind, Selection, State, Volume,
 };
+use materials::recipe::Book;
 use minecraft::assets::GameData;
 use zip::{ZipWriter, write::SimpleFileOptions};
 
@@ -87,6 +88,7 @@ fn report(v: &Volume, g: &GameData, layer: Option<u32>) -> Materials {
         v,
         &Selection::default(),
         g,
+        &Book::read(g).defaults(),
         MaterialRequest { layer, after: None },
         || Ok(()),
     )
@@ -172,8 +174,15 @@ fn multipart_uses_full_selection_and_crosses_section_seams() {
         assert_eq!(top.notices[0].kind, NoticeKind::FromBelow);
         let mut selection = Selection::new(&v);
         selection.set_override(15, Some(false));
-        let split =
-            materials::count(&v, &selection, &g, MaterialRequest::default(), || Ok(())).unwrap();
+        let split = materials::count(
+            &v,
+            &selection,
+            &g,
+            &Book::read(&g).defaults(),
+            MaterialRequest::default(),
+            || Ok(()),
+        )
+        .unwrap();
         assert_eq!(split.notices[0].kind, NoticeKind::Split);
         assert_eq!(split.notices[0].key, 16);
         assert_eq!(split.items[0].total, 1);
@@ -277,7 +286,15 @@ fn orientations_hidden_interiors_and_multiple_decorations() {
     let mut exclude = Selection::new(&v);
     exclude.set_override(v.decoration_key(4), Some(false));
     exclude.set_override(2, Some(false));
-    let r = materials::count(&v, &exclude, &g, MaterialRequest::default(), || Ok(())).unwrap();
+    let r = materials::count(
+        &v,
+        &exclude,
+        &g,
+        &Book::read(&g).defaults(),
+        MaterialRequest::default(),
+        || Ok(()),
+    )
+    .unwrap();
     let items = totals(&r);
     assert_eq!(items["diamond"], 1);
     assert!(!items.contains_key("glow_item_frame") && !items.contains_key("oak_sign"));
@@ -322,6 +339,7 @@ fn sources_survival_unknown_and_cycling() {
             &v,
             &Selection::default(),
             &g,
+            &Book::read(&g).defaults(),
             MaterialRequest {
                 layer: None,
                 after: Some(after),
@@ -337,6 +355,7 @@ fn sources_survival_unknown_and_cycling() {
             &v,
             &Selection::default(),
             &g,
+            &Book::read(&g).defaults(),
             MaterialRequest {
                 layer: Some(1),
                 after: None
@@ -350,6 +369,7 @@ fn sources_survival_unknown_and_cycling() {
             &v,
             &Selection::default(),
             &g,
+            &Book::read(&g).defaults(),
             MaterialRequest::default(),
             || anyhow::bail!("cancelled")
         )

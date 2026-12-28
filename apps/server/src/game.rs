@@ -3,7 +3,7 @@ use std::{
     io::BufWriter,
     path::{Path, PathBuf},
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, Ordering},
     },
     time::Duration,
@@ -18,6 +18,7 @@ use axum::{
     routing::{delete, get},
 };
 use blueprint::GameStatus;
+use materials::recipe::{Book, Graph};
 use minecraft::assets::{CACHE_FILE, GameData};
 use tempfile::NamedTempFile;
 use tokio::task::spawn_blocking;
@@ -30,8 +31,27 @@ struct Attempt {
     cancelled: AtomicBool,
 }
 
+pub struct Assets {
+    pub client: GameData,
+    recipes: OnceLock<Graph>,
+}
+
+impl Assets {
+    fn new(client: GameData) -> Arc<Self> {
+        Arc::new(Self {
+            client,
+            recipes: OnceLock::new(),
+        })
+    }
+
+    pub fn recipes(&self) -> &Graph {
+        self.recipes
+            .get_or_init(|| Book::read(&self.client).defaults())
+    }
+}
+
 struct Cache {
-    data: Option<Arc<GameData>>,
+    data: Option<Arc<Assets>>,
     status: GameStatus,
     active: Option<Arc<Attempt>>,
     dir: PathBuf,
@@ -46,7 +66,7 @@ impl Game {
         let file = dir.join(CACHE_FILE);
         let (data, status) = if file.exists() {
             match GameData::load(&file,|_|Ok(())){
-                Ok(data)=>(Some(Arc::new(data)),GameStatus::Ready),
+                Ok(data)=>(Some(Assets::new(data)),GameStatus::Ready),
                 Err(_)=>(None,GameStatus::Failed("The cached game files are unreadable. Choose the original Java 1.21 client JAR again.".into()))
             }
         } else {
@@ -60,7 +80,7 @@ impl Game {
         })))
     }
 
-    pub fn data(&self) -> Option<Arc<GameData>> {
+    pub fn data(&self) -> Option<Arc<Assets>> {
         self.0.lock().unwrap().data.clone()
     }
 
@@ -170,7 +190,7 @@ async fn start(State(game): State<Game>) -> Result<String, (StatusCode, &'static
         cache.status = match result {
             Ok(Ok(Some((data, file)))) => match file.persist(cache.dir.join(CACHE_FILE)) {
                 Ok(_) => {
-                    cache.data = Some(Arc::new(data));
+                    cache.data = Some(Assets::new(data));
                     GameStatus::Ready
                 }
                 Err(_) => GameStatus::Failed(
@@ -199,7 +219,10 @@ async fn icons(
         .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     let images = spawn_blocking(move || {
         let _permit = permit;
-        data.inventory(&ids)?.encode().map_err(anyhow::Error::msg)
+        data.client
+            .inventory(&ids)?
+            .encode()
+            .map_err(anyhow::Error::msg)
     })
     .await
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;

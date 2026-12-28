@@ -9,10 +9,10 @@ pub struct MaterialRequest {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ItemTotal {
+pub struct ItemTotal<T = u64> {
     pub id: String,
     pub name: String,
-    pub total: u64,
+    pub total: T,
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -44,5 +44,7 @@ pub struct Notice {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Materials {
     pub items: Vec<ItemTotal>,
+    // both lists use the same confirmed selection. null means no known conversion
+    pub resources: Vec<ItemTotal<Option<u64>>>,
     pub notices: Vec<Notice>,
 }

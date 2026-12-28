@@ -10,6 +10,7 @@ fn main() -> Result<()> {
         .nth(1)
         .context("Supply a local 1.21 client JAR")?;
     let game = GameData::load(Path::new(&jar), |_| Ok(()))?;
+    let graph = Book::read(&game).defaults();
     let inventory: std::collections::BTreeSet<_> = game
         .files()
         .filter_map(|(name, _)| {
@@ -45,6 +46,7 @@ fn main() -> Result<()> {
             &v,
             &Selection::default(),
             &game,
+            &graph,
             MaterialRequest::default(),
             || Ok(()),
         )?;
@@ -79,7 +81,6 @@ fn main() -> Result<()> {
     );
     println!("Survival limitations {unsupported:?}");
     let names: Vec<_> = distinct.into_iter().collect();
-    let graph = Book::read(&game).defaults();
     let mut unresolved = Vec::new();
     for id in &names {
         match graph.source(id) {

@@ -79,6 +79,9 @@ node tests/browser/brush.cjs
 node tests/browser/box.cjs
 node tests/browser/restore.cjs
 node tests/browser/academy.cjs
+cargo build --locked -p materials --example check_plan
+target/debug/examples/check_plan "$BLUEPRINTS_JAR"
+node tests/browser/resources.cjs
 cargo run --locked -p materials --example check_items -- "$BLUEPRINTS_JAR"
 ```
 
@@ -93,6 +96,8 @@ Terrain uses the cliff house to verify the default suggestion, a manual start, c
 Sections samples adjacent uncertain and removed faces on light calcite and dark deepslate. It checks all three axes, picks, signed coordinates and the selection and totals with Terrain and Show below. Save with a section active and check the full thumbnail and guide for stray marks. Distance compares the marks at fit and close up on an original two-tower gatehouse. Preview all the included blocks at fit and at 26 pixels per block, compare the stone colors and check that Cancel restores the original image exactly.
 
 Academy compares detection with hand labels from the private ZIP at Z 1,199. The path includes grass along its edges. The hill sample omits a torch and the pillars omit leaves. Cross-check an upright slice through the tower at X 704. Use a separate comparison at Z 1,250 for the mixed foundation, high walk, natural rock and the edge of a sloped path. Count the material inside the mixed foundation as part of the build, including ore. Exclude soil under the path. Use Box to exclude the entire revealed crop. Compare the count and history size across Undo and Redo. Revert that edit, correct only the disagreements, rerun detection and save. Disconnect both inputs, restart and compare the crop, all decisions, both sets of labels and all material totals. Keep world data outside the repository.
+
+Check_plan starts with the reported raw items and produces the requested items using a running inventory of spares and furnace capacity. Exercise each default alone at three quantities and all products together in both orders. Resources checks tower layer 78 against the [M04 hand count](milestones/04-materials.md#evidence). Compare the complex as a full rectangle, then as a saved selection after detection. Repeat offline and replay all 250 layer plans and each combined plan. The browser test invokes the local check_plan executable. Set `CHECK_PLAN` if it is in a different target directory.
 
 Restore uses the synthetic cliff house. Exclude the cliff and one basement position. Keep a ground block. Delete the generated input, restore the basement from the library, then clear the override. Verify that a new pass and cancellation leave every decision as expected across another save and restart.
 

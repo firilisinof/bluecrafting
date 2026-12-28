@@ -208,7 +208,7 @@ async fn models(
         .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     let result = spawn_blocking(move || {
         let _permit = permit;
-        let models = data.bake(&volume, || {
+        let models = data.client.bake(&volume, || {
             job.check()?;
             let current = job.crop.lock().unwrap();
             ensure!(
@@ -251,17 +251,24 @@ async fn materials(
         .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     let result = spawn_blocking(move || {
         let _permit = permit;
-        materials::count(&volume, &selection, &data, request, || {
-            job.check()?;
-            let current = job.crop.lock().unwrap();
-            ensure!(
-                current.revision == revision
-                    && current.volume.is_some()
-                    && Arc::ptr_eq(&selection, &current.selection),
-                "The selection changed. Reopen Materials."
-            );
-            Ok(())
-        })
+        materials::count(
+            &volume,
+            &selection,
+            &data.client,
+            data.recipes(),
+            request,
+            || {
+                job.check()?;
+                let current = job.crop.lock().unwrap();
+                ensure!(
+                    current.revision == revision
+                        && current.volume.is_some()
+                        && Arc::ptr_eq(&selection, &current.selection),
+                    "The selection changed. Reopen Materials."
+                );
+                Ok(())
+            },
+        )
     })
     .await
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;

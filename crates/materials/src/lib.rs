@@ -47,16 +47,29 @@ impl List<'_> {
             .record(hits.key, hits.count, self.after);
     }
 
-    fn finish(self) -> Materials {
+    fn finish(self, graph: &recipe::Graph, check: impl FnMut() -> Result<()>) -> Result<Materials> {
+        let mut resources: Vec<_> = graph
+            .requirements(self.items.iter().map(|(id, &n)| (id.as_str(), n)), check)?
+            .into_iter()
+            .map(|(id, total)| ItemTotal {
+                id: id.to_string(),
+                name: label(self.game, id),
+                total,
+            })
+            .collect();
+        resources.sort_by(|a, b| {
+            let group = |row: &ItemTotal<Option<u64>>| (row.total.is_none(), row.id == "coal");
+            group(a)
+                .cmp(&group(b))
+                .then(b.total.cmp(&a.total))
+                .then(a.name.cmp(&b.name))
+                .then(a.id.cmp(&b.id))
+        });
         let mut items: Vec<_> = self
             .items
             .into_iter()
             .map(|(id, total)| {
-                let name = match id.as_str() {
-                    "water" => "Water source".into(),
-                    "lava" => "Lava source".into(),
-                    _ => self.game.label(&id),
-                };
+                let name = label(self.game, &id);
                 ItemTotal { id, name, total }
             })
             .collect();
@@ -77,7 +90,19 @@ impl List<'_> {
                 multiple: hits.count > 1,
             })
             .collect();
-        Materials { items, notices }
+        Ok(Materials {
+            items,
+            resources,
+            notices,
+        })
+    }
+}
+
+fn label(game: &GameData, id: &str) -> String {
+    match id {
+        "water" => "Water source".into(),
+        "lava" => "Lava source".into(),
+        _ => game.label(id),
     }
 }
 
@@ -85,6 +110,7 @@ pub fn count(
     volume: &Volume,
     selection: &Selection,
     game: &GameData,
+    graph: &recipe::Graph,
     request: MaterialRequest,
     mut check: impl FnMut() -> Result<()>,
 ) -> Result<Materials> {
@@ -169,5 +195,5 @@ pub fn count(
         "Too many distinct unsupported blocks. Choose a smaller crop."
     );
     check()?;
-    Ok(list.finish())
+    list.finish(graph, check)
 }
