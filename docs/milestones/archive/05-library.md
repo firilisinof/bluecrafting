@@ -4,7 +4,7 @@
 
 **Depends on** [M04](04-materials.md)
 
-[Roadmap](../roadmap.md) · [Library and extractor](../specifications/user-interface.md#library-and-extractor-layout) · [Viewer](../specifications/user-interface.md#viewer-layout) · [Blueprint format](../specifications/blueprint-format.md)
+[Roadmap](../../roadmap.md) · [Library and extractor](../../specifications/user-interface.md#library-and-extractor-layout) · [Viewer](../../specifications/user-interface.md#viewer-layout) · [Blueprint format](../../specifications/blueprint-format.md)
 
 ## Objective
 
@@ -16,7 +16,7 @@ Reopen, rename and refine saved structures without the source world.
 - [x] **M05.2** Track metadata in SQLite with SQLx. Support browsing and searching. Show thumbnails and names, with occupied X × Z × Y dimensions in smaller muted text below the name. Keep damaged cards visible with a warning and no size. Connect the map, viewer and Open a world to the library.
 - [x] **M05.5** Open the viewer from a thumbnail or name. In the card menu, Edit reopens the saved crop in the extractor without the world. Delete asks for confirmation and supports Cancel. Enable rename from the library and reuse the editable name in the extractor and viewer top bars, with a pencil, hover highlight, text input, Save and Cancel.
 
-M05.3 and M05.4, named substructures and their materials, are deferred by [D13](../decisions/README.md#d13-defer-named-parts).
+M05.3 and M05.4, named substructures and their materials, are deferred by [D13](../../decisions/README.md#d13-defer-named-parts).
 
 ## Acceptance criteria
 
@@ -34,7 +34,7 @@ Saved selections survive a restart without the source. Editing an outer block up
 
 - Chrome 159 on the M1 Max ran `saves.cjs` with the local Java 1.21 archive. In a signed 7 × 4 × 3 crop, removed two ends, emptied the selection, restored a diamond frame, undid and redid, then restored the upside-down stair and planks. Empty disabled Save and Preview. Cancel kept edits. A simulated write error left the draft in place and retry opened the saved viewer. Restart without either input preserved 680 volume bytes, 85 decision bytes, four item totals and the 5 × 3 × 2 occupied extent. The file took 554 bytes. `models.cjs` also checked removal marks over a crossed missing model and white after undo.
 - `interrupted.cjs` held a SQLite write lock, stopped its disposable server after the second file reached disk, then restarted. The committed name, revision, file and crop matched the original. Unreferenced files from an interrupted write can remain on disk. Rust tests also simulated a failed statement, rejected empty builds, bad titles and stale tokens, and isolated a truncated file, changed byte, different version and wrong revision.
-- `roundtrip.cjs` saved the 185 × 206 × 250 academy crop and opened the viewer in 547 ms. The file took 885,040 bytes. Opening through the local API after restart took 137 ms with the world and archive disconnected, excluding rendering. All 8,155,849 volume bytes and 9,527,516 decision bytes matched. Layer 81 and the entire build matched, including 253 item totals and 9 notices. All 87 source hashes matched. The format and bounds are in the [file specification](../specifications/blueprint-format.md#file-format-1).
+- `roundtrip.cjs` saved the 185 × 206 × 250 academy crop and opened the viewer in 547 ms. The file took 885,040 bytes. Opening through the local API after restart took 137 ms with the world and archive disconnected, excluding rendering. All 8,155,849 volume bytes and 9,527,516 decision bytes matched. Layer 81 and the entire build matched, including 253 item totals and 9 notices. All 87 source hashes matched. The format and bounds are in the [file specification](../../specifications/blueprint-format.md#file-format-1).
 - Formatting, 43 workspace tests and native and Wasm Clippy passed. The separate local client audit runs with the milestone suite. Browser checks here used the save and open endpoints for the restart comparison. Cards, search and access without WebGPU still need verification.
 - Next, show thumbnails, names and the occupied dimensions. Test a damaged card alongside a good one.
 
@@ -46,7 +46,7 @@ Saved selections survive a restart without the source. Editing an outer block up
 
 ### M05.2 · 2026-12-27 · Browse and reopen a local library
 
-- Checked the [library](../specifications/user-interface.md#library-and-extractor-layout) with `library.cjs` at 1440 × 900 and 820 × 610. All four 512 × 320 PNGs showed the actual saved geometry, within the frame. Harbor Gate occupied 7 × 6 × 6, Lighthouse 9 × 9 × 16 and Stone Bridge 17 × 5 × 8. Truncating Old Mill left its card and a warning without dimensions. Replacing a file with an unsupported version after the listing produced a distinct error. A simulated missing thumbnail showed a text fallback and still opened the guide.
+- Checked the [library](../../specifications/user-interface.md#library-and-extractor-layout) with `library.cjs` at 1440 × 900 and 820 × 610. All four 512 × 320 PNGs showed the actual saved geometry, within the frame. Harbor Gate occupied 7 × 6 × 6, Lighthouse 9 × 9 × 16 and Stone Bridge 17 × 5 × 8. Truncating Old Mill left its card and a warning without dimensions. Replacing a file with an unsupported version after the listing produced a distinct error. A simulated missing thumbnail showed a text fallback and still opened the guide.
 - A case-insensitive partial name search survived canceling a world import. Cleared an empty search and returned from the map. Canceling a delayed card open released its job. Clicked both the name and thumbnail after restarting with the source unavailable. All usable entries remained searchable with WebGPU disabled. Opening one showed the compatibility message and Back returned to the library. Retried a failed list request.
 - With PNG creation enabled, `roundtrip.cjs` saved the academy in 665 ms. After restart without either input it took 171 ms from a thumbnail click through local decode and 1,031 ms to the visible viewer. The crop bytes, selection bytes, whole and layer 81 totals and notices matched again. The file took 885,038 bytes. These are individual Chrome 159 observations on the M1 Max.
 - Passed 44 workspace tests, native and Wasm lint and the save, interruption, map, preview and layer regressions. Rechecked contrast on the lightest paper pixel at 6.5 to 1 for names and 4.7 for dimensions. Error text stays on a solid panel. Browser search filters the local list. Listing checks the compressed bytes of each referenced file, so time grows with library size.
@@ -83,7 +83,7 @@ Saved selections survive a restart without the source. Editing an outer block up
 
 - After note 37, extended `draft.cjs` to reject a device retry and then a write. In Chrome 159 at 820 × 610, Save without thumbnail kept the draft through both failures, saved 6 × 3 × 3 bounds with a null thumbnail, confirmed success and reopened the same build with five item totals. After another tab renamed it, a device loss from Preview still allowed Save a copy. Retry drew the copy. The two cards showed 6 × 3 × 3 and 7 × 3 × 3. A healthy save can regenerate a missing thumbnail.
 - The second message in the failure screen exposed an overly broad test locator in `edges.cjs`. Scoped the assertion to the visible reason and checked the device denial and loss separately. Removed a duplicate library action on the saved screen. Reviewed 61 synthetic captures, including the compact failure screens, against the 20 visual checks. No outstanding exceptions.
-- On 75a9fb7 the [browser suite](../verification.md#browser-regression-checks) passed all 30 cases on the M1 Max. Formatting, both Clippy targets, 45 workspace tests, the separate client model audit, 1,062 block IDs and 899 item pictures passed. With this additional save path, reran formatting, Wasm Clippy, edges, draft, saves, conflict and roundtrip. Saved the academy in 662 ms, reopened without inputs in 1,016 ms and matched the full crop, decisions, layer 81 and 253 item totals. Rechecked 87 source hashes.
+- On 75a9fb7 the [browser suite](../../verification.md#browser-regression-checks) passed all 30 cases on the M1 Max. Formatting, both Clippy targets, 45 workspace tests, the separate client model audit, 1,062 block IDs and 899 item pictures passed. With this additional save path, reran formatting, Wasm Clippy, edges, draft, saves, conflict and roundtrip. Saved the academy in 662 ms, reopened without inputs in 1,016 ms and matched the full crop, decisions, layer 81 and 253 item totals. Rechecked 87 source hashes.
 - Next, review the entire M05 change with Opus and resolve any findings before M06.
 
 ### M05.1 · 2026-12-27 · Retry a failed database operation
@@ -107,6 +107,6 @@ Saved selections survive a restart without the source. Editing an outer block up
 ### M05 · 2026-12-27 · Complete
 
 - Claude Opus 5.6 at high effort returned **GREEN FLAG M05** for b30bbce through 6408b86 after the initial review of 9d76051 through b30bbce. It confirmed the SQL retry fix and reviewed the changed recovery screens and compact library.
-- On 6408b86, formatting, 46 workspace tests, native and Wasm Clippy, the local client audit and all 31 [browser cases](../verification.md#browser-regression-checks) passed. The separate registry check covered 1,062 block IDs and 899 pictures. All 87 source hashes matched. The academy file used 885,041 bytes. Save to viewer took 676 ms. Offline click to visible viewer took 1,018 ms in Chrome 159 on the M1 Max. Crop, decisions, layer 81 and 253 item totals matched. Repeated the concurrent save and read test 15 times.
+- On 6408b86, formatting, 46 workspace tests, native and Wasm Clippy, the local client audit and all 31 [browser cases](../../verification.md#browser-regression-checks) passed. The separate registry check covered 1,062 block IDs and 899 pictures. All 87 source hashes matched. The academy file used 885,041 bytes. Save to viewer took 676 ms. Offline click to visible viewer took 1,018 ms in Chrome 159 on the M1 Max. Crop, decisions, layer 81 and 253 item totals matched. Repeated the concurrent save and read test 15 times.
 - Checked all 20 visual rules with 67 synthetic screens. No open blockers. A failed commit may leave unreferenced files. The review also suggested restoring keyboard focus after a failed rename or delete. A stopped server cannot resume an unsaved crop.
 - Next, test terrain proposals against the hand-labeled M00 examples.

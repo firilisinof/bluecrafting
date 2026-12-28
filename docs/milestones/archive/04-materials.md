@@ -4,7 +4,7 @@
 
 **Depends on** [M03](03-rendering.md)
 
-[Roadmap](../roadmap.md) · [Viewer layout](../specifications/user-interface.md#viewer-layout) · [Materials](../specifications/materials.md) · [Rendering](../specifications/rendering.md)
+[Roadmap](../../roadmap.md) · [Viewer layout](../../specifications/user-interface.md#viewer-layout) · [Materials](../../specifications/materials.md) · [Rendering](../../specifications/rendering.md)
 
 ## Objective
 
@@ -23,7 +23,7 @@ One door spanning two layers requires one door item. One double slab requires tw
 
 ## Verification
 
-1. On [Harbor Gate](../specifications/materials.md#harbor-gate), inspect the upside-down stair on layer 4, step down to 3 and return. Confirm "Stone Brick Stairs" disappears and returns without an ID or coordinates. Measure a known span.
+1. On [Harbor Gate](../../specifications/materials.md#harbor-gate), inspect the upside-down stair on layer 4, step down to 3 and return. Confirm "Stone Brick Stairs" disappears and returns without an ID or coordinates. Measure a known span.
 2. Open and close Materials. Check both scopes against the fixture, including layer 4's 13 bricks and 9 stairs. Repeat with an unsaved crop containing a door, double slab, differently oriented stairs, missing model and unsupported item.
 3. Manually audit a small academy layer before recording its totals.
 
@@ -38,7 +38,7 @@ One door spanning two layers requires one door item. One double slab requires tw
 
 ### M04.2 · 2026-12-27 · Selected placements
 
-- Counted included cells and free decorations against the active crop revision on a native worker. Added [Java placement rules](../specifications/materials.md#placement-details-for-java-121), including the exceptions in note 21. Known items survive removal of both block and item models. Grouping by item leaves the original state palette intact.
+- Counted included cells and free decorations against the active crop revision on a native worker. Added [Java placement rules](../../specifications/materials.md#placement-details-for-java-121), including the exceptions in note 21. Known items survive removal of both block and item models. Grouping by item leaves the original state palette intact.
 - Passed 34 workspace tests, formatting and native and Wasm lint on macOS. The table covers stacks, attached faces, multi-item cells, wall variants, plantings, cauldrons and waterlogging. Other tests cover paired objects, excluded halves, distinct frame identities, equipment, 70 bricks across two layers, cancellation and repeated diagnostic positions. The local 1.21 archive audit covered 1,062 block IDs, 35 explicit survival limitations and 0 unknown IDs. This is coverage by ID, without claiming every property combination.
 - Ran `counts.cjs`, `models.cjs` and `crop.cjs` in Chrome 159. The two-layer case charged the door once on the lower layer, referred the upper half to that layer, combined a double and single slab into three, omitted chest contents and charged two stair orientations together. A missing model still cost one chiseled stone bricks item. Unresolved chunks stop extraction. A canceled crop refused a later request. All 87 source hashes matched.
 - Manually audited layer 78 of the smaller academy crop (source Y 168). Read the 19 occupied positions from the packed sections separately. The roof ring had 8 deepslate bricks, with 4 polished deepslate walls at the corners and 4 andesite walls at the midpoints. Three stones lay outside the ring. No entity was anchored there. The server returned the same four totals and no notices. Whole-crop requests took 5 ms for the tower and 60 ms for the large complex, including the local request. The latter returned 253 item types and flagged barriers, budding amethyst and command blocks.
@@ -115,7 +115,7 @@ One door spanning two layers requires one door item. One double slab requires tw
 ### M04.3 · 2026-12-27 · Java block entities
 
 - Opus 5.6 at high effort gave a green flag at `b16f88b` after inspecting 27 of 43 screenshots and the two changes since `642f812`. Kept M04 open for note 29. I confirmed repeated pillows on bed sides, missing bell bodies and gaps on both sides of decorated pots.
-- Fixed all three and used the original textures for chains, hanging sign bars, banner poles and books. Imported the four pot sherds without the contents. Documented the [static block entity coverage](../specifications/rendering.md#java-121-block-entities), including the unsupported transient moving piston, which remains identifiable by name. Also covered the optional rotated double chest check.
+- Fixed all three and used the original textures for chains, hanging sign bars, banner poles and books. Imported the four pot sherds without the contents. Documented the [static block entity coverage](../../specifications/rendering.md#java-121-block-entities), including the unsupported transient moving piston, which remains identifiable by name. Also covered the optional rotated double chest check.
 - Ran `furniture.cjs` in Chrome 159 on macOS and reviewed 10 new shots. Picked the gold body in all four mounts, the outer edges and upper rim of both pots, both books and both sides of the east-facing latch. The blanket and single pillow gave RGB (53, 77, 158) and (244, 244, 244). The heart differed from the plain pot. Checked three painted faces and two pots in the list. The 42 diamonds inside the pot were absent. Both halves of the bed count once together.
 - Passed 37 Rust tests, native and Wasm lint and the 899-picture coverage check. Repeated the hand-counted tower layer and the academy icon run. All 98 and 253 pictures loaded in 176 and 368 ms.
 - Next, repeat all checks and have Opus review the additional corrections before closing M04.

@@ -4,7 +4,7 @@
 
 **Depends on** [M02](02-region-selection.md)
 
-[Roadmap](../roadmap.md) · [Rendering](../specifications/rendering.md) · [Viewer layout](../specifications/user-interface.md#viewer-layout) · [Recovery](../specifications/user-interface.md#recovery-in-the-running-app)
+[Roadmap](../../roadmap.md) · [Rendering](../../specifications/rendering.md) · [Viewer layout](../../specifications/user-interface.md#viewer-layout) · [Recovery](../../specifications/user-interface.md#recovery-in-the-running-app)
 
 ## Objective
 
@@ -16,7 +16,7 @@ Inspect an unsaved crop as a complete model or a horizontal 3D cutaway on one la
 - [x] **M03.2** Resolve geometry, textures and picking by block state. Cover directional blocks, partial shapes, transparency, fluids and supported decorations. Keep true shapes in the simplified color view. Use a pickable crossed white block for a missing model.
 - [x] **M03.3** Put Complete model and Layers at the top with icons before labels. Put Previous, a clickable and draggable slider and Next at the bottom. Show the current layer and total at bottom right, as in "Layer 4 of 6". Expose cut surfaces and let lower layers remain visible, dimmed or hidden.
 
-M03.4, the 2D grid, was withdrawn by [D10](../decisions/README.md#d10-inspect-layers-in-3d-only). Follow [D11, D12 and D14](../decisions/README.md#d11-use-one-large-canvas-for-the-viewer). Omit coordinates, compass, direction marks, view caption and build size. [M04.1](04-materials.md#tasks) adds the inspection label and Measure.
+M03.4, the 2D grid, was withdrawn by [D10](../../decisions/README.md#d10-inspect-layers-in-3d-only). Follow [D11, D12 and D14](../../decisions/README.md#d11-use-one-large-canvas-for-the-viewer). Omit coordinates, compass, direction marks, view caption and build size. [M04.1](04-materials.md#tasks) adds the inspection label and Measure.
 
 ## Acceptance criteria
 
@@ -34,13 +34,13 @@ Hiding higher layers exposes selectable surfaces without holes. Orbiting reveals
 
 - Ran the workspace tests, formatting, native and Wasm Clippy, and nine browser scripts with Chrome 159 on macOS. The new `game.cjs` tried missing files and a mismatched 1.21.1 archive, canceled a local import, then loaded 1.21. It verified a JSON and PNG only cache, restarted offline after removing the temporary source JAR, and recovered from a truncated cache. All 87 world source hashes matched.
 - Unset `BLUEPRINTS_JAR`, selected the smaller academy crop and clicked Choose its file. The native Cancel button returned to the file prompt. Reopening the dialog and selecting the verified 1.21 client JAR displayed the same 39 × 42 × 150 preview. The importer never executes the archive or transmits its contents.
-- Adapted [BlockDefinition](https://github.com/misode/deepslate/blob/main/src/render/BlockDefinition.ts) and [BlockModel](https://github.com/misode/deepslate/blob/main/src/render/BlockModel.ts) under the [MIT notice](../../crates/minecraft/DEEPSLATE-LICENSE). Tests cover variants, multipart conditions, inherited textures, cycles, cancellation and unsafe paths. Weighted lists use their first alternative.
+- Adapted [BlockDefinition](https://github.com/misode/deepslate/blob/main/src/render/BlockDefinition.ts) and [BlockModel](https://github.com/misode/deepslate/blob/main/src/render/BlockModel.ts) under the [MIT notice](../../../crates/minecraft/DEEPSLATE-LICENSE). Tests cover variants, multipart conditions, inherited textures, cycles, cancellation and unsafe paths. Weighted lists use their first alternative.
 - Ran `cargo run -p minecraft --example check_models -- "$BLUEPRINTS_JAR" "$BLUEPRINTS_WORLD"` with the academy ZIP. Loading 9,037 resources (3,864,125 uncompressed bytes) took 333 ms. Among 1,184 palette entries in the larger crop, 1,151 resolved to model elements. No references failed. Twelve non-air block types, including fluids, decorative heads and banners, use special models. Rendering them belongs to M03.2.
 - Next, draw resolved elements and textures, then verify picking against partial shapes.
 
 ### M03.2 · 2026-12-27 · State models and visible picking
 
-- Ran the workspace tests (29 passed), native and Wasm Clippy, formatting and the 10 [browser checks](../verification.md#browser-regression-checks) on macOS and Chrome 159. All 87 source hashes matched. The first Wasm lint run flagged missing space around an assignment in the view macro. Corrected it and reran the suite.
+- Ran the workspace tests (29 passed), native and Wasm Clippy, formatting and the 10 [browser checks](../../verification.md#browser-regression-checks) on macOS and Chrome 159. All 87 source hashes matched. The first Wasm lint run flagged missing space around an assignment in the view macro. Corrected it and reran the suite.
 - In `models.cjs`, omitted the chiseled stone bricks model from a temporary copy of the JAR. Checked the white crossed cube visually. All 40 pick checks passed across original textures and simple colors, including a gold block behind a corner stair's gap, an upper slab, a fence rail and gap, clear pane, low water, waterlogged slab, upper door, placeholder, sign, patterned banner, chest, painting, 2 frames and an equipped armor stand. Decorations have their own pick keys or share the attached block's key.
 - On the academy ZIP, `check_models` built 14,189 templates for 1,184 states with no missing models in the large crop. The atlas took 1,245,184 bytes. The local response took 2,706,842 bytes. In Chrome the smaller crop drew 58,133 surfaces and the larger drew 960,744. Checked roofs, stone trim, windows and a pick on the larger tower at (677, 202, 1204).
 - Uses the first texture frame and fixed vegetation and water tints. Fluids have levels and submerged columns without animation or sloping corners. Entity models use local skins and simplified geometry. Sign text uses the client ASCII font with a fallback glyph, and displayed items use static sprites. Custom skins, map contents, rich text styling and armor trims are outside this visual approximation. Original supported details remain in the crop.
@@ -67,11 +67,11 @@ Hiding higher layers exposes selectable surfaces without holes. Orbiting reveals
 
 - Checked the real viewer on one canvas against the Figma layout and D17. Preview and Back preserve the camera, crop, inspection and layer. The extractor keeps the crop boundary. The viewer omits coordinates, dimensions and gesture hints. View options exposes lower layer visibility and the optional simple colors setting. The working grid occupies the base of the active layer and extends 2 cells beyond each side. Its depth-tested draw pass does not bind the pick attachment.
 - Ran `layers.cjs` with Chrome 159. Clicked cut surfaces on both sides of X 64 and Y 32. Checked a sealed room, passage through an empty level, the underside with lower layers hidden, water, fence, armor stand and upside-down corner stair. A clipped stair label returned with the same selection when switching modes and stepping back. The single-layer and 384-layer limits, native drag, clicks, keyboard, rapid reversals and late-frame check passed. The Rust mesh test checks 1,206 caps per layer at 6 heights in all 3 lower layer modes.
-- Addressed a WGSL vector type error and a Next button markup error caught in the running browser. Captured 11 synthetic screens for [visual review](../specifications/user-interface.md#visual-review) including fit at 820 × 610. Confirmed contrast, focus, recovery and no background grid. Passed workspace tests, formatting, native and Wasm lint, all 12 browser regressions and 87 source hashes.
+- Addressed a WGSL vector type error and a Next button markup error caught in the running browser. Captured 11 synthetic screens for [visual review](../../specifications/user-interface.md#visual-review) including fit at 820 × 610. Confirmed contrast, focus, recovery and no background grid. Passed workspace tests, formatting, native and Wasm lint, all 12 browser regressions and 87 source hashes.
 
 #### M03 performance baseline
 
-Ran `node tests/browser/performance.cjs` using [the repeatable protocol](../verification.md#performance-protocol) on macOS 27.3, Apple M1 Max, 32 GiB, Apple Metal 3, Chrome 159.0.8154.113 headless at 1280 × 840 and scale 1. Used the normal development build with the renderer at optimization level 3. Each case had a fresh database and game cache. The operating system could still cache disk reads. The script counts non-air cells independently of the visible meshes.
+Ran `node tests/browser/performance.cjs` using [the repeatable protocol](../../verification.md#performance-protocol) on macOS 27.3, Apple M1 Max, 32 GiB, Apple Metal 3, Chrome 159.0.8154.113 headless at 1280 × 840 and scale 1. Used the normal development build with the renderer at optimization level 3. Each case had a fresh database and game cache. The operating system could still cache disk reads. The script counts non-air cells independently of the visible meshes.
 
 | Scene | Occupied blocks | Exposed surfaces | JAR / first map / Continue to preview (ms) | Orbit median / p95 / max (ms) | Mean FPS | Peak sampled RSS server / renderers / GPU (MiB) |
 | --- | ---: | ---: | --- | --- | ---: | --- |

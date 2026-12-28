@@ -4,7 +4,7 @@
 
 **Depends on** [M05](05-library.md)
 
-[Roadmap](../roadmap.md) · [Extractor layout](../specifications/user-interface.md#library-and-extractor-layout) · [Extraction](../specifications/extraction.md) · [Blueprint format](../specifications/blueprint-format.md)
+[Roadmap](../../roadmap.md) · [Extractor layout](../../specifications/user-interface.md#library-and-extractor-layout) · [Extraction](../../specifications/extraction.md) · [Blueprint format](../../specifications/blueprint-format.md)
 
 ## Objective
 
@@ -14,7 +14,7 @@ Help the player separate construction from terrain, inspect ambiguous areas and 
 
 - [x] **M06.1** Run terrain detection on the backend within the footprint. Test floor continuity across neighboring columns and section boundaries. Report progress, allow cancellation and keep manual selection usable if detection fails or is skipped.
 - [x] **M06.2** Include construction and uncertain blocks. Mark uncertainty with hatched outlines. Terrain toggles a dimmed view of excluded blocks. Support cross sections.
-- [x] **M06.3** Add Wand, Brush and Box, plus polygon footprints and material filters. Implement all four [wand modes](../specifications/extraction.md#selection-tools), directional constraints, bounded preview and a visible limit warning.
+- [x] **M06.3** Add Wand, Brush and Box, plus polygon footprints and material filters. Implement all four [wand modes](../../specifications/extraction.md#selection-tools), directional constraints, bounded preview and a visible limit warning.
 - [x] **M06.4** Follow the tools with Add or Remove, then Undo and Redo. Put icons before tool, mode, history and Terrain labels. Group each stroke or operation into one edit. Allow clearing an override and preserve remaining corrections across detection and saves.
 
 ## Acceptance criteria

@@ -1,0 +1,62 @@
+# M10 Precise selection
+
+**Status** Planned
+
+**Depends on** [M09](09-minecraft-versions.md)
+
+[Roadmap](../roadmap.md) · [D19](../decisions/README.md#d19-start-the-crop-at-the-building) · [D20](../decisions/README.md#d20-make-terrain-detection-and-the-wand-precise) · [Extraction](../specifications/extraction.md) · [Version 1.0 evidence](archive/06-extraction.md#evidence)
+
+## Objective
+
+Outline a building and get that building, with few corrections and tools that make the remaining ones quick.
+
+## Baseline
+
+Measured on version 1.0.0 with the academy world on 2026-12-28, except where noted.
+
+| Case | Result in 1.0 |
+| --- | --- |
+| Lodge, X 634 to 662, Z 836 to 864, default heights | Bottom starts at -64. 37,197 blocks included after detection |
+| Same lodge from Y 95 | 1,726 blocks included |
+| Round tower, X 582 to 608, Z 879 to 905, default heights | 33,375 blocks included |
+| Same tower from Y 95 | 1,211 blocks included. The saved build is 15 blocks tall but the viewer counts 106 layers |
+| Academy, uncertain blocks, recorded in [M06](archive/06-extraction.md#evidence) | 181,141, including 114,855 plain stone |
+| Academy, two labeled sections, recorded in M06 | 61 corrections, with 3 construction blocks missed and 58 terrain blocks kept |
+
+The wand on the full academy, with default options and Remove:
+
+| Clicked block | Selected |
+| --- | --- |
+| Stone in the left hall wall, 650, 212, 1260 | 4,096 scattered blocks, limit reached |
+| Stone at the hall roof, 643, 246, 1237 | 4,096 blocks, limit reached |
+| Deepslate bricks in the tall tower, 678, 217, 1204 | 26 blocks |
+| Light gray concrete powder in the right hall, 712, 181, 1153 | 3 blocks |
+| Smooth basalt in the cliff, 656, 133, 1264 | 264 blocks |
+
+One material per click takes too much in plain stone and too little in a decorated wall.
+
+## Tasks
+
+- [ ] **M10.1** Propose Bottom and Top from the ground and the blocks inside the outline. Leave underground terrain out and extend down when there is a built basement or foundation. Show the proposed heights in the existing fields so the player can change them. In the viewer, count layers from the first occupied layer to the last.
+- [ ] **M10.2** Label more buildings before changing the detector. Cover at least the lodge, the round tower, a building on a slope, one with a basement and one made of natural stone. Label whole small buildings where possible. Keep some of them unseen until the detector is final.
+- [ ] **M10.3** Replace the column rules with a detector that looks at the whole structure. Compare at least two approaches on the labels and record why one won. Reduce both the corrections and the share of uncertain blocks.
+- [ ] **M10.4** Make the wand select the part the player meant, such as a wall with its mixed materials, a roof, a floor or a patch of ground. Stop at the edges of that part. Let the player grow, shrink, add to and subtract from the selection before applying it. The default options must be useful on the clicks in the baseline.
+
+## Acceptance criteria
+
+- With untouched heights, the lodge and the round tower include their whole building and nothing below its lowest built block except the ground it stands on.
+- The two academy sections need at most 30 corrections and miss at most 3 construction blocks. The unseen buildings are reported separately, without tuning to them.
+- Each wand click in the baseline selects one recognizable part of the building or the cliff, without reaching the limit.
+- Undo, manual decisions, saved builds and the 1.0 speed limits still hold.
+
+The 30 corrections are a target proposed by the reviewer, about half the 1.0 result. If it cannot be met, record the best result and why.
+
+## Verification
+
+1. Repeat both baseline tables and publish the new numbers beside the old ones.
+2. Run the labeled cases, including the ones kept unseen.
+3. Extract the lodge, the round tower and the academy in the running app from a fresh outline. Record the clicks needed and keep before and after screenshots for the product owner.
+
+## Evidence
+
+None yet.

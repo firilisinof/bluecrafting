@@ -5,7 +5,7 @@ Start here when picking up work on the local desktop app for turning a Minecraft
 ## Pick up a task
 
 1. Read the [roadmap](roadmap.md), then open the linked milestone and its dependencies. Check the working tree and recent commits for changes since the last handoff.
-2. Read the relevant [decisions](decisions/README.md), [architecture](architecture.md) and specifications below. For a user-facing task, follow the [approved layouts and controls](specifications/user-interface.md) and check which interactions still need testing in the app. The M00 probes and Figma demos cover only the cases in their [evidence](milestones/00-foundation.md#evidence).
+2. Read the relevant [decisions](decisions/README.md), [architecture](architecture.md) and specifications below. For a user-facing task, follow the [approved layouts and controls](specifications/user-interface.md) and check which interactions still need testing in the app. The M00 probes and Figma demos cover only the cases in their [evidence](milestones/archive/00-foundation.md#evidence).
 3. Take the first unfinished task whose prerequisites are met. Use its ID in your handoff. If another task is in progress, continue it or choose independent work.
 4. Work within the current request. The plan describes future development. A planning request alone does not authorize implementing milestones.
 
@@ -27,7 +27,7 @@ Start here when picking up work on the local desktop app for turning a Minecraft
 
 ## Maintain progress
 
-The milestone file owns task completion and verification evidence. The roadmap summarizes milestone status and names the next task. Update both in the same change when status or the next task changes. Keep one checklist per milestone.
+Finished milestones move to the [archive](milestones/archive/README.md) after a release. The milestone file owns task completion and verification evidence. The roadmap summarizes milestone status and names the next task. Update both in the same change when status or the next task changes. Keep one checklist per milestone.
 
 | Status | Meaning |
 | --- | --- |

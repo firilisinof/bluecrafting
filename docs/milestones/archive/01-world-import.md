@@ -4,7 +4,7 @@
 
 **Depends on** [M00](00-foundation.md)
 
-[Roadmap](../roadmap.md) · [World import](../specifications/world-import.md) · [First launch and map](../specifications/user-interface.md#library-and-extractor-layout) · [Recovery](../specifications/user-interface.md#recovery-in-the-running-app)
+[Roadmap](../../roadmap.md) · [World import](../../specifications/world-import.md) · [First launch and map](../../specifications/user-interface.md#library-and-extractor-layout) · [Recovery](../../specifications/user-interface.md#recovery-in-the-running-app)
 
 ## Objective
 
@@ -40,7 +40,7 @@ The same world opens from a folder and a nested ZIP with matching metadata and b
 
 - `cargo test --locked -p minecraft --test chunks` checked opposite stair states at X = -1 and 0, negative Y, singleton palettes, decorations, missing entity regions, missing and incomplete terrain, invalid chunk versions, corrupt lengths, gzip, zlib, uncompressed and LZ4 streams and external .mcc files. Sign commands, container contents and unrelated entities were absent.
 - `cargo run --locked -p minecraft --example check_world -- "$FOLDER" "$ZIP"` compared decoded terrain and visual details for Ryuunin's academy in both inputs. All 28 Overworld region lists matched. The reader found 12,855 full chunks, 6,930 with earlier generation status, 12 armor stands, 12 banners, 29 signs and 1 hanging sign. No mismatches or decode errors. The two-input diagnostic took 45.6 seconds with a 630 MiB peak resident set on Apple Silicon. This is a full scan, separate from first-map timings.
-- [Deepslate block states](https://github.com/misode/deepslate/blob/main/src/core/BlockState.ts) and [chunk addressing](https://github.com/misode/deepslate/blob/main/src/core/Chunk.ts) informed the Rust representation. See the [MIT notice](../../crates/minecraft/DEEPSLATE-LICENSE). Read-only region indexes are cached up to 96 MiB per source. Only full chunks can supply a crop.
+- [Deepslate block states](https://github.com/misode/deepslate/blob/main/src/core/BlockState.ts) and [chunk addressing](https://github.com/misode/deepslate/blob/main/src/core/Chunk.ts) informed the Rust representation. See the [MIT notice](../../../crates/minecraft/DEEPSLATE-LICENSE). Read-only region indexes are cached up to 96 MiB per source. Only full chunks can supply a crop.
 - Next, stream visible tiles near spawn for M01.3.
 
 ### M01.1 follow-up · 2026-12-27 · native chooser

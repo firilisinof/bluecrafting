@@ -1,6 +1,6 @@
 # Approved interface and implementation handoff
 
-[Product](../product.md) · [M00 prototypes](../milestones/00-foundation.md) · [Decision record](../decisions/README.md)
+[Product](../product.md) · [M00 prototypes](../milestones/archive/00-foundation.md) · [Decision record](../decisions/README.md)
 
 The desktop app has three workspaces. The product owner approved the M00 Figma prototype described below on 2026-12-27. Its layouts and controls are the starting point for development. Apply the [blueprint visual direction](../decisions/README.md#d17-give-the-app-the-feel-of-a-physical-blueprint) across those layouts. Shortcuts and transitions remain open.
 
@@ -67,15 +67,15 @@ M00 reviewed these frames as images. Exercise each failure and recovery in the o
 
 | Figma reference | What the player sees | Task |
 | --- | --- | --- |
-| [Damaged world](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=45-1429) | The failed chunk and a button to choose another world | [M01.4](../milestones/01-world-import.md#tasks) |
-| [Minecraft 1.21 not found](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=45-1437) | A button to choose the local client JAR | [M03.1](../milestones/03-rendering.md#tasks) |
-| [No WebGPU](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=45-1444) | A message that the browser cannot show 3D and a way back to the library, including its empty state | [M01.3](../milestones/01-world-import.md#tasks), [M05.2](../milestones/05-library.md#tasks) |
-| [Block without a model](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=45-2230) | A crossed white block that can still be inspected by name | [M03.2](../milestones/03-rendering.md#tasks), [M04.1](../milestones/04-materials.md#tasks) |
-| [Item without a known recipe](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=45-2230) | A question mark instead of its total in Raw resources | [M07.4](../milestones/07-crafting.md#tasks) |
+| [Damaged world](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=45-1429) | The failed chunk and a button to choose another world | [M01.4](../milestones/archive/01-world-import.md#tasks) |
+| [Minecraft 1.21 not found](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=45-1437) | A button to choose the local client JAR | [M03.1](../milestones/archive/03-rendering.md#tasks) |
+| [No WebGPU](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=45-1444) | A message that the browser cannot show 3D and a way back to the library, including its empty state | [M01.3](../milestones/archive/01-world-import.md#tasks), [M05.2](../milestones/archive/05-library.md#tasks) |
+| [Block without a model](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=45-2230) | A crossed white block that can still be inspected by name | [M03.2](../milestones/archive/03-rendering.md#tasks), [M04.1](../milestones/archive/04-materials.md#tasks) |
+| [Item without a known recipe](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=45-2230) | A question mark instead of its total in Raw resources | [M07.4](../milestones/archive/07-crafting.md#tasks) |
 
 ## Design handoff
 
-Use the reviewed frames for layout and the linked specifications for behavior beyond the demo. Test with real inputs as each control lands. Repeat the [four walkthroughs](#walkthroughs) together in [M08](../milestones/08-performance.md). Record results in the owning milestone. Keep accepted design changes in the [decision record](../decisions/README.md) and update affected tasks and checks together.
+Use the reviewed frames for layout and the linked specifications for behavior beyond the demo. Test with real inputs as each control lands. Repeat the [four walkthroughs](#walkthroughs) together in [M08](../milestones/archive/08-performance.md). Record results in the owning milestone. Keep accepted design changes in the [decision record](../decisions/README.md) and update affected tasks and checks together.
 
 ## Visual review
 

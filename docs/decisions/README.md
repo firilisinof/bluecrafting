@@ -4,7 +4,7 @@ These are accepted product and engineering decisions. Each ID is stable. When a 
 
 ## D01. Run entirely on the player's Mac
 
-Serve the app on loopback only. Support offline use after setup. The player explicitly withdrew mobile access and hosting. Earlier plans for the Pi, network sharing and phone performance are superseded. Neither a network-facing development server nor a remote asset service belongs in the default workflow.
+Serve the app on loopback only. Support offline use after setup. The player explicitly withdrew mobile access and hosting. Earlier plans for the Pi, network sharing and phone performance are superseded. Neither a network-facing development server nor a remote asset service belongs in the default workflow. [D21](#d21-ship-a-mac-app) puts this local app in its own window.
 
 ## D02. Use a Rust Cargo workspace
 
@@ -16,7 +16,7 @@ Render the map and 3D geometry with wgpu and WGSL. [D10](#d10-inspect-layers-in-
 
 ## D04. Start with vanilla Java 1.21
 
-Open the academy's original world directly. Adapt the relevant Deepslate concepts in Rust, with fastanvil and fastnbt for the lower layers. Read a local client JAR for assets and recipes. Keep game data separate from source code. Detect unsupported versions explicitly. Revisit 26.1 and later only if needed. The installed game version does not change the supported import format.
+Open the academy's original world directly. Adapt the relevant Deepslate concepts in Rust, with fastanvil and fastnbt for the lower layers. Read a local client JAR for assets and recipes. Keep game data separate from source code. Detect unsupported versions explicitly. Revisit 26.1 and later only if needed. The installed game version does not change the supported import format. [D18](#d18-support-java-versions-after-121) extends the supported versions.
 
 ## D05. Preserve the selected volume
 
@@ -97,7 +97,7 @@ Lucas clarified the treatment of blocks and paper in notes 13 and 15.
 
 Keep the original look of blocks in the map, thumbnails, complete model, extractor, active layer and material icons. Only see-through lower layers may take on a blueprint tint. Put red pencil hatching over the original textures of blocks marked for removal. Use a neutral shade outside the map selection.
 
-Keep local vanilla textures on by default. [M03.2](../milestones/03-rendering.md#tasks) also specifies a simplified view for reading complex shapes. Make it an optional display setting. It averages each original texture in its own colors, with the same geometry and transparent gaps.
+Keep local vanilla textures on by default. [M03.2](../milestones/archive/03-rendering.md#tasks) also specifies a simplified view for reading complex shapes. Make it an optional display setting. It averages each original texture in its own colors, with the same geometry and transparent gaps.
 
 Use a fixed dithered blue background behind every screen, including the 3D canvas. First launch shows only the button on that background. Ship fonts and paper locally with permission for redistribution. Review each screen against the [design checks](../specifications/user-interface.md#visual-review) before closing its milestone.
 
@@ -106,3 +106,23 @@ Lucas added a design review requirement in note 16.
 > https://www.paralect.com/blog/signs-of-ai-slop-in-design Read these signs and try avoiding them in the prototype. Enforce these rules to the other agents.
 
 The [visual review](../specifications/user-interface.md#visual-review) applies to each screen change. Use flat, filled surfaces. Reserve outlines for fields, focus and selections. Check actual app screenshots at the milestone gate.
+
+## D18. Support Java versions after 1.21
+
+The product owner chose this on 2026-12-28 as the first work after 1.0. Only Java 1.21 worlds opened in 1.0, which shuts out most players. This extends [D04](#d04-start-with-vanilla-java-121). Reading stays local and read-only. A version the app has not been checked against is refused with a message that names it.
+
+## D19. Start the crop at the building
+
+Outlining a footprint must not select everything down to the bottom of the world. The app proposes heights from the terrain and blocks inside the outline, and the player can still type any height. The product owner reported the old default on 2026-12-28 after testing it. See the [baseline](../milestones/10-selection.md#baseline).
+
+## D20. Make terrain detection and the wand precise
+
+The product owner found both too naive in 1.0. They need to be more precise and more useful. Judge them against labeled buildings and against how many corrections a player still has to make. The rules in the [extraction specification](../specifications/extraction.md#terrain-detection) describe 1.0 and can be replaced. [D06](#d06-give-the-player-final-control) still holds, so manual decisions always win.
+
+## D21. Ship a Mac app
+
+Package the app with Tauri and support installing it with Homebrew and with Nix. The product owner chose all three on 2026-12-28. This changes how the player launches the app. [D01](#d01-run-entirely-on-the-players-mac) still applies, so everything runs on the player's Mac and works offline after setup. `./run.sh` stays for development.
+
+## D22. License under MIT
+
+The code uses the [MIT license](../../LICENSE) since 2026-12-28. The Barlow font and the code adapted from Deepslate keep their own notices. Check the license of each new dependency, icon, font or data file before adding it.

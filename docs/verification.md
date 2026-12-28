@@ -19,7 +19,7 @@ Build synthetic fixtures during development. Keep expected outcomes independent 
 
 ## Approved workflows
 
-Test each interaction as its milestone lands. In [M08](milestones/08-performance.md), repeat all four [walkthroughs](specifications/user-interface.md#walkthroughs) offline. Use the approved frames for layout and exercise the inputs and transitions that Figma simulated or omitted.
+Test each interaction as its milestone lands. In [M08](milestones/archive/08-performance.md), repeat all four [walkthroughs](specifications/user-interface.md#walkthroughs) offline. Use the approved frames for layout and exercise the inputs and transitions that Figma simulated or omitted.
 
 | Walkthrough | First checks | What to verify in the app |
 | --- | --- | --- |
@@ -110,7 +110,7 @@ Loading cancels the real academy mesh upload at a partial progress report and ch
 
 Check_plan starts with the reported raw items and produces the requested items using a running inventory of spares and furnace capacity. Exercise each default alone at three quantities and all products together in both orders. Raw switches tabs on all six Harbor Gate layers, changes the cut and scope independently and checks updates after an edit and Undo. Missing-recipe removes a model and its conversion routes in a temporary archive, then checks the question mark, known totals and image retry. Smithy samples the colors of the roof, ridge and chimney on the map before choosing the JAR. It checks the saved build with four-digit quantities, two unknowns and a long list on a smaller desktop. Harvest distinguishes the crop label from the gathered item in a hay bale. It checks both scopes for a wall with framed wheat, a rabbit’s foot and a written book. Catalog includes a separate sheet for the raw resources.
 
-Resources checks tower layer 78 against the [M04 hand count](milestones/04-materials.md#evidence). Compare the complex as a full rectangle, then as a saved selection after detection. Repeat offline and replay all 250 layer plans and each combined plan. Check every row and picture in the reopened Raw resources tab against the report. The browser test invokes the local check_plan executable. Set `CHECK_PLAN` if it is in a different target directory.
+Resources checks tower layer 78 against the [M04 hand count](milestones/archive/04-materials.md#evidence). Compare the complex as a full rectangle, then as a saved selection after detection. Repeat offline and replay all 250 layer plans and each combined plan. Check every row and picture in the reopened Raw resources tab against the report. The browser test invokes the local check_plan executable. Set `CHECK_PLAN` if it is in a different target directory.
 
 Restore uses the synthetic cliff house. Exclude the cliff and one basement position. Keep a ground block. Delete the generated input, restore the basement from the library, then clear the override. Verify that a new pass and cancellation leave every decision as expected across another save and restart.
 
@@ -120,7 +120,7 @@ Polygon draws and fixes a crossing, pans and resizes, checks the entire mask and
 
 ## Desktop probe checks
 
-Use the M00 revision for these historical checks of the [watchtower experiment](milestones/00-foundation.md#evidence). Its grid, coordinates, fixed camera and database status belong to the probe. For the production viewer use the [approved workflows](#approved-workflows) above.
+Use the M00 revision for these historical checks of the [watchtower experiment](milestones/archive/00-foundation.md#evidence). Its grid, coordinates, fixed camera and database status belong to the probe. For the production viewer use the [approved workflows](#approved-workflows) above.
 
 Follow the [setup instructions](../README.md). Use a new directory for the first run, then reuse it after stopping the server. Keep an existing library out of this check.
 
@@ -144,7 +144,7 @@ For failure tests, use a fresh, isolated browser page per case. Install the over
 
 ## Real-world benchmark
 
-Use a private copy of [Ryuunin's Raya Lucaria Academy](https://www.planetminecraft.com/project/raya-lucaria-academy-inspired-build/). The page lists `elden_ring_v1_1.zip` and describes a Java 1.21 build. The [world import evidence](milestones/01-world-import.md#evidence) records the verified version and scope.
+Use a private copy of [Ryuunin's Raya Lucaria Academy](https://www.planetminecraft.com/project/raya-lucaria-academy-inspired-build/). The page lists `elden_ring_v1_1.zip` and describes a Java 1.21 build. The [world import evidence](milestones/archive/01-world-import.md#evidence) records the verified version and scope.
 
 1. In M01, record source label, actual data version, spawn and academy coordinates, time to first map, memory and decoding warnings. Confirm that the source was unchanged.
 2. In M02 to M04, choose a repeatable crop around a recognizable building and a second crop covering the full complex. Record the bounds. Inspect a roof, a foundation and an interior. Audit a small layer by hand.

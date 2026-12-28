@@ -20,8 +20,8 @@ A player wants to rebuild a structure from a downloaded Minecraft world in survi
 
 | Included | Outside this release |
 | --- | --- |
-| Desktop browser on the same Mac as the local app | Phones, tablets, LAN access, remote hosting and public sharing |
-| Vanilla Java 1.21 Overworld folder and ZIP input | URL imports, Bedrock, modded content, custom dimensions, newer save formats and schematic interchange |
+| Desktop browser on the same Mac as the local app. [M12](milestones/12-mac-app.md) adds a Mac app | Phones, tablets, LAN access, remote hosting and public sharing |
+| Vanilla Java 1.21 Overworld folder and ZIP input. [M09](milestones/09-minecraft-versions.md) adds newer Java versions | URL imports, Bedrock, modded content, custom dimensions and schematic interchange |
 | Structural blocks, interiors, hidden geometry, fluids, signs, banners, paintings, frames and armor stands | Container inventories, creatures, command execution and redstone simulation |
 | User-directed extraction with manual corrections | Named or automatic subdivision, moving or rotating the build, changing the source world and building in game |
 | 3D model, cutaways, measurements and survival material planning | Multiplayer integration, player accounts, task checkoffs for players and inventory monitoring |

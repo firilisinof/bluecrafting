@@ -32,7 +32,7 @@ The native worker finds the depth of continuous natural material from the bottom
 
 Above a gap, require a continuous mass at least four blocks deep with two horizontal neighbors and a path through such blocks to confirmed ground. Avoid thin walls and the area near and above nearby manufactured blocks. A second pass follows excluded supports to wildflowers, grasses, vertical trunks, natural leaves and cave growth. Keep planted areas near construction and leave water uncertain.
 
-These are local estimates. A room made entirely of stone can blend into solid ground, and part of a hillside near a building can stay in the build. Include some space around the building, check the foundation and use Terrain to restore anything missed. Compare the [labeled samples](../milestones/06-extraction.md#evidence) before changing thresholds.
+These are local estimates. A room made entirely of stone can blend into solid ground, and part of a hillside near a building can stay in the build. Include some space around the building, check the foundation and use Terrain to restore anything missed. Compare the [labeled samples](../milestones/archive/06-extraction.md#evidence) before changing thresholds.
 
 [CraftAssist’s ground estimator](https://github.com/facebookresearch/craftassist/blob/master/python/craftassist/heuristic_perception.py#L310-L329) documents failure cases involving buried objects. Test against hand-labeled samples before choosing thresholds. Measure both missing construction and unwanted terrain. Prioritize retaining construction.
 
