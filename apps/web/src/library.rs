@@ -7,7 +7,13 @@ use leptos::{html, prelude::*, task::spawn_local};
 use crate::{Import, OpenWorld, Page, Project, Source, Ui, focus, get, release, send};
 
 impl Ui {
-    fn resume(self, id: String, viewer: bool, opener: Option<web_sys::HtmlElement>) {
+    fn resume(
+        self,
+        id: String,
+        viewer: bool,
+        opener: Option<web_sys::HtmlElement>,
+        reload: Callback<()>,
+    ) {
         self.discard_pending();
         self.opener.set_value(opener);
         let epoch = self.epoch.get_untracked();
@@ -17,7 +23,7 @@ impl Ui {
                 && self.epoch.get_untracked() == epoch
             {
                 self.discard_pending();
-                self.dialog.set(Some(Import::Unavailable(why)))
+                self.dialog.set(Some(Import::Unavailable(why, reload)))
             }
         });
     }
@@ -95,7 +101,7 @@ pub fn Library(ui: Ui) -> impl IntoView {
                 <section class="center" role="alert">
                     <h1>"Cannot load the library"</h1>
                     <p>{message}</p>
-                    <div class="row"><button on:click=move |_|load()>"Retry"</button><OpenWorld ui/></div>
+                    <div class="row"><button node_ref=focus::initial_button() on:click=move |_|load()>"Retry"</button><OpenWorld ui/></div>
                 </section>
             }.into_any(),
             Some(Ok(list)) if list.is_empty()=>view!{<section class="center"><OpenWorld ui focus=focus.get_value().is_some()/></section>}.into_any(),
@@ -115,6 +121,7 @@ struct Actions {
     menu: RwSignal<Option<String>>,
     dialog: RwSignal<Option<Action>>,
     trigger: StoredValue<Option<NodeRef<html::Button>>>,
+    refresh: Callback<Focus>,
 }
 
 impl Actions {
@@ -141,6 +148,7 @@ fn Shelves(
         menu: RwSignal::new(None),
         dialog: RwSignal::new(None),
         trigger: StoredValue::new(None),
+        refresh,
     };
     let filter = Memo::new(move |_| query.with(|text| text.trim().to_lowercase()));
     let names = list
@@ -231,7 +239,9 @@ fn Entry(ui: Ui, card: Card, filter: Memo<String>, actions: Actions, focus: bool
     let id = saved.id;
     let url = format!("/api/builds/{id}/{}/thumbnail", saved.token);
     let missing = RwSignal::new(!card.thumbnail);
-    let open = move |e| ui.resume(id.clone(), true, focus::button(&e));
+    // a failed read can disable the thumbnail and name, but the menu stays available
+    let reload = Callback::new(move |()| actions.refresh.run(Focus::Card(build.get_value().id)));
+    let open = move |e| ui.resume(id.clone(), true, focus::button(&e), reload);
     view! {
         <li hidden=move||filter.with(|q|!lower.contains(q))>
             <button class="thumbnail" aria-label=label disabled=damaged on:click=open.clone()>
@@ -263,7 +273,7 @@ fn Entry(ui: Ui, card: Card, filter: Memo<String>, actions: Actions, focus: bool
                             }
                         }>"•••"</button>
                     <div class="options" role="group" aria-label="Build options" hidden=move ||!expanded()>
-                        <button hidden=damaged on:click=move |_|ui.resume(build.get_value().id,false,trigger.get_untracked().map(Into::into))>"Edit"</button>
+                        <button hidden=damaged on:click=move |_|ui.resume(build.get_value().id,false,trigger.get_untracked().map(Into::into),reload)>"Edit"</button>
                         <button hidden=damaged on:click=move |_|actions.dialog.set(Some(Action::Rename(build.get_value())))>"Rename"</button>
                         <button class="destructive" on:click=move |_|actions.dialog.set(Some(Action::Delete(build.get_value())))>"Delete"</button>
                     </div>

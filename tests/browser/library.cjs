@@ -139,6 +139,8 @@ if(require.main===module)test(async({dir,pageFor})=>{
         await button(page,'Back to library').click()
         await page.getByText('Incompatible file version').waitFor()
         assert.ok(await card(page,'Stone Bridge').locator('small').isHidden())
+        await frames(page)
+        assert.ok(await button(page,'Stone Bridge options').evaluate(el=>el===document.activeElement))
         await shot(page,'version-card')
         writeFileSync(file(1),bytes)
         const reply=await page.request.post(origin+'/api/builds/'+saved[0].id+'/open',{headers:{Origin:origin}})

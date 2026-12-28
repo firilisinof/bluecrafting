@@ -111,7 +111,7 @@ enum Page {
 enum Import {
     Opening,
     Restoring,
-    Unavailable(String),
+    Unavailable(String, Callback<()>),
     Choose(Vec<WorldInfo>, Vec<String>),
     Error(String),
 }
@@ -346,11 +346,22 @@ fn App() -> impl IntoView {
                     let _ = control.focus();
                 }
             });
-            let unavailable = matches!(dialog, Import::Unavailable(_));
+            let reload = match &dialog {
+                Import::Unavailable(_, reload) => Some(*reload),
+                _ => None,
+            };
+            let dismiss = move || {
+                if let Some(reload) = reload {
+                    ui.close();
+                    reload.run(());
+                } else {
+                    ui.cancel_import();
+                }
+            };
             view! {
             <div node_ref=overlay class="overlay" role="dialog" aria-modal="true" aria-labelledby="import-title"
                 on:keydown=move |e|if e.key()=="Escape" && !e.is_composing(){
-                    if unavailable { ui.home() } else { ui.cancel_import() }
+                    dismiss()
                 }>{match dialog {
             Import::Opening => view!{
                 <section class="center">
@@ -365,11 +376,11 @@ fn App() -> impl IntoView {
                     <button on:click=move |_|ui.cancel_import()>"Cancel"</button>
                 </section>
             }.into_any(),
-            Import::Unavailable(reason) => view!{
+            Import::Unavailable(reason, _) => view!{
                 <section class="center" role="alert">
                     <h1 id="import-title">"Cannot open this build"</h1>
                     <p>{reason}</p>
-                    <button on:click=move |_|ui.home()>"Back to library"</button>
+                    <button on:click=move |_|dismiss()>"Back to library"</button>
                 </section>
             }.into_any(),
             Import::Choose(worlds,warnings) => view!{

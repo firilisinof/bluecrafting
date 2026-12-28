@@ -108,6 +108,23 @@ test(async({dir,pageFor})=>{
         await more.press('Enter')
         await cancelRead(page,btn('Edit'),/\/crops\/1\/data$/,more)
         await cancelRead(page,btn('Open West gate'),/\/crops\/1\/data$/,btn('Open West gate'))
+        const search=page.getByRole('searchbox',{name:'Search builds'})
+        await search.fill('West')
+        for(const dismiss of ['Escape','Enter']){
+            await page.route('**/api/builds/*/open',route=>route.fulfill({status:422,body:'Read failed'}),{times:1})
+            if(dismiss==='Escape'){
+                await more.press('Enter')
+                await btn('Edit').press('Enter')
+            }else{
+                await btn('Open West gate').press('Enter')
+            }
+            await btn('Back to library').waitFor()
+            await focused(page,btn('Back to library'))
+            await key(dismiss)
+            await btn('Back to library').waitFor({state:'detached'})
+            await focused(page,more)
+            assert.equal(await search.inputValue(),'West')
+        }
         for(const name of ['Rename','Delete']){
             await more.press('Enter')
             await btn(name).press('Enter')
@@ -120,6 +137,6 @@ test(async({dir,pageFor})=>{
             await key('Escape')
             await focused(page,more)
         }
-        console.log('Canceled reads, same-frame exit, menus and modal focus in both directions passed')
+        console.log('Canceled and failed reads, same-frame exit, menus and modal focus in both directions passed')
     })
 }).catch(error=>{console.error(error);process.exitCode=1})
