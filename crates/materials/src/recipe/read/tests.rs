@@ -207,3 +207,143 @@ fn reject_invalid_string_ingredients_and_empty_smithing() {
     assert_eq!(book.invalid, 5);
     assert!(book.choices.is_empty());
 }
+
+#[test]
+fn recipe_parsing_is_permutation_invariant_and_rejects_tag_cycles_and_malformed_json() {
+    struct Rng(u64);
+    impl Rng {
+        fn next(&mut self) -> u64 {
+            self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
+            let mut z = self.0;
+            z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+            z ^ (z >> 31)
+        }
+        fn usize(&mut self, n: usize) -> usize {
+            (self.next() % n as u64) as usize
+        }
+        fn shuffle<T>(&mut self, s: &mut [T]) {
+            for i in (1..s.len()).rev() {
+                let j = self.usize(i + 1);
+                s.swap(i, j);
+            }
+        }
+    }
+
+    let seed = std::env::var("BLUECRAFTING_PROP_SEED")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0x883b_194d_2e7a_01c5_u64);
+    let mut rng = Rng(seed);
+    let items = [
+        "oak_log",
+        "birch_log",
+        "stone",
+        "cobblestone",
+        "sand",
+        "clay",
+    ];
+
+    for case in 0..80 {
+        let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
+        // random tag graph (may contain cycles, missing refs, or valid nested tags)
+        let tag_count = 1 + rng.usize(5);
+        for t in 0..tag_count {
+            let mut vals = Vec::new();
+            for _ in 0..(1 + rng.usize(3)) {
+                if rng.usize(3) == 0 {
+                    vals.push(json!(format!(
+                        "#minecraft:tag_{}",
+                        rng.usize(tag_count + 1)
+                    )));
+                } else {
+                    vals.push(json!(format!(
+                        "minecraft:{}",
+                        items[rng.usize(items.len())]
+                    )));
+                }
+            }
+            entries.push((
+                format!("{TAGS}tag_{t}.json"),
+                serde_json::to_vec(&json!({"values": vals})).unwrap(),
+            ));
+        }
+        // mix valid recipes, tag-backed recipes, dynamic recipes, and broken JSON
+        for r in 0..(3 + rng.usize(6)) {
+            let out = format!("out_{}", rng.usize(4));
+            let body = match rng.usize(5) {
+                0 => serde_json::to_vec(&json!({
+                    "type": "minecraft:smelting",
+                    "ingredient": format!("#minecraft:tag_{}", rng.usize(tag_count)),
+                    "result": {"id": format!("minecraft:{out}"), "count": 1 + rng.usize(4)}
+                }))
+                .unwrap(),
+                1 => serde_json::to_vec(&json!({
+                    "type": "minecraft:crafting_shapeless",
+                    "ingredients": [
+                        {"item": format!("minecraft:{}", items[rng.usize(items.len())])},
+                        {"item": format!("minecraft:{}", items[rng.usize(items.len())])}
+                    ],
+                    "result": {"id": out, "count": 1 + rng.usize(8)}
+                }))
+                .unwrap(),
+                2 => serde_json::to_vec(&json!({
+                    "type": "minecraft:stonecutting",
+                    "ingredient": items[rng.usize(items.len())],
+                    "result": out
+                }))
+                .unwrap(),
+                3 => serde_json::to_vec(&json!({"type": "minecraft:crafting_dye"})).unwrap(),
+                _ => b"{not valid json".to_vec(),
+            };
+            entries.push((format!("{RECIPES}r_{r}.json"), body));
+        }
+
+        let first = parse(entries.iter().map(|(k, v)| (k.as_str(), v.as_slice())));
+        // invariants on every accepted recipe
+        for recipes in first.choices.values() {
+            for rec in recipes {
+                assert!(
+                    rec.yield_count >= 1 && rec.yield_count <= 64,
+                    "seed={seed} case={case}"
+                );
+                assert!(!rec.slots.is_empty(), "seed={seed} case={case}");
+                for slot in &rec.slots {
+                    assert!(!slot.is_empty(), "seed={seed} case={case}");
+                    assert!(
+                        slot.windows(2).all(|w| w[0] < w[1]),
+                        "seed={seed} case={case}"
+                    );
+                    assert!(!slot.iter().any(|i| i == "air"), "seed={seed} case={case}");
+                }
+            }
+        }
+
+        // shuffling input file order must produce identical choices, dynamic and invalid counts
+        let mut shuffled = entries.clone();
+        rng.shuffle(&mut shuffled);
+        let second = parse(shuffled.iter().map(|(k, v)| (k.as_str(), v.as_slice())));
+        assert_eq!(first.invalid, second.invalid, "seed={seed} case={case}");
+        assert_eq!(first.dynamic, second.dynamic, "seed={seed} case={case}");
+        assert_eq!(
+            first.choices.len(),
+            second.choices.len(),
+            "seed={seed} case={case}"
+        );
+        for (out, list_a) in &first.choices {
+            let list_b = &second.choices[out];
+            assert_eq!(
+                list_a.len(),
+                list_b.len(),
+                "seed={seed} case={case} out={out}"
+            );
+            for (a, b) in list_a.iter().zip(list_b) {
+                assert_eq!(
+                    (&a.id, a.method, a.yield_count, &a.slots),
+                    (&b.id, b.method, b.yield_count, &b.slots),
+                    "seed={seed} case={case}"
+                );
+            }
+        }
+    }
+}
