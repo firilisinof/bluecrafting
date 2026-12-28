@@ -157,7 +157,8 @@ def part_for(rel: str) -> str | None:
 
 
 def parse_lcov(text: str) -> dict[str, list[int]]:
-    totals: dict[str, list[int]] = {p: [0, 0] for p in PARTS}
+    measured = {p: set() for p in PARTS}
+    covered = {p: set() for p in PARTS}
     root = ROOT.resolve()
     root_str = str(root) + os.sep
     current_part: str | None = None
@@ -190,10 +191,11 @@ def parse_lcov(text: str) -> dict[str, list[int]]:
             hits = int(parts[1])
             if line_no in excluded:
                 continue
-            totals[current_part][1] += 1
+            # Several records can describe the same line. A hit in any one covers it.
+            measured[current_part].add((path, line_no))
             if hits > 0:
-                totals[current_part][0] += 1
-    return totals
+                covered[current_part].add((path, line_no))
+    return {p: [len(covered[p]), len(measured[p])] for p in PARTS}
 
 
 def main() -> None:

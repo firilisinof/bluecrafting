@@ -37,6 +37,19 @@ class CoverageReport(unittest.TestCase):
             self.assertEqual(totals["crates/renderer"], [0, 1])
             self.assertEqual(sum(lines for _, lines in totals.values()), 1)
 
+    def test_overlapping_records_cover_each_source_line_once(self):
+        with TemporaryDirectory() as tmp, patch.object(coverage, "ROOT", Path(tmp)):
+            path = Path(tmp) / "apps/server/src/lib.rs"
+            path.parent.mkdir(parents=True)
+            path.write_text("fn start() {}\nfn stop() {}\n")
+            other = path.with_name("access.rs")
+            other.write_text("fn check() {}\n")
+            first = f"SF:{path}\nDA:1,1\nDA:2,0\nend_of_record\n"
+            second = f"SF:{path}\nDA:1,4\nDA:2,1\nend_of_record\n"
+            separate = f"SF:{other}\nDA:1,0\nend_of_record\n"
+            for report in [first + second, second + first, second + second]:
+                self.assertEqual(coverage.parse_lcov(report + separate)["apps/server"], [2, 3])
+
     def test_the_other_components_cannot_hide_a_missing_report(self):
         for part in coverage.PARTS:
             totals = {p: [1, 1] for p in coverage.PARTS}
