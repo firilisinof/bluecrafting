@@ -198,3 +198,8 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 
 - The [recipe tests](../../crates/materials/src/recipe/read/tests.rs) resolve 16 nested tags to an oak log and reject a seventeenth. A 3 × 3 hay bale recipe consumes nine wheat. Four rows or four columns are invalid. Reducing the tag depth to two and allowing a fourth row both passed before this change and failed afterward.
 - The [placement suite](../../crates/materials/tests/placements.rs) already failed when the whole build showed a placement from below or when a single split object lost its notice. All 28 regular tests in `cargo test --locked -p materials` passed. Two client audits stayed local.
+
+### M13.5 / 2026-12-28 / NBT and save guards
+
+- The [NBT test](../../crates/minecraft/src/nbt.rs) reads 262,144 byte entries and rejects a declaration of 262,145 before reading the payload. Lowering or raising the limit by one passed before this change. Each now fails the test. All 54 regular tests in `cargo test --locked -p minecraft` passed. Three client audits require local files.
+- Replayed the remaining server changes in separate scratch builds. The [library tests](../../apps/server/src/library/tests.rs) caught removal of the build ID comparison, the occupied size comparison and the revision token condition in the update.

@@ -185,6 +185,23 @@ impl<'a> Input<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn list_limit_accepts_exactly_262144_entries_and_rejects_more_before_reading() {
+        // tag_list of bytes named x inside an unnamed compound
+        let mut bytes = vec![10, 0, 0, 9, 0, 1, b'x', 1];
+        bytes.extend(262_144u32.to_be_bytes());
+        bytes.extend(std::iter::repeat_n(7, 262_144));
+        bytes.push(0);
+        let decoded: std::collections::BTreeMap<String, Vec<i8>> = decode(&bytes).unwrap();
+        assert_eq!(decoded["x"], vec![7; 262_144]);
+
+        bytes[8..12].copy_from_slice(&262_145u32.to_be_bytes());
+        bytes.truncate(12);
+        let error = decode::<fastnbt::Value>(&bytes).unwrap_err();
+        assert_eq!(error.to_string(), "NBT list too long (262145)");
+    }
+
     #[test]
     fn rejects_nested_or_truncated_data() {
         for bytes in [
