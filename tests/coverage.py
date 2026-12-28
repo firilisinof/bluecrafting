@@ -219,6 +219,8 @@ def main() -> None:
             "--workspace",
             "--exclude",
             "bluecrafting-web",
+            "--exclude",
+            "bluecrafting-mac",
             "--lcov",
         ]
         proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)

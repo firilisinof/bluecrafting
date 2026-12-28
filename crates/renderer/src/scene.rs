@@ -329,7 +329,8 @@ impl SceneGpu {
         let ids = attachment(&gpu, TextureFormat::R32Uint);
         if errors.pop().await.is_some() {
             return Err(
-                "WebGPU could not prepare the 3D view. Check this browser and try again.".into(),
+                "WebGPU could not prepare the 3D view. Close other apps using the GPU and retry."
+                    .into(),
             );
         }
         Ok(Self {

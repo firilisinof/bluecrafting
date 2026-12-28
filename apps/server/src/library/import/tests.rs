@@ -66,7 +66,6 @@ async fn copies_build_thumbnail_and_cache_once_without_changing_the_source() {
         summary,
         Summary {
             added: 1,
-            caches: 1,
             invalid_caches: 1,
             kept: 0
         }
@@ -74,7 +73,7 @@ async fn copies_build_thumbnail_and_cache_once_without_changing_the_source() {
     assert!(
         summary
             .message()
-            .starts_with("Added 1 build. Copied 1 game cache. Some game files")
+            .starts_with("Added 1 build. Some game files")
     );
     assert_eq!(
         library.open(&renamed.id).await.unwrap(),
@@ -364,11 +363,7 @@ async fn the_desktop_route_offers_the_chooser_and_refreshes_missing_game_data() 
     for (method, path, text) in [
         ("GET", "/", "data-desktop"),
         ("GET", "/api/java/3953/game", "Missing"),
-        (
-            "POST",
-            "/api/library/import/1",
-            "Added 1 build. Copied 1 game cache.",
-        ),
+        ("POST", "/api/library/import/1", "Added 1 build."),
         ("GET", "/api/java/3953/game", "Ready"),
         ("GET", "/api/builds", "Test"),
         (
@@ -429,4 +424,42 @@ async fn a_bad_thumbnail_is_optional_and_other_files_are_ignored() {
     let cards = library.cards().await.unwrap();
     assert!(!cards[0].thumbnail);
     assert_eq!(library.open(&build.id).await.unwrap().1, sample());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn restart_only_reclaims_unreferenced_files_from_our_interrupted_copy() {
+    let (dir, library) = new_library().await;
+    let saved = library.save(sample(), "Keep", None, None).await.unwrap();
+    let live = format::path(&library.dir, &saved.token).unwrap();
+    let workspace = recovery::workspace(dir.path()).unwrap().keep();
+    fs::hard_link(&live, workspace.join(live.file_name().unwrap())).unwrap();
+    let orphan = library
+        .dir
+        .join(format!("{}.mcbp", Uuid::new_v4().simple()));
+    let file = NamedTempFile::new_in(&workspace).unwrap();
+    recovery::remember(&file, &orphan).unwrap();
+    file.persist_noclobber(&orphan).unwrap();
+    let different = library
+        .dir
+        .join(format!("{}.mcbp", Uuid::new_v4().simple()));
+    fs::write(&different, b"another file").unwrap();
+    fs::write(workspace.join(different.file_name().unwrap()), b"old").unwrap();
+    let unrelated = dir
+        .path()
+        .join(format!(".bluecrafting-import-{}", "y".repeat(24)));
+    fs::create_dir(&unrelated).unwrap();
+    fs::write(unrelated.join("notes"), "keep").unwrap();
+    let link = dir
+        .path()
+        .join(format!(".bluecrafting-import-{}", "x".repeat(24)));
+    std::os::unix::fs::symlink(&unrelated, &link).unwrap();
+    recover_imports(dir.path(), &library.pool).await.unwrap();
+    assert!(!workspace.exists());
+    assert!(!orphan.exists());
+    assert!(unrelated.is_dir() && link.is_symlink());
+    assert_eq!(fs::read(unrelated.join("notes")).unwrap(), b"keep");
+    assert_eq!(fs::read(&different).unwrap(), b"another file");
+    assert_eq!(library.open(&saved.id).await.unwrap().0, saved);
+    recover_imports(dir.path(), &library.pool).await.unwrap();
 }

@@ -5,6 +5,10 @@ license.workspace = true
 edition = "2024"
 publish = false
 
+[features]
+default = ["development-picker"]
+development-picker = []
+
 [dependencies]
 materials = { path = "../../crates/materials" }
 extraction = { path = "../../crates/extraction" }

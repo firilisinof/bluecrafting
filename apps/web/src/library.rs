@@ -79,13 +79,16 @@ enum Focus {
 }
 
 #[component]
-fn ImportLibrary(ui: Ui, query: RwSignal<String>, refresh: Callback<Focus>) -> impl IntoView {
-    let desktop = document()
-        .document_element()
-        .is_some_and(|el| el.has_attribute("data-desktop"));
-    let open = move |e: leptos::ev::MouseEvent| {
+fn ImportLibrary(
+    ui: Ui,
+    query: RwSignal<String>,
+    refresh: Callback<Focus>,
+    #[prop(optional)] menu_only: bool,
+) -> impl IntoView {
+    let desktop = crate::desktop();
+    let open = move |opener| {
         ui.discard_pending();
-        ui.opener.set_value(focus::button(&e));
+        ui.opener.set_value(opener);
         let id = ui.epoch.get_untracked();
         ui.dialog.set(Some(Import::Copying(id)));
         let reload = Callback::new(move |()| {
@@ -106,7 +109,26 @@ fn ImportLibrary(ui: Ui, query: RwSignal<String>, refresh: Callback<Focus>) -> i
             ui.dialog.set(Some(Import::Copied(result, reload)));
         });
     };
-    desktop.then(||view!{<button on:click=open title="Copy builds from an existing data folder">"Import library…"</button>})
+    if desktop {
+        let listener = leptos::leptos_dom::helpers::window_event_listener_untyped(
+            "bluecrafting-import",
+            move |event| {
+                use wasm_bindgen::JsCast;
+                if ui.dialog.get_untracked().is_none()
+                    && matches!(document().query_selector("[aria-modal=true]"), Ok(None))
+                {
+                    event.prevent_default();
+                    open(
+                        document()
+                            .active_element()
+                            .and_then(|el| el.dyn_into().ok()),
+                    );
+                }
+            },
+        );
+        on_cleanup(move || listener.remove());
+    }
+    (desktop&&!menu_only).then(||view!{<button on:click=move |e|open(focus::button(&e)) title="Copy builds from an existing data folder">"Import library…"</button>})
 }
 
 #[component]
@@ -218,7 +240,7 @@ fn Shelves(
     });
     view! {
         <header class="topbar" inert=modal on:click=move |_|actions.menu.set(None)>
-            <div class="row"><OpenWorld ui/><ImportLibrary ui query refresh/></div>
+            <OpenWorld ui/><ImportLibrary ui query refresh menu_only=true/>
             <input node_ref=search type="search" aria-label="Search builds" placeholder="Search builds" autocomplete="off"
                 prop:value=move ||query.get()
                 on:input=move |e|{actions.menu.set(None);query.set(event_target_value(&e))}/>

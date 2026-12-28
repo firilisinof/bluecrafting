@@ -133,6 +133,12 @@ struct Ui {
     progress: RwSignal<u8>,
 }
 
+fn desktop() -> bool {
+    document()
+        .document_element()
+        .is_some_and(|el| el.has_attribute("data-desktop"))
+}
+
 fn release(id: String) {
     spawn_local(async move {
         let _ = Request::delete(&format!("/api/worlds/{id}")).send().await;
@@ -333,8 +339,11 @@ fn App() -> impl IntoView {
             Page::Editor(project) => view!{<game::GameGate ui project/>}.into_any(),
             Page::NoGpu(reason) => view!{
                 <section class="center" role="alert">
-                    <h1>"This browser cannot show 3D"</h1><p>{reason}</p>
-                    <button class="primary" on:click=move |_|ui.home()>"Back to library"</button>
+                    <h1>{if desktop() {"Bluecrafting cannot show 3D"} else {"This browser cannot show 3D"}}</h1>
+                    <p>{if desktop() {
+                        "WebGPU is unavailable. Close other apps that use the GPU and reopen Bluecrafting. You can still manage saved builds.".into()
+                    } else {reason}}</p>
+                    <button node_ref=focus::initial_button() class="primary" on:click=move |_|ui.home()>"Back to library"</button>
                 </section>
             }.into_any(),
         }}</div>

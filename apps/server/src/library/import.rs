@@ -1,4 +1,6 @@
+mod recovery;
 mod snapshot;
+pub(crate) use recovery::recover_imports;
 
 use std::{
     fs::{self, File},
@@ -121,7 +123,6 @@ fn failure(error: anyhow::Error) -> Response {
 struct Summary {
     added: usize,
     kept: usize,
-    caches: usize,
     invalid_caches: usize,
 }
 
@@ -135,10 +136,6 @@ impl Summary {
                 self.kept,
                 builds(self.kept)
             ));
-        }
-        if self.caches > 0 {
-            let count = if self.caches == 1 { "cache" } else { "caches" };
-            msg.push_str(&format!(" Copied {} game {count}.", self.caches));
         }
         if self.invalid_caches > 0 {
             msg.push_str(
@@ -182,7 +179,6 @@ fn caches(
             continue;
         }
         files.push(Pending { temp: file, path });
-        summary.caches += 1;
     }
     Ok(files)
 }
@@ -196,6 +192,9 @@ fn publish(pending: Vec<Pending>, cancel: &AtomicBool) -> Result<()> {
             let dir = path.parent().unwrap();
             fs::create_dir_all(dir)?;
             ensure!(folder(dir)?, "Invalid destination");
+            if path.extension().is_some_and(|ext| ext == "mcbp") {
+                recovery::remember(&temp, &path)?;
+            }
             temp.persist_noclobber(&path)?;
             copied.push(path);
         }
@@ -299,7 +298,11 @@ async fn merge(library: &Library, root: &Path, cancel: &AtomicBool) -> Result<Su
     check(cancel)?;
     publish(pending, cancel).context(STORAGE)?;
     // a failed commit may leave unreferenced files, never a row pointing at a partial copy
-    transaction.commit().await.context(STORAGE)?;
+    if let Err(error) = transaction.commit().await {
+        // the next launch checks which rows committed before removing any files
+        let _ = snapshot.temp.keep();
+        return Err(error).context(STORAGE);
+    }
     Ok(summary)
 }
 

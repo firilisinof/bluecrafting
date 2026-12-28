@@ -154,7 +154,7 @@ impl Snapshot {
         let database = open(&db)?;
         #[cfg(unix)]
         idle(&database)?;
-        let temp = TempDir::new_in(destination)?;
+        let temp = super::recovery::workspace(destination)?;
         // SQLite can recover committed frames and create shared memory in our private copy
         for name in ["library.sqlite", "library.sqlite-wal"] {
             if let Some(copy) = stage(&root.join(name), temp.path(), u64::MAX, cancel)? {

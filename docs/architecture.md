@@ -6,6 +6,7 @@ Bluecrafting serves the same local client in a desktop browser or a Mac window. 
 
 | Component | Owns | Receives or returns |
 | --- | --- | --- |
+| Tauri and AppKit | Mac window, menu, close confirmation and file choosers | Local document URL, selected files and quit requests |
 | Leptos client, compiled to WebAssembly | Navigation, tools, camera, visible layer, preview, undo and redo | User intent, view state and bounded requests |
 | wgpu and WGSL | Map drawing, 3D surfaces, highlights and picking | Visible sections, textures and selection state |
 | Axum, native Rust | Local assets, API, source handles, jobs and library writes | Validated inputs, progress, diagnostics and results |
@@ -17,10 +18,11 @@ The browser handles immediate selection feedback. The server validates committed
 
 ## Workspace boundaries
 
-One Cargo workspace builds two applications and five libraries. The client and server share the volume and selection formats.
+One Cargo workspace builds the Mac app, web client, development server and five shared libraries. The client and server share the volume and selection formats.
 
 | Path | Responsibility |
 | --- | --- |
+| `apps/mac/` | [Tauri](https://v2.tauri.app/) window and native Mac dialogs |
 | `apps/web/` | [Leptos client-side app](https://book.leptos.dev/deployment/csr.html) and browser input |
 | `apps/server/` | [Axum](https://docs.rs/axum/latest/axum/), background jobs, [SQLx](https://github.com/transact-rs/sqlx), library schema and local storage |
 | `crates/blueprint/` | Coordinates, block identities, volume bounds, selection sets and shared messages |
@@ -38,6 +40,14 @@ After [setup](../README.md#set-up-once), `./run.sh` builds the optimized Wasm cl
 
 [WebGPU requires a secure context](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API). Browsers treat [localhost and loopback addresses](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts) as potentially trustworthy. The map and 3D views check the adapter and device as they open. The library remains available without WebGPU.
 
+### Mac window
+
+[The local build](../scripts/build-mac.sh) compiles the client and the [Tauri shell](../apps/mac/src/window.rs). The [bundler](../scripts/bundle_mac.py) takes the version from the Cargo workspace and the app identity and minimum system from [Tauri configuration](../apps/mac/tauri.conf.json). The executable reads the two generated web files from its own bundle. Everything else the page needs is in the executable. No build tool runs at launch.
+
+The window accepts the first navigation to its own document. It rejects subsequent navigation, new windows and downloads. It has no Tauri command permissions. AppKit opens [native sheets](../apps/mac/src/dialogs.m) on the main thread. A server worker waits for the choice or cancellation. The web client never receives the chosen path.
+
+The window asks the client about unsaved edits, new selections and renames before closing. AppKit sends Quit to the application delegate. The Mac app routes this request through the same check as closing the window and forwards other delegate messages to Tauri. A missing reply after four seconds requires explicit confirmation.
+
 ### Mac server
 
 The [server library](../apps/server/src/lib.rs) binds an IPv4 loopback socket before the Mac window opens. The operating system chooses the port. The listener lives inside the app, so exiting the process closes it. An exclusive file lock prevents a second server from opening the same library. Both launch modes keep the lock for the lifetime of the server.
@@ -50,7 +60,9 @@ Only the desktop router can request a [library import](../apps/server/src/librar
 
 The [snapshot](../apps/server/src/library/import/snapshot.rs) copies the database and [SQLite write-ahead log](https://sqlite.org/howtocorrupt.html#backup_or_restore_while_a_transaction_is_active) into a private temporary directory. SQLite runs recovery and a consistency check there. The importer checks file sizes and modification times again before publishing. It only reads regular files and leaves shared memory, lock files and unrelated data behind.
 
-Existing IDs win, including local renames and edits. The importer validates new crops, regenerates their thumbnails from bounded pixels and stages game caches for supported releases. Each new immutable file reaches disk before one SQLite transaction publishes the cards. An interrupted commit can leave an unused file. A retry skips IDs that already committed. A failed thumbnail leaves a usable card without a picture.
+Existing IDs win, including local renames and edits. The importer validates new crops, regenerates their thumbnails from bounded pixels and stages game caches for supported releases. Each new immutable file reaches disk before one SQLite transaction publishes the cards. A retry skips IDs that already committed. A failed thumbnail leaves a usable card without a picture.
+
+The importer retains a second hard link to each new blueprint in its private staging directory until commit. At startup, after locking the destination, [recovery](../apps/server/src/library/import/recovery.rs) recognizes marked staging directories. It removes a published blueprint only if the device and inode match the staging link and the database has no reference to that revision. Committed builds and completed game caches survive a crash.
 
 ## Data flow
 

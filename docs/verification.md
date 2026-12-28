@@ -258,7 +258,7 @@ nice -n 15 env CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true python3 tests/mutations
 
 The total covers production Rust in `apps/server` and the five libraries `blueprint`, `extraction`, `materials`, `minecraft` and `renderer`. All six must report lines. This keeps the same scope on Linux and macOS. Shared logic in the server or libraries counts even when the Mac app calls it. The browser suite checks `apps/web`. The [packaged app checks](milestones/12-mac-app.md#verification) cover the Mac window, web view and native integration. Both clients are outside this line count.
 
-`tests/coverage.py` runs `cargo llvm-cov --locked --workspace --exclude bluecrafting-web --lcov`. It strips test files (`tests/`, `tests.rs`, `properties.rs`), examples, client audits, `terrain_probe` and inline `#[cfg(test)]` blocks. The limits apply before rounding. Run `python3 tests/test_coverage.py` to check the scope, missing reports and both limits without rebuilding.
+`tests/coverage.py` runs `cargo llvm-cov --locked --workspace --exclude bluecrafting-web --exclude bluecrafting-mac --lcov`. It strips test files (`tests/`, `tests.rs`, `properties.rs`), examples, client audits, `terrain_probe` and inline `#[cfg(test)]` blocks. The limits apply before rounding. Run `python3 tests/test_coverage.py` to check the scope, missing reports and both limits without rebuilding.
 
 The [mutation command](../tests/mutations.py) runs each group in turn with one worker. Pass `blueprint`, `materials`, `extraction` or `bake` as its last argument for just that group. Inspect `missed.txt` and `timeout.txt` in `target/mutations/<group>/mutants.out/`. Keep the raw logs local. They include absolute paths.
 
@@ -270,7 +270,8 @@ Divide caught changes plus test timeouts by all viable changes, including surviv
 
 [Checks](../.github/workflows/checks.yml) runs on every push and pull request with read-only repository permissions and SHA-pinned actions.
 
-- The **Rust job** (`ubuntu-latest`) runs `cargo fmt --all -- --check`, both Clippy targets (native workspace and `wasm32-unknown-unknown`), `cargo test --locked --workspace` and the Python tests for mutation scoring and coverage reports. It enforces both coverage limits with `python3 tests/coverage.py --min-total 93.5 --min-server 91.1`.
+- The **Rust job** (`ubuntu-latest`) runs `cargo fmt --all -- --check`, both Clippy targets (native workspace except the Mac app and `wasm32-unknown-unknown`), `cargo test --locked --workspace --exclude bluecrafting-mac` and the Python tests for mutation scoring and coverage reports. It enforces both coverage limits with `python3 tests/coverage.py --min-total 93.5 --min-server 91.1`.
+- The **Mac job** (`macos-26`) runs [the desktop build](../scripts/build-mac.sh) with `--check`. It builds the app from the lockfile, runs Clippy and the window tests, then checks the bundle, deployment target, linked libraries, notices and rejection of local build paths. It publishes nothing.
 - The **browser job** (`macos-latest`) builds the release bundle with `./run.sh --build-only` and runs the ten scripts below. Its WebGPU probe loads a loopback page in Chromium twice. On the first green push, the default launch found no adapter and `--enable-unsafe-webgpu` exposed SwiftShader. Use software rendering for correctness checks only.
 - **Nightly property job (`schedule`, `workflow_dispatch`)**: runs all property test targets five times with fresh random `BLUECRAFTING_PROP_SEED` values.
 

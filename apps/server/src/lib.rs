@@ -101,13 +101,13 @@ impl Server {
             .await
             .with_context(|| format!("Cannot bind {address}"))?;
         let access = Access::new(listener.local_addr()?.port(), desktop);
-        let router = app(
-            open_database(dir).await?,
-            assets,
-            dir,
-            inputs,
-            access.clone(),
-        )?;
+        let pool = open_database(dir).await?;
+        if desktop {
+            library::recover_imports(dir, &pool)
+                .await
+                .context("Cannot finish an interrupted library import")?;
+        }
+        let router = app(pool, assets, dir, inputs, access.clone())?;
         Ok(Self {
             listener,
             router,

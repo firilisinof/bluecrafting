@@ -93,6 +93,7 @@ impl Setup {
 #[component]
 pub fn GameGate(ui: Ui, project: Arc<Project>) -> impl IntoView {
     let version = project.version;
+    let draft = project.saved().is_none().then_some("");
     let setup = Setup {
         version,
         state: RwSignal::new(None),
@@ -113,7 +114,7 @@ pub fn GameGate(ui: Ui, project: Arc<Project>) -> impl IntoView {
     view! {{move || match setup.state.get(){
         Some(GameStatus::Ready)=>view!{<Editor ui project=project.clone()/>}.into_any(),
         Some(GameStatus::Choosing|GameStatus::Reading(_))=>view!{
-            <section class="center">
+            <section class="center" data-draft=draft>
                 <h1>{format!("Loading Minecraft {version}")}</h1>
                 <progress aria-label="Loading game data" max="100" value=move ||match setup.state.get(){
                     Some(GameStatus::Reading(n))=>n.max(2), _=>2
@@ -122,7 +123,7 @@ pub fn GameGate(ui: Ui, project: Arc<Project>) -> impl IntoView {
             </section>
         }.into_any(),
         Some(status)=>view!{
-            <section class="center">
+            <section class="center" data-draft=draft>
                 <h1>{format!("Minecraft {version} files needed")}</h1>
                 {match status{
                     GameStatus::Failed(message)=>view!{<p role="alert">{message}</p>}.into_any(),
@@ -134,6 +135,6 @@ pub fn GameGate(ui: Ui, project: Arc<Project>) -> impl IntoView {
                 </div>
             </section>
         }.into_any(),
-        None=>view!{<section class="center" role="status">"Checking game data…"</section>}.into_any(),
+        None=>view!{<section class="center" role="status" data-draft=draft>"Checking game data…"</section>}.into_any(),
     }}}
 }

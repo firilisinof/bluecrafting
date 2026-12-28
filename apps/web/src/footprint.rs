@@ -220,7 +220,8 @@ pub fn CropTools(
         <small class="key-hint" hidden=move ||footprint.extent().is_some()>
             {move||crate::details(["Arrows to move","Enter to set a corner","Plus or minus to zoom"])}
         </small>
-        <form class="crop-tools" hidden=move ||footprint.extent().is_none() on:submit=submit>
+        <form class="crop-tools" hidden=move ||footprint.extent().is_none() on:submit=submit
+            data-draft=move||footprint.extent().is_some().then_some("")>
             <output class="crop-summary" title="Width × depth × height in blocks">{move ||crate::details(footprint.summary())}</output>
             <div class="row">
                 <label>"Bottom"<input aria-label="Bottom" autocomplete="off" inputmode="numeric" placeholder=move||heights.placeholder(0) prop:value=move ||bottom.get()

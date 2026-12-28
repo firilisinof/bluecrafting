@@ -569,7 +569,8 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
                 </button>
             </div>
         </header>
-        <section class="stage scene" inert=move||edits.confirm.get()||edits.renaming.get()>
+        <section class="stage scene" inert=move||edits.confirm.get()||edits.renaming.get()
+            data-draft=move||edits.saved.with(Option::is_none).then_some("")>
             <div class="building center" hidden=move ||scene.ready.get()||scene.failure.get().is_some()>
                 <span>"Preparing 3D preview"</span>
                 <progress aria-label="Preparing 3D preview" max="100" value=move ||scene.progress.get().max(2)></progress>

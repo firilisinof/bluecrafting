@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="paper" x1="258" y1="97" x2="678" y2="941" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4184da"/>
+      <stop offset=".46" stop-color="#2053a5"/>
+      <stop offset="1" stop-color="#0b275f"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#83bdff"/>
+      <stop offset="1" stop-color="#164686"/>
+    </linearGradient>
+    <linearGradient id="top" x2=".2" y2="1">
+      <stop stop-color="#fff1ba"/>
+      <stop offset="1" stop-color="#ffc84f"/>
+    </linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M4 3h5v5H4zM16 15h5v5h-5z" fill="#9cd1ff"/>
+    </pattern>
+  </defs>
+  <rect x="98" y="98" width="828" height="828" rx="186" fill="url(#paper)" stroke="url(#edge)" stroke-width="8"/>
+  <rect x="104" y="104" width="816" height="816" rx="182" fill="url(#dots)" opacity=".16"/>
+  <path d="M217 327v-88h88m414 0h88v88M217 697v88h88m414 0h88v-88" stroke="#abd6ff" stroke-width="18" stroke-linecap="round"/>
+  <g transform="translate(32 32) scale(.9375)" stroke-linejoin="round" stroke-linecap="round" stroke-width="26" stroke="#eff7ff">
+    <path d="M239 563v100l273 137 273-137V363L512 226l-91 46v100l-91 45v100z" fill="#061837" stroke="#061837" opacity=".44" transform="translate(0 26)"/>
+    <path d="M512 800l273-137V363l-91 46v100l-91 45v100l-91 46z" fill="#123476"/>
+    <path d="M239 563l273 137v100L239 663zM330 417l273 137v100L330 517zM421 272l273 137v100L421 372z" fill="#2975c9"/>
+    <path d="M239 563l91-46 273 137-91 46zM330 417l91-45 273 137-91 45z" fill="#8ac9ff"/>
+    <path d="M421 272l91-46 273 137-91 46z" fill="url(#top)" stroke="#ffdf91"/>
+  </g>
+</svg>

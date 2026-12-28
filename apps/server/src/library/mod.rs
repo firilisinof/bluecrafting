@@ -2,7 +2,7 @@ mod cards;
 mod format;
 mod import;
 pub(crate) use cards::routes;
-pub(crate) use import::imports;
+pub(crate) use import::{imports, recover_imports};
 
 use axum::http::StatusCode;
 use blueprint::{Saved, Selection, Volume, title};

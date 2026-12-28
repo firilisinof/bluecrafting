@@ -1,0 +1,18 @@
+{
+  "productName": "Bluecrafting",
+  "identifier": "org.bluecrafting.app",
+  "app": {
+    "windows": [],
+    "security": {
+      "capabilities": []
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app"],
+    "icon": ["icons/icon.png", "icons/Bluecrafting.icns"],
+    "macOS": {
+      "minimumSystemVersion": "26.0"
+    }
+  }
+}

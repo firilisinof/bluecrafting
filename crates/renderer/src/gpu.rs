@@ -30,9 +30,9 @@ impl Gpu {
         let (device, queue) = adapter
             .request_device(&Default::default())
             .await
-            .map_err(|_| "WebGPU device unavailable. Close other graphics tabs and retry.")?;
+            .map_err(|_| "WebGPU device unavailable. Close other apps using the GPU and retry.")?;
         device.set_device_lost_callback(move |_, _| {
-            on_loss("The WebGPU device was lost. Close other graphics tabs and retry.".into());
+            on_loss("The WebGPU device was lost. Close other apps using the GPU and retry.".into());
         });
         let (width, height) = (canvas.width(), canvas.height());
         let surface = instance
@@ -72,9 +72,10 @@ impl Gpu {
             CurrentSurfaceTexture::Success(frame) | CurrentSurfaceTexture::Suboptimal(frame) => {
                 Ok(frame)
             }
-            _ => {
-                Err("WebGPU could not draw this frame. Close other graphics tabs and retry.".into())
-            }
+            _ => Err(
+                "WebGPU could not draw this frame. Close other apps using the GPU and retry."
+                    .into(),
+            ),
         }
     }
 }

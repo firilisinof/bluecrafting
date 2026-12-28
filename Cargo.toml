@@ -1,9 +1,9 @@
 [workspace]
-members = ["crates/blueprint", "apps/server", "apps/web", "crates/minecraft", "crates/renderer", "crates/materials", "crates/extraction"]
+members = ["apps/mac", "crates/blueprint", "apps/server", "apps/web", "crates/minecraft", "crates/renderer", "crates/materials", "crates/extraction"]
 resolver = "3"
 
 [workspace.package]
-version = "1.0.0"
+version = "1.1.0"
 license = "MIT"
 
 [profile.release]

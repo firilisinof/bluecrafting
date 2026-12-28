@@ -2,7 +2,13 @@
 
 [Setup](../README.md#set-up-once) / [Keyboard controls](#keyboard-controls) / [Project guide](README.md)
 
-Start the app with `./run.sh`, then open [http://127.0.0.1:4317](http://127.0.0.1:4317).
+Open **Bluecrafting** on your Mac. For browser development, start `./run.sh` and open [http://127.0.0.1:4317](http://127.0.0.1:4317).
+
+### Bring your previous builds to the Mac app
+
+Stop the old server first. From the library, choose **File → Import Library…** (Shift-Command-I). If the library is empty you can also click **Import library…**. Select the old `data` folder, or the folder you chose for the old server. Select the folder that contains `library.sqlite`.
+
+Bluecrafting copies new builds and compatible game caches. Your original folder stays unchanged. Importing again skips builds already in the Mac library, even if you have renamed or edited them. You can reopen a copied build without its original world.
 
 ## Open a Java world
 
@@ -75,11 +81,15 @@ For a bridge, reveal **Terrain** and look under the deck where its piers meet th
 
 Select **Library** to search by name. Each card shows the width × depth × height of the included build. Click its picture or name to view the guide. The card menu offers **Edit**, **Rename** and **Delete**. Edit brings back the entire crop, including excluded blocks, even when the original world is unavailable. Deletion requires confirmation and leaves the world alone. If another tab changed or deleted the build, **Save a copy** keeps your draft as a separate build.
 
-Save changes before closing the tab or stopping the local server. A server restart ends the editing session. Reopen the last saved version from the library.
+When you close the Mac window or quit with a draft open, **Keep Editing** returns to the draft. Save before quitting if you want to keep it. In the browser, save before closing the tab or stopping the server.
 
-Stop the server before backing up the whole `data/` directory, or the directory you set with `BLUECRAFTING_DATA_DIR`. Keep the SQLite database, blueprint files and game cache together. A damaged or missing file leaves a warning on its card. Other cards still work. To recover a backup, stop the server and point `BLUECRAFTING_DATA_DIR` at a separate copy of the complete backup.
+### Back up the library
 
-## Limits in 1.0
+Quit the app first. In Finder, press Shift-Command-G, enter `~/Library/Application Support/Bluecrafting` and copy the whole folder to your backup. The development server keeps its own library in `data/` or the folder set by `BLUECRAFTING_DATA_DIR`. Stop it before copying that folder.
+
+Keep the SQLite database, blueprint files and game cache together. A damaged or missing file leaves a warning on its card. Other cards still work. To recover missing builds in the Mac app, import a copy of the backup. To restore an earlier version of the entire library, quit the app, move the current folder aside and put a complete copy of the backup in its place.
+
+## Limits
 
 - Check foundations, steps, gardens and cliffs before saving. Detection can remove part of a building or leave ground attached. Zoom in and inspect a cross section to check the boundary.
 - The [model guide](specifications/rendering.md#fidelity) describes static approximations. A crossed white block has no usable model. Click it to see its name. The missing model does not affect the count.
