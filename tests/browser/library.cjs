@@ -67,14 +67,32 @@ async function pictures(page,n){
 }
 const search=page=>page.getByRole('searchbox',{name:'Search builds'})
 const card=(page,name)=>page.locator('.library li').filter({has:button(page,name)})
+const active=locator=>locator.evaluate(el=>document.activeElement===el)
 
 module.exports={samples,create,pictures,search,card}
+
+async function retryLibrary(pageFor,empty){
+    const page=await pageFor(p=>p.route('**/api/builds',r=>r.fulfill({status:503,body:'Cannot open the library. Try again.'}),{times:1}))
+    const retry=button(page,'Retry')
+    await retry.waitFor()
+    await frames(page)
+    assert.ok(await active(retry))
+    if(!empty)await shot(page,'library-error')
+    await page.keyboard.press('Enter')
+    const next=empty?button(page,'Open a world'):search(page)
+    await next.waitFor()
+    await frames(page)
+    assert.ok(await active(next),'Focus after Retry should reach '+next)
+    if(!empty)await pictures(page,3)
+    await page.close()
+}
 
 if(require.main===module)test(async({dir,pageFor})=>{
     const folder=join(dir,'input'),db=join(dir,'db')
     const env={BLUECRAFTING_WORLD:folder,BLUECRAFTING_DATA_DIR:db}
     const saved=[]
     await serve(env,async()=>{
+        await retryLibrary(pageFor,true)
         const page=await pageFor()
         await button(page,'Open a world').waitFor()
         await shot(page,'first-launch')
@@ -190,12 +208,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
         await search(cpu).fill('Bridge')
         assert.equal(await cpu.locator('.library li:visible').count(),1)
         await cpu.close()
-        const fault=await pageFor(p=>p.route('**/api/builds',r=>r.fulfill({status:503,body:'Cannot open the library. Try again.'}),{times:1}))
-        await button(fault,'Retry').waitFor()
-        await shot(fault,'library-error')
-        await button(fault,'Retry').click()
-        await pictures(fault,3)
-        await fault.close()
+        await retryLibrary(pageFor,false)
         const incomplete=await pageFor(p=>p.route('**/thumbnail',r=>r.fulfill({status:404}),{times:1}))
         const fallback=incomplete.getByText('Preview unavailable').filter({visible:true})
         await fallback.waitFor()
@@ -205,7 +218,6 @@ if(require.main===module)test(async({dir,pageFor})=>{
         await button(incomplete,'Complete model').waitFor()
         await button(incomplete,'Library').click()
         await pictures(incomplete,3)
-        const active=locator=>locator.evaluate(el=>document.activeElement===el)
         const matches=incomplete.locator('.library li:visible')
         const query=search(incomplete)
         const rename=async(from,to)=>{

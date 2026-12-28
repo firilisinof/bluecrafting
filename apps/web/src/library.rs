@@ -93,6 +93,7 @@ pub fn Library(ui: Ui) -> impl IntoView {
         focus.set_value(Some(target));
         load();
     });
+    let retry = move |_| refresh.run(focus.get_value().unwrap_or(Focus::Search));
     load();
     view! {
         {move||match cards.get(){
@@ -101,7 +102,7 @@ pub fn Library(ui: Ui) -> impl IntoView {
                 <section class="center" role="alert">
                     <h1>"Cannot load the library"</h1>
                     <p>{message}</p>
-                    <div class="row"><button node_ref=focus::initial_button() on:click=move |_|load()>"Retry"</button><OpenWorld ui/></div>
+                    <div class="row"><button node_ref=focus::initial_button() on:click=retry>"Retry"</button><OpenWorld ui/></div>
                 </section>
             }.into_any(),
             Some(Ok(list)) if list.is_empty()=>view!{<section class="center"><OpenWorld ui focus=focus.get_value().is_some()/></section>}.into_any(),
