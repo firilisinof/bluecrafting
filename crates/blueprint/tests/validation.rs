@@ -40,3 +40,64 @@ fn anchors_and_palette_indices_must_refer_to_the_saved_crop() {
         }
     }
 }
+
+#[test]
+fn attached_art_and_free_frames_have_different_selection_slots() {
+    use blueprint::{Class, Selection};
+
+    let mut v = crop();
+    let mut selection = Selection::new(&v);
+    selection.set_override(1, Some(false));
+    assert_eq!(v.decoration_key(0), 2);
+    assert!(selection.included(v.decoration_key(0)));
+    for (detail, block) in [
+        ("sign", "oak_wall_sign"),
+        ("hanging_sign", "oak_wall_hanging_sign"),
+        ("banner", "blue_wall_banner"),
+        ("decorated_pot", "decorated_pot"),
+    ] {
+        v.decorations[0].kind = format!("minecraft:{detail}");
+        v.palette[1].name = format!("minecraft:{block}");
+        v.palette[1]
+            .properties
+            .insert("facing".into(), "west".into());
+        let state = v.at([-1, -1, 0]).unwrap();
+        assert_eq!(state.property("facing"), "west");
+        assert_eq!(state.property("missing"), "");
+        assert_eq!(v.decoration_key(0), 1);
+        assert!(!selection.included(v.decoration_key(0)));
+        assert!(Selection::decode(vec![0, 8, 16], &v).is_err());
+    }
+
+    let mut detected = Selection::new(&v);
+    detected.set_suggestion(1, Class::Construction, false);
+    assert_eq!(selection.apply_suggestions(&detected), Ok(true));
+    assert_eq!(selection.apply_suggestions(&detected), Ok(false));
+    // construction (1) plus the existing manual exclusion (8), no separate art decision
+    assert_eq!(selection.into_bytes(), [0, 9, 0]);
+}
+
+#[test]
+fn crop_limits_include_the_last_allowed_block_and_chunk() {
+    let full = Bounds::from_corners([0, 0], [999, 999], -64, -1);
+    assert_eq!(full.validate(), Ok(full));
+    assert_eq!(full.volume(), 64_000_000);
+    assert!(
+        Bounds::from_corners([0, 0], [999, 999], -64, 0)
+            .validate()
+            .is_err()
+    );
+
+    let max_chunks = Bounds::from_corners([0, 0], [1023, 1023], 319, 319);
+    assert_eq!(max_chunks.validate(), Ok(max_chunks));
+    assert!(
+        Bounds::from_corners([-1, 0], [1023, 1023], 319, 319)
+            .validate()
+            .is_err()
+    );
+    for axis in 0..3 {
+        let mut reversed = full;
+        reversed.min[axis] = reversed.max[axis] + 1;
+        assert!(reversed.validate().is_err(), "reversed axis {axis}");
+    }
+}

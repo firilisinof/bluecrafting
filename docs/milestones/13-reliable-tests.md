@@ -218,3 +218,8 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 
 - The [reader tests](../../crates/materials/src/recipe/read/tests.rs) accept nine keys or slots, a 65,536-byte JSON file and 64 distinct alternatives after tag expansion. They reject the first value over each limit, retain readable recipes alongside damaged inputs and check that a duplicate option uses no extra slot.
 - Checked the separate limits of 512 resolved tags, 4,096 recipes and 131,072 expanded entries. At the last limit exactly 2,048 recipes using a 64-item tag remain usable. All 40 regular tests in `cargo test --locked -p materials` and Clippy passed.
+
+### M13.5 / 2026-12-28 / Shared blueprint data
+
+- The [protocol tests](../../crates/blueprint/tests/protocol.rs) match five [release and data version pairs](../specifications/world-import.md#supported-java-releases), reject an unlisted version, read two warnings after the map tile planes and reject short or malformed tiles. Checked incomplete material notices, reserved height values and the liquid flag used by the shader.
+- Checked the [saved selection bytes](../specifications/blueprint-format.md) of attached details and a free frame after a manual edit. A second application of the same proposal reports no change. Checked the inclusive limits of 64 million positions and 4,096 chunks separately. All 19 regular `blueprint` tests and Clippy passed.
