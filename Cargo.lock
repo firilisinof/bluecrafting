@@ -237,7 +237,7 @@ dependencies = [
 
 [[package]]
 name = "blueprint"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -245,7 +245,7 @@ dependencies = [
 
 [[package]]
 name = "blueprints-server"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -269,7 +269,7 @@ dependencies = [
 
 [[package]]
 name = "blueprints-web"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "base64",
  "blueprint",
@@ -713,7 +713,7 @@ dependencies = [
 
 [[package]]
 name = "extraction"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "blueprint",
 ]
@@ -1640,7 +1640,7 @@ checksum = "47e1ffaa40ddd1f3ed91f717a33c8c0ee23fff369e3aa8772b9605cc1d22f4c3"
 
 [[package]]
 name = "materials"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "blueprint",
@@ -1680,7 +1680,7 @@ dependencies = [
 
 [[package]]
 name = "minecraft"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "adler2",
  "anyhow",
@@ -2160,7 +2160,7 @@ checksum = "19b30a45b0cd0bcca8037f3d0dc3421eaf95327a17cad11964fb8179b4fc4832"
 
 [[package]]
 name = "renderer"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "blueprint",
  "bytemuck",

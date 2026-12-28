@@ -2,6 +2,9 @@
 members = ["crates/blueprint", "apps/server", "apps/web", "crates/minecraft", "crates/renderer", "crates/materials", "crates/extraction"]
 resolver = "3"
 
+[workspace.package]
+version = "1.0.0"
+
 [profile.release]
 overflow-checks = true
 

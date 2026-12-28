@@ -15,7 +15,7 @@ use axum::{
     extract::{Request, State},
     http::{StatusCode, header},
     middleware::{self, Next},
-    response::{Html, Response},
+    response::{Html, IntoResponse, Response},
     routing::get,
 };
 use serde_json::json;
@@ -48,7 +48,10 @@ async fn run() -> Result<()> {
     let listener = TcpListener::bind(ADDRESS)
         .await
         .with_context(|| format!("Cannot bind {ADDRESS}"))?;
-    println!("Open http://{ADDRESS}");
+    println!(
+        "Minecraft Blueprints {}\nOpen http://{ADDRESS}",
+        env!("CARGO_PKG_VERSION")
+    );
     axum::serve(listener, app).await?;
     Ok(())
 }
@@ -201,8 +204,8 @@ async fn local_only(request: Request, next: Next) -> Result<Response, StatusCode
     Ok(response)
 }
 
-async fn status(State(pool): State<SqlitePool>) -> Result<String, StatusCode> {
-    sqlx::query_scalar("SELECT sqlite_version()")
+async fn status(State(pool): State<SqlitePool>) -> Result<impl IntoResponse, StatusCode> {
+    let sqlite: String = sqlx::query_scalar("SELECT sqlite_version()")
         .fetch_one(&pool)
         .await
         .map_err(|error| {
@@ -211,7 +214,11 @@ async fn status(State(pool): State<SqlitePool>) -> Result<String, StatusCode> {
                 json!({"event": "database_error", "error": error.to_string()})
             );
             StatusCode::SERVICE_UNAVAILABLE
-        })
+        })?;
+    Ok((
+        [("x-blueprints-version", env!("CARGO_PKG_VERSION"))],
+        sqlite,
+    ))
 }
 
 #[cfg(test)]
@@ -279,6 +286,11 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers()["x-blueprints-version"],
+            env!("CARGO_PKG_VERSION")
+        );
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
         let version = to_bytes(response.into_body(), 100).await.unwrap();
         assert!(version.starts_with(b"3."));
         let wasm = router

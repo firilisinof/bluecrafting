@@ -122,3 +122,9 @@ For each viewport, pooled 180 consecutive steps, 120 jumps and 120 reversals fro
 - Stopped the server. With both inputs unavailable, the 185 × 206 × 249 card reopened from its picture. Every byte of the volume and decisions matched. Canceled a rename, applied a different name, repeated the guide checks and verified the library. Recovered one excluded grass block in Edit, saved, canceled Delete and reopened by name. Grass increased from 11,581 to 11,582 and only the intended override changed. The original volume, including positions and orientations, still matched. Confirmed Delete in the disposable library and verified it was empty.
 - Passed 78 regular Rust tests, formatting and native and Wasm Clippy. Repeated `layers.cjs`, `transparency.cjs`, `preview.cjs`, `sections.cjs`, `terrain.cjs`, `wand.cjs`, `brush.cjs`, `box.cjs`, `models.cjs`, `loading.cjs` and `academy.cjs` on the optimized build.
 - Next, verify a fresh checkout with the native file chooser, run all recovery cases including unknown recipes and repeat the measurements on the release.
+
+### M08.4 · 2026-12-28 · Release version
+
+- Set one version, 1.0.0, for all seven private workspace packages. Only their versions changed in the lockfile. The launch message and `X-Blueprints-Version` response header report the server build. The body of `GET /api/status` still checks the live SQLite version. Updated the setup and usage guide, including limitations.
+- Ran `cargo check --offline --workspace`, formatting, 78 regular tests, native and Wasm Clippy and `./run.sh --build-only`. The route test checked the version header and `no-store`, then closed the pool and verified HTTP 503.
+- Next, test the documented launch command in a fresh checkout, then complete offline verification and review.
