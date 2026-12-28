@@ -76,10 +76,11 @@ impl Navigation {
     pub fn key(self, e: ev::KeyboardEvent) {
         let scene = self.scene;
         let edits = scene.edits;
+        let detecting = edits.detection.progress.get_untracked().is_some();
         if !canvas::shortcuts(&e)
             || self.drag.get_untracked().is_some()
             || !scene.ready.get_untracked()
-            || edits.busy.get_untracked()
+            || (edits.busy.get_untracked() && !detecting)
             || edits.tools.working.get_untracked()
             || scene.failure.with_untracked(Option::is_some)
         {
@@ -96,7 +97,7 @@ impl Navigation {
         } else {
             match action {
                 "Enter" | " " => {
-                    if !e.repeat() {
+                    if !detecting && !e.repeat() {
                         self.close_panels();
                         scene.pick(center);
                     }

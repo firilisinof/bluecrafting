@@ -93,6 +93,15 @@ async function map(page,width){
     assert.equal(await page.locator('.crop-size').innerText(),'7 × 6 × 6')
 }
 
+async function overBridge(page){
+    await press(page,'Home')
+    await press(page,'a',3)
+    await press(page,'w',4)
+    await press(page,'ArrowUp',2)
+    await press(page,'Shift+ArrowUp')
+    await frames(page)
+}
+
 async function preview(page,width){
     const btn=name=>button(page,name)
     const keys=(...args)=>press(page,...args)
@@ -112,14 +121,6 @@ async function preview(page,width){
         await page.locator('canvas[data-working=false]').waitFor()
         await frames(page)
     }
-    const overBridge=async()=>{
-        await keys('Home')
-        await keys('a',3)
-        await keys('w',4)
-        await keys('ArrowUp',2)
-        await keys('Shift+ArrowUp')
-        await frames(page)
-    }
     const height=(await canvas.boundingBox()).height
     const scale=(height-164)/(Math.cos(.54)*6+Math.sin(.54)*13*Math.SQRT1_2)
     const tool=async name=>{
@@ -129,7 +130,7 @@ async function preview(page,width){
     }
     await focused(btn('← Back'))
     await seek(canvas)
-    await overBridge()
+    await overBridge(page)
     await pick()
     const label=page.locator('.pick-label')
     await label.filter({hasText:/stone bricks X 3 Y 5 Z 2/i}).waitFor({timeout:2000})
@@ -168,7 +169,7 @@ async function preview(page,width){
     await btn('Layers').waitFor()
     await frames(page)
     await focused(canvas)
-    await overBridge()
+    await overBridge(page)
     await pick()
     await label.filter({hasText:/stone bricks/i}).waitFor({timeout:2000})
     await shot(page,'aim-inspect-'+width)
@@ -233,6 +234,57 @@ async function switchInput(page,screen){
     await check('wheel',false)
 }
 
+async function duringDetection(page){
+    const canvas=page.locator('canvas')
+    const count=()=>page.getByRole('toolbar').getAttribute('data-count')
+    const before=await count()
+    // compare a patch of the model away from the crosshair and the progress panel
+    const image=async()=>{
+        await frames(page)
+        return page.screenshot({clip:{x:375,y:270,width:245,height:340}})
+    }
+    let release
+    const paused=new Promise(done=>{release=done})
+    const result='**/terrain/*/result'
+    await page.route(result,async route=>{
+        const response=await route.fetch()
+        await paused
+        await route.fulfill({response})
+    },{times:1})
+    try{
+        await button(page,'Terrain options').press('Enter')
+        await Promise.all([
+            page.waitForRequest(result),
+            button(page,'Detect terrain').press('Enter'),
+        ])
+        await page.getByRole('progressbar',{name:'Detecting terrain'}).waitFor()
+        await canvas.focus()
+        await focused(canvas)
+        await press(page,'Home')
+        const fit=await image()
+        for(const key of ['=','ArrowRight','w','a']){
+            await press(page,key)
+            assert.ok(!(await image()).equals(fit),key+' moves the camera during detection')
+            await press(page,'Home')
+            assert.ok((await image()).equals(fit),'Home fits the model')
+        }
+        await overBridge(page)
+        for(const key of ['Enter','Space']){
+            await press(page,key)
+            await frames(page)
+            assert.equal(await count(),before)
+            assert.ok(await page.locator('.pick-label').isHidden())
+        }
+    }finally{
+        release()
+    }
+    await page.locator('canvas[data-ready=true]').waitFor()
+    await press(page,'Enter')
+    await page.locator('.pick-label').filter({hasText:/X 3 Y 5 Z 2/}).waitFor({timeout:3000})
+    await press(page,'Escape')
+    await press(page,'Home')
+}
+
 async function mixed(page){
     await button(page,'Open a world').click()
     await ready(page)
@@ -248,6 +300,7 @@ async function mixed(page){
     await page.locator('canvas[data-ready=true]').waitFor()
     assert.equal(await page.locator('.crop-size').innerText(),'7 × 6 × 6')
     await switchInput(page,'editor')
+    await duringDetection(page)
     await button(page,'Preview').click()
     await button(page,'Layers').waitFor()
     await switchInput(page,'viewer')

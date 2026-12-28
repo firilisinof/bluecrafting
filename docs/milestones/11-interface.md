@@ -187,3 +187,9 @@ The review noted two keyboard interruptions. While a detection result is pending
 The [third desktop review](#m113-third-desktop-review-2026-12-28) and release checks cover every M11 task. The [consecutive runs](13-reliable-tests.md#m136--2026-12-28--consecutive-runs) are a separate M13.6 check.
 
 Next, finish the platform and keyboard corrections before the [M12.1 check](12-mac-app.md#tasks).
+
+### M11.3 / 2026-12-28 / Camera keys during detection
+
+U22. Held the terrain result in Chrome. The focused canvas ignored zoom, turn and pan keys while dragging worked. Camera controls now stay available during detection. The canvas ignores Enter and Space until the result arrives.
+
+The [keyboard check](../../tests/browser/keyboard.cjs) failed on zoom before this change. A trial allowing picks failed because it showed the block label before the response. With the correction, the keys moved the model, Home restored the same pixels and Enter picked the intended stone brick afterward. Tried initial detection and a second pass at each desktop size. All 72 movements and resets passed. The terrain, retry and device loss checks passed along with 278 Rust tests and both Clippy targets. Next, restore focus when a file fails to open.
