@@ -3,11 +3,43 @@ use std::collections::BTreeMap;
 use anyhow::{Result, ensure};
 use blueprint::{Models, Shape, State};
 use glam::{Mat3, Vec2, Vec3};
+use serde_json::Value;
 
 use super::{Baker, GameData, template, tint};
 use crate::assets::{Part, texture::Atlas};
 
+// a still, unused item in an inventory. use the first layer for a composite icon
+fn still(model: &Value, depth: u8) -> Option<&str> {
+    if depth > 16 {
+        return None;
+    }
+    let kind = model.get("type")?.as_str()?;
+    let kind = kind.strip_prefix("minecraft:").unwrap_or(kind);
+    let next = |node| still(node, depth + 1);
+    match kind {
+        "model" => model["model"].as_str(),
+        "special" => model["base"].as_str(),
+        "condition" => next(&model["on_false"]),
+        "select" => next(&model["fallback"]).or_else(|| next(&model["cases"][0]["model"])),
+        "range_dispatch" => {
+            next(&model["fallback"]).or_else(|| next(&model["entries"][0]["model"]))
+        }
+        "composite" => model["models"].as_array()?.iter().find_map(next),
+        _ => None,
+    }
+}
+
 impl GameData {
+    pub(in crate::assets) fn inventory_model(&self, id: &str) -> String {
+        let file = format!("assets/minecraft/items/{id}.json");
+        if let Ok(data) = self.json::<Value>(&file)
+            && let Some(model) = still(&data["model"], 0)
+        {
+            return model.to_string();
+        }
+        format!("item/{id}")
+    }
+
     pub fn inventory(&self, ids: &[String]) -> Result<Models> {
         ensure!(
             (1..=64).contains(&ids.len()),
@@ -57,19 +89,20 @@ impl GameData {
 impl Baker<'_> {
     fn inventory_item(&mut self, state: &State) -> Result<()> {
         let id = state.id();
-        let model = format!("item/{id}");
+        let model = self.atlas.data.inventory_model(id);
         let start = self.faces.len();
         let (elements, sprite) = self.atlas.data.model(&model).unwrap_or_default();
-        if !elements.is_empty() {
+        if !elements.is_empty() && !id.ends_with("_bed") {
             let item = Part {
                 model,
                 x: 0,
                 y: 0,
+                z: 0,
                 uvlock: false,
                 elements,
             };
             self.parts(state, &mut Shape::default(), vec![item])?;
-        } else if id.ends_with("glass_pane") || id == "iron_bars" {
+        } else if id.ends_with("glass_pane") || id == "iron_bars" || id.ends_with("copper_bars") {
             // without connections the multipart definition only emits the center post
             let mut connected = state.clone();
             for side in ["east", "west", "north", "south"] {
@@ -88,6 +121,8 @@ impl Baker<'_> {
             self.block(&lever)?;
         } else if id.ends_with("_bed") {
             let mut bed = state.clone();
+            bed.properties.insert("facing".into(), "south".into());
+            bed.properties.insert("occupied".into(), "false".into());
             bed.properties.insert("part".into(), "foot".into());
             self.block(&bed)?;
             bed.properties.insert("part".into(), "head".into());
@@ -96,6 +131,11 @@ impl Baker<'_> {
             for face in &mut self.faces[head..] {
                 face[0][2] += 1.;
             }
+        } else if id.ends_with("_sign") && sprite.is_none() {
+            let mut sign = state.clone();
+            sign.properties.insert("rotation".into(), "0".into());
+            sign.properties.insert("attached".into(), "false".into());
+            self.block(&sign)?;
         } else if sprite.is_some() || self.block(state).is_err() || self.faces.len() == start {
             self.faces.truncate(start);
             // generated inventory items carry their own sprite, e.g. kelp without its water
@@ -154,5 +194,30 @@ impl Baker<'_> {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn use_the_idle_branch_of_item_definitions() {
+        let oak = json!({"type":"minecraft:model","model":"minecraft:block/oak_planks"});
+        for model in [
+            oak.clone(),
+            json!({"type":"minecraft:select","cases":[],"fallback":oak}),
+            json!({"type":"minecraft:condition","on_false":oak,"on_true":{"type":"minecraft:empty"}}),
+            json!({"type":"range_dispatch","entries":[{"model":oak}]}),
+            json!({"type":"composite","models":[{"type":"empty"},oak]}),
+        ] {
+            assert_eq!(still(&model, 0), Some("minecraft:block/oak_planks"));
+        }
+        assert_eq!(
+            still(&json!({"type":"minecraft:special","base":"item/bed"}), 0),
+            Some("item/bed")
+        );
+        assert!(still(&oak, 17).is_none());
     }
 }

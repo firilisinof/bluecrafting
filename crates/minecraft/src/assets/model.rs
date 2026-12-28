@@ -11,6 +11,8 @@ use super::GameData;
 #[derive(Clone, Debug, Deserialize)]
 pub struct ElementFace {
     pub texture: String,
+    #[serde(skip)]
+    pub translucent: bool,
     pub uv: Option<[f32; 4]>,
     #[serde(default)]
     pub rotation: i32,
@@ -21,10 +23,29 @@ pub struct ElementFace {
 #[derive(Clone, Debug, Deserialize)]
 pub struct Rotation {
     pub origin: [f32; 3],
-    pub axis: String,
-    pub angle: f32,
+    axis: Option<String>,
+    angle: Option<f32>,
+    #[serde(default)]
+    x: f32,
+    #[serde(default)]
+    y: f32,
+    #[serde(default)]
+    z: f32,
     #[serde(default)]
     pub rescale: bool,
+}
+
+impl Rotation {
+    pub fn angles(&self) -> Option<[f32; 3]> {
+        // Java gives a legacy axis and angle precedence over the newer fields
+        match (self.axis.as_deref(), self.angle) {
+            (Some("x"), Some(n)) => Some([n, 0., 0.]),
+            (Some("y"), Some(n)) => Some([0., n, 0.]),
+            (Some("z"), Some(n)) => Some([0., 0., n]),
+            (None, None) => Some([self.x, self.y, self.z]),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -34,13 +55,44 @@ pub struct Element {
     pub rotation: Option<Rotation>,
     pub faces: BTreeMap<String, ElementFace>,
     pub shade: Option<bool>,
+    pub shade_direction_override: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum Texture {
+    Id(String),
+    Object {
+        sprite: String,
+        #[serde(default)]
+        force_translucent: bool,
+    },
+}
+
+impl Texture {
+    fn sprite(&self) -> &str {
+        match self {
+            Self::Id(id) => id,
+            Self::Object { sprite, .. } => sprite,
+        }
+    }
+
+    fn translucent(&self) -> bool {
+        matches!(
+            self,
+            Self::Object {
+                force_translucent: true,
+                ..
+            }
+        )
+    }
 }
 
 #[derive(Debug, Deserialize)]
 struct Model {
     parent: Option<String>,
     #[serde(default)]
-    textures: BTreeMap<String, String>,
+    textures: BTreeMap<String, Texture>,
     elements: Option<Vec<Element>>,
 }
 
@@ -51,6 +103,8 @@ pub struct Part {
     pub x: i32,
     #[serde(default)]
     pub y: i32,
+    #[serde(default)]
+    pub z: i32,
     #[serde(default)]
     pub uvlock: bool,
     #[serde(skip)]
@@ -97,7 +151,7 @@ fn variant(value: &Value) -> Result<Part> {
     };
     let part: Part = serde_json::from_value(first.clone())?;
     ensure!(
-        [part.x, part.y]
+        [part.x, part.y, part.z]
             .iter()
             .all(|v| matches!(v, 0 | 90 | 180 | 270)),
         "Invalid block rotation"
@@ -182,8 +236,8 @@ impl GameData {
             );
             if let Some(r) = &element.rotation {
                 ensure!(
-                    matches!(r.axis.as_str(), "x" | "y" | "z")
-                        && r.angle.abs() <= 45.
+                    r.angles()
+                        .is_some_and(|angles| angles.iter().all(|a| a.is_finite()))
                         && r.origin.iter().all(|p| p.abs() <= 64.),
                     "Invalid model rotation"
                 );
@@ -193,18 +247,25 @@ impl GameData {
                     bail!("Invalid texture coordinates")
                 }
                 // the 1.21 heavy core uses a bare texture key in place of #all
-                let mut reference = textures
-                    .get(&face.texture)
-                    .map_or(face.texture.as_str(), String::as_str);
+                let direct = textures.get(&face.texture);
+                face.translucent = direct.is_some_and(Texture::translucent);
+                let mut reference = direct.map_or(face.texture.as_str(), Texture::sprite);
                 let mut depth = 0;
                 while let Some(key) = reference.strip_prefix('#') {
                     depth += 1;
                     ensure!(depth <= 32, "Circular texture reference");
-                    reference = textures.get(key).context("Missing texture variable")?;
+                    let target = textures.get(key).context("Missing texture variable")?;
+                    face.translucent |= target.translucent();
+                    reference = target.sprite();
                 }
                 face.texture = path(reference)?.to_string();
             }
         }
-        Ok((geometry, textures.remove("layer0")))
+        Ok((
+            geometry,
+            textures
+                .get("layer0")
+                .map(|layer| layer.sprite().to_owned()),
+        ))
     }
 }

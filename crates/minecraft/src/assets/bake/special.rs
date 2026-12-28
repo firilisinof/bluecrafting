@@ -2,6 +2,7 @@
 mod containers;
 mod furniture;
 mod heads;
+mod statue;
 
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
@@ -160,6 +161,12 @@ impl Baker<'_> {
         let id = state.id();
         let frame = Frame::block(state);
         let wall = id.contains("_wall_");
+        // these now have ordinary block models, including rotated sign boards
+        if self.atlas.data.version().data() >= 4903
+            && (id.ends_with("_bed") || id.ends_with("_sign"))
+        {
+            return Ok(false);
+        }
         if let Some(prefix) = id.strip_suffix("_sign") {
             let (sign, w, h) = board(state);
             let hanging = prefix.ends_with("_hanging");
@@ -239,8 +246,12 @@ impl Baker<'_> {
             f.cube(&mut self.faces, [-6.67, -26.67, 0.6], [6.67, 0., 1.], cloth);
         } else if id.ends_with("_skull") || id.ends_with("_head") && id != "piston_head" {
             return frame.head(self, state);
-        } else if matches!(id, "chest" | "ender_chest" | "trapped_chest") {
+        } else if matches!(id, "chest" | "ender_chest" | "trapped_chest")
+            || id.ends_with("copper_chest")
+        {
             frame.chest(self, state)?;
+        } else if id.ends_with("copper_golem_statue") {
+            frame.statue(self, state)?;
         } else if let Some(color) = id.strip_suffix("_bed") {
             frame.bed(self, state, color)?;
         } else if let Some(prefix) = id.strip_suffix("shulker_box") {

@@ -29,8 +29,10 @@ with zipfile.ZipFile(path,'w') as f:
  put('assets/minecraft/lang/en_us',{'block.minecraft.stone':name+' Stone','block.minecraft.cobblestone':'Cobblestone'})
  put('assets/minecraft/blockstates/stone',{'variants':{'':{'model':'minecraft:block/stone'}}})
  put('assets/minecraft/models/block/stone',{'textures':{'all':'block/stone'},'elements':[{'from':[0,0,0],'to':[16,16,16],'faces':{k:{'texture':'#all','cullface':k} for k in ['north','south','east','west','down','up']}}]})
- put('assets/minecraft/models/item/stone',{'parent':'minecraft:block/stone'})
- put('assets/minecraft/items/stone',{'model':{'type':'minecraft:model','model':'minecraft:block/stone'}})
+ if name=='Harbor':
+  put('assets/minecraft/models/item/stone',{'parent':'minecraft:block/stone'})
+ else:
+  put('assets/minecraft/items/stone',{'model':{'type':'minecraft:model','model':'minecraft:block/stone'}})
  f.writestr('assets/minecraft/textures/block/stone.png',png)
  put('data/minecraft/recipe/stone',{'type':'minecraft:smelting','ingredient':{'item':'minecraft:cobblestone'} if name=='Harbor' else 'minecraft:cobblestone','result':{'id':'minecraft:stone','count':1 if name=='Harbor' else 2},'cookingtime':200,'experience':0.1})
  f.writestr('inert.class','ignored')

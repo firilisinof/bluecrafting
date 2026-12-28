@@ -57,6 +57,16 @@ Use the placed state for a static guide. Keep every detail on its block's select
 
 ## Rendering strategy
 
+### Changes after Java 1.21
+
+Resolve each model against the client's own files. Support variant rotations about Z, element rotations about multiple axes and texture entries that name a sprite and request translucency. Use the connected ice models where the release provides them. Keep the placed block independent of its inventory picture.
+
+For item definitions from 1.21.4 onward, show the idle model. Follow the fallback or first available case for selections and ranges, the inactive branch for conditions, the base for special renderers and the first usable layer for a composite. An icon can therefore omit a dynamic overlay.
+
+Use the corresponding stage of oxidation for copper chests and statues. Approximate the four static copper golem poses with the atlas layout adapted from the [Deepslate special renderer](https://github.com/misode/deepslate/blob/main/src/render/SpecialRenderer.ts) under its [MIT license](../../crates/minecraft/DEEPSLATE-LICENSE). Waxing preserves the skin. Use the regular bed and sign models from 26.2 onward. Sign text remains attached to the same selection key.
+
+### Mesh updates
+
 - The [mesher](../../crates/renderer/src/mesh.rs) groups the expanded grid into 64 × 32 × 64 batches in X, Y, Z order. These are independent of the source world's chunk boundaries. Each batch shares the model and texture data and records the start of each elevation for opaque and translucent faces. After at least 8 ms of work, the browser yields between batches and checks for cancellation.
 - Cull a face only when its neighbor covers it. Rebuild edited batches and neighbors affected across a boundary. Keep the original volume independent of all meshes.
 - For a layer change, the [scene](../../crates/renderer/src/scene.rs) uses the existing lower ranges and rebuilds just the active plane, including surfaces exposed across seams. Omit lower ranges when hidden. The plane uses a reusable vertex buffer with separate ranges for each batch and opacity group. Returning to the complete model releases this buffer.

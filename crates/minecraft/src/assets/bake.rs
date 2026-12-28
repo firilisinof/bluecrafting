@@ -56,19 +56,24 @@ fn rotated(dir: usize, rotation: Mat3) -> usize {
     NORMALS.iter().position(|v| v.dot(n) > 0.99).unwrap_or(dir)
 }
 
-fn rotate_element(p: Vec3, r: &Rotation) -> Vec3 {
-    let origin = Vec3::from(r.origin);
-    let angle = r.angle.to_radians();
-    let axis = match r.axis.as_str() {
-        "x" => Vec3::X,
-        "y" => Vec3::Y,
-        _ => Vec3::Z,
-    };
-    let mut delta = Mat3::from_axis_angle(axis, angle) * (p - origin);
+fn element_axes(r: &Rotation) -> Result<Mat3> {
+    let [x, y, z] = r
+        .angles()
+        .context("Invalid element rotation")?
+        .map(f32::to_radians);
+    let mut axes = Mat3::from_rotation_z(z) * Mat3::from_rotation_y(y) * Mat3::from_rotation_x(x);
     if r.rescale {
-        delta *= axis + (Vec3::ONE - axis) / angle.cos();
+        // keep the face width for oblique rotations, including negative angles
+        let scale = |angle: f32| {
+            let tilt = (angle.abs() + std::f32::consts::FRAC_PI_4)
+                .rem_euclid(std::f32::consts::FRAC_PI_2)
+                - std::f32::consts::FRAC_PI_4;
+            tilt.cos().recip()
+        };
+        let [a, b, c] = [x, y, z].map(scale);
+        axes = Mat3::from_diagonal(Vec3::new(b * c, a * c, a * b)) * axes;
     }
-    origin + delta
+    Ok(axes)
 }
 
 fn texture_coords(rect: [f32; 4], rotation: i32, lock: Option<(usize, Mat3)>) -> [Vec2; 3] {
@@ -139,7 +144,7 @@ fn tint_rule(state: &State) -> Option<Vec3> {
         "birch_leaves" => 0x80a755,
         "lily_pad" => 0x208030,
         "grass_block" | "short_grass" | "tall_grass" | "fern" | "large_fern" | "potted_fern"
-        | "pink_petals" | "sugar_cane" => 0x91bd59,
+        | "pink_petals" | "sugar_cane" | "wildflowers" | "bush" | "firefly_bush" => 0x91bd59,
         "water" | "bubble_column" | "water_cauldron" => 0x3f76e4,
         "vine" | "acacia_leaves" | "dark_oak_leaves" | "mangrove_leaves" | "oak_leaves"
         | "jungle_leaves" => 0x77ab2f,
@@ -152,7 +157,12 @@ fn tint_rule(state: &State) -> Option<Vec3> {
             ((32 * age) << 16) | ((255 - 8 * age) << 8) | (4 * age)
         }
         "attached_melon_stem" | "attached_pumpkin_stem" => 0xe0c71c,
+        "leaf_litter" => 0x9e6335,
         "cherry_leaves"
+        | "pale_oak_leaves"
+        | "orange_poplar_leaves"
+        | "red_poplar_leaves"
+        | "yellow_poplar_leaves"
         | "bamboo"
         | "bamboo_sapling"
         | "lava_cauldron"
@@ -248,9 +258,12 @@ impl Baker<'_> {
         };
         if !state.air() {
             let id = state.id();
-            if id.contains("glass") || id.ends_with("_leaves") || id == "ice" {
+            let connected_ice = self.atlas.data.version().data() >= 5136
+                && matches!(id, "ice" | "brittle_ice" | "frosted_ice");
+            if id.contains("glass") || id.ends_with("_leaves") || id == "ice" || connected_ice {
                 let next = self.groups.len() as u16 + 1;
-                shape.join = *self.groups.entry(id.to_owned()).or_insert(next);
+                let group = if connected_ice { "ice" } else { id };
+                shape.join = *self.groups.entry(group.to_owned()).or_insert(next);
             }
             if !matches!(id, "water" | "lava" | "bubble_column") {
                 if !self.special(state)? {
@@ -283,25 +296,45 @@ impl Baker<'_> {
 
     fn parts(&mut self, state: &State, shape: &mut Shape, parts: Vec<super::Part>) -> Result<()> {
         for part in parts {
-            let r = Mat3::from_rotation_y(-(part.y as f32).to_radians())
+            let r = Mat3::from_rotation_z(-(part.z as f32).to_radians())
+                * Mat3::from_rotation_y(-(part.y as f32).to_radians())
                 * Mat3::from_rotation_x(-(part.x as f32).to_radians());
             for e in part.elements {
+                let transform = if let Some(rot) = &e.rotation {
+                    Some((Vec3::from(rot.origin), element_axes(rot)?))
+                } else {
+                    None
+                };
                 let point = |v: Vec3| {
-                    let p = e.rotation.as_ref().map_or(v, |rot| rotate_element(v, rot));
+                    let p = transform.map_or(v, |(origin, axes)| origin + axes * (v - origin));
                     (r * (p - 8.) + 8.) / 16.
                 };
                 for (i, side) in SIDES.iter().enumerate() {
                     let Some(f) = e.faces.get(*side) else {
                         continue;
                     };
-                    let sprite = self.atlas.get(&f.texture)?;
+                    let mut sprite = self.atlas.get(&f.texture)?;
+                    if f.translucent {
+                        sprite.opaque = false;
+                        sprite.blend = true;
+                    }
                     let [p, u, v] = face(e.from.into(), e.to.into(), i);
                     let quad = [point(p), point(p + u) - point(p), point(p + v) - point(p)];
                     let n = quad[1].cross(quad[2]).normalize_or_zero();
                     if n.length_squared() < 0.5 {
                         continue;
                     }
-                    let light = if e.shade == Some(false) { 1. } else { shade(n) };
+                    let light = if let Some(dir) = &e.shade_direction_override {
+                        let j = SIDES
+                            .iter()
+                            .position(|name| name == dir)
+                            .context("Invalid shade direction")?;
+                        shade(NORMALS[j])
+                    } else if e.shade == Some(false) {
+                        1.
+                    } else {
+                        shade(n)
+                    };
                     let color = if f.tintindex.is_some_and(|n| n >= 0) {
                         tint(state)
                     } else {

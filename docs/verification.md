@@ -30,6 +30,17 @@ Test each interaction as its milestone lands. In [M08](milestones/archive/08-per
 
 Exercise every [recovery case](specifications/user-interface.md#recovery-in-the-running-app) and a damaged library card. Check that the player can continue or return to the library without losing a valid save. Record observed behavior and any gaps in the owning milestone.
 
+## Local Java client audits
+
+Use a local client file for one release, or point the second command at a folder with all [supported releases](specifications/world-import.md#supported-java-releases). Both a flat directory of JARs and the launcher's per-version folders work. These commands read the archives without executing game code.
+
+```sh
+python3 tests/audit-java.py "$BLUECRAFTING_JAR"
+python3 tests/audit-java.py "$CLIENT_FOLDER"
+```
+
+Check the version and resource counts against the table first. For each block, bake a representative state, check its English name and map color, and follow every referenced alternate model to its textures. Air has no surface. The [moving piston](specifications/rendering.md#java-121-block-entities) is the single expected transient placeholder. Check tint decisions, item pictures, recipe counts, missing or cyclic dependencies and the consumption of supplies in simulated crafting plans. The directory audit fails if any client is missing or fails a check.
+
 ## Real Java saves
 
 Use local copies of [RestWorld](https://cleanpack.art/restworld/), the test world by [Cleanpack](https://cleanpack.art/restworld/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Keep each ZIP outside Git. Only the save metadata and Overworld region and entity files are needed for the extracted copy. Some distant chunks still use older or preview formats. Never rewrite their versions to make a test pass.
@@ -40,7 +51,7 @@ Set `BLUECRAFTING_WORLD` to a ZIP and `BLUECRAFTING_FOLDER` to its folder. Compa
 cargo run --locked --release -p minecraft --example check_world -- "$BLUECRAFTING_FOLDER" "$BLUECRAFTING_WORLD" --mixed
 ```
 
-With the browser prerequisites below, check a 32 × 32 crop around spawn. Supply the actual release and both inclusive XYZ corners. Set `BLUECRAFTING_JAR` to the matching client for the preview, model checks, counts, save, server restart and offline reopen. Leaving it unset tests only import and the first prompt. Verify those outcomes separately.
+Run `java-world.cjs` separately from the browser tests that take no arguments. With the browser prerequisites below, check a 32 × 32 crop around spawn. Supply the actual release and both inclusive XYZ corners. Set `BLUECRAFTING_JAR` to the matching client for the preview, model checks, counts, save, server restart and offline reopen. Leaving it unset tests only import and the first prompt. Verify those outcomes separately.
 
 ```sh
 node tests/browser/java-world.cjs 26.4 -16 96 -16 15 119 15

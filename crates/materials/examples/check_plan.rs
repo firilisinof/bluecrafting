@@ -116,7 +116,7 @@ fn audit(graph: &Graph) -> Result<()> {
 fn main() -> Result<()> {
     let jar = env::args_os()
         .nth(1)
-        .context("Supply a local 1.21 client JAR")?;
+        .context("Supply a local Java client JAR")?;
     let game = GameData::load(Path::new(&jar), |_| Ok(()))?;
     let graph = Book::read(&game).defaults();
     if env::args_os().nth(2).is_none() {

@@ -29,9 +29,13 @@ impl Frame {
     }
 
     pub(super) fn chest(self, baker: &mut Baker<'_>, state: &State) -> Result<()> {
-        let base = match state.id() {
+        let base = match state.id().trim_start_matches("waxed_") {
             "ender_chest" => "ender",
             "trapped_chest" => "trapped",
+            "copper_chest" => "copper",
+            "exposed_copper_chest" => "copper_exposed",
+            "weathered_copper_chest" => "copper_weathered",
+            "oxidized_copper_chest" => "copper_oxidized",
             _ => "normal",
         };
         // left and right are relative to the direction the chest faces

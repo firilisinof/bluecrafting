@@ -293,7 +293,7 @@ pub(crate) fn known_color(id: &str) -> Option<[u8; 3]> {
             0x777574
         }
         "repeater" | "comparator" | "tripwire" | "tripwire_hook" => 0xb6aea7,
-        "hopper" | "cauldron" | "chain" | "smithing_table" | "frogspawn" => 0x494850,
+        "hopper" | "cauldron" | "chain" | "iron_chain" | "smithing_table" | "frogspawn" => 0x494850,
         "beehive" | "loom" | "ladder" | "fletching_table" | "lectern" | "daylight_detector"
         | "piston" | "piston_head" | "moving_piston" => 0xb69460,
         "sticky_piston" => 0x90a472,
@@ -342,6 +342,7 @@ mod tests {
         .map(map_color)
         .into();
         assert_eq!(distinct.len(), 5);
+        assert_eq!(map_color("iron_chain"), map_color("chain"));
         assert!(known_color("future_block").is_none());
     }
 

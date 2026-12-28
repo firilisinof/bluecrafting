@@ -413,9 +413,17 @@ impl Baker<'_> {
         } else {
             material
         };
-        let tex = self
-            .paint(&format!("models/armor/{kind}_layer_{layer}"))
-            .ok()?;
+        let name = if self.atlas.data.version().data() >= 4080 {
+            let slot = if layer == 2 {
+                "humanoid_leggings"
+            } else {
+                "humanoid"
+            };
+            format!("entity/equipment/{slot}/{kind}")
+        } else {
+            format!("models/armor/{kind}_layer_{layer}")
+        };
+        let tex = self.paint(&name).ok()?;
         Some(tex.dyed(display_color(item)))
     }
 }

@@ -38,6 +38,16 @@ fn fixture(file: &Path, extra: &str) -> Result<()> {
             "assets/minecraft/models/block/cycle.json",
             r#"{"parent":"minecraft:block/cycle"}"#,
         ),
+        (
+            "assets/minecraft/blockstates/corner.json",
+            r#"{"variants":{"":{"model":"block/tilt","x":90,"y":90,"z":270,"uvlock":true}}}"#,
+        ),
+        (
+            "assets/minecraft/models/block/tilt.json",
+            r##"{"textures":{"corner":{"sprite":"minecraft:block/red","force_translucent":true}},
+            "elements":[{"from":[0,0,0],"to":[8,8,8],"rotation":{"x":14,"y":-60,"z":50,"origin":[8,8,8]},
+            "shade_direction_override":"up","faces":{"up":{"texture":"#corner"}}}]}"##,
+        ),
         ("assets/minecraft/textures/block/red.png", "test"),
         ("data/minecraft/recipe/test.json", "{}"),
         ("example/ignored.class", "never load"),
@@ -56,7 +66,7 @@ fn variant_multipart_inheritance_and_cache_round_trip() -> Result<()> {
     let file = temp.path().join("input.jar");
     fixture(&file, "ignored.txt")?;
     let data = GameData::load(&file, |_| Ok(()))?;
-    assert_eq!(data.files().count(), 9);
+    assert_eq!(data.files().count(), 11);
     assert!(!data.files().any(|(name, _)| name.contains("ignored")));
     let cache = temp.path().join("cache.pack");
     data.write_cache(File::create(&cache)?, |_| Ok(()))?;
@@ -80,6 +90,17 @@ fn variant_multipart_inheritance_and_cache_round_trip() -> Result<()> {
     assert!(data.resolve(&state).is_err());
     state.properties.insert("half".into(), "top".into());
     assert_eq!(data.resolve(&state)?[0].x, 180);
+    state.name = "minecraft:corner".into();
+    let part = &data.resolve(&state)?[0];
+    assert_eq!((part.x, part.y, part.z), (90, 90, 270));
+    let tilted = &part.elements[0];
+    assert_eq!(
+        tilted.rotation.as_ref().unwrap().angles(),
+        Some([14., -60., 50.])
+    );
+    assert_eq!(tilted.shade_direction_override.as_deref(), Some("up"));
+    assert_eq!(tilted.faces["up"].texture, "block/red");
+    assert!(tilted.faces["up"].translucent);
     state.name = "minecraft:cycle".into();
     assert!(
         data.resolve(&state)

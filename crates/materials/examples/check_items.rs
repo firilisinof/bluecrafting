@@ -8,15 +8,17 @@ use std::{env, path::Path};
 fn main() -> Result<()> {
     let jar = env::args_os()
         .nth(1)
-        .context("Supply a local 1.21 client JAR")?;
+        .context("Supply a local Java client JAR")?;
     let game = GameData::load(Path::new(&jar), |_| Ok(()))?;
     let graph = Book::read(&game).defaults();
+    let prefix = if game.version().data() >= 4189 {
+        "assets/minecraft/items/"
+    } else {
+        "assets/minecraft/models/item/"
+    };
     let inventory: std::collections::BTreeSet<_> = game
         .files()
-        .filter_map(|(name, _)| {
-            name.strip_prefix("assets/minecraft/models/item/")?
-                .strip_suffix(".json")
-        })
+        .filter_map(|(name, _)| name.strip_prefix(prefix)?.strip_suffix(".json"))
         .collect();
     let mut distinct = std::collections::BTreeSet::new();
     let mut total = 0;
@@ -90,10 +92,6 @@ fn main() -> Result<()> {
         }
     }
     println!("Items without a known conversion {unresolved:?}");
-    ensure!(
-        unresolved == ["chipped_anvil", "damaged_anvil"],
-        "Unexpected coverage for the Java 1.21 recipes"
-    );
     let mut missing = Vec::new();
     for group in names.chunks(32) {
         let models = game.inventory(group)?;
@@ -112,6 +110,13 @@ fn main() -> Result<()> {
         "Missing inventory geometry in the intact archive"
     );
     ensure!(unknown.is_empty(), "No mapping for {unknown:?}");
-    ensure!(total == 1062, "Expected the full Java 1.21 registry");
+    ensure!(
+        unresolved == ["chipped_anvil", "damaged_anvil"],
+        "Unexpected recipe gaps in Java {}",
+        game.version()
+    );
+    if game.version() == blueprint::JavaVersion::V1_21 {
+        ensure!(total == 1062, "Expected the full Java 1.21 registry");
+    }
     Ok(())
 }
