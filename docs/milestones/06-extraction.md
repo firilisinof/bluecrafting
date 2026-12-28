@@ -79,3 +79,9 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 - Reproduced a column of uncertain stone at the end of an acute triangle over plain ground. Read support heights across the whole retained rectangle. Keep walls, floor spans and suggestions inside the outline. The triangle now excludes all ground while preserving every outside byte and a manual addition.
 - All eight detector tests, polygon.cjs and academy.cjs passed. Neither rectangular comparison changed. This fix uses no academy labels.
 - Next, preview and apply corrections under M06.3 and M06.4.
+
+### M06.3 · 2026-12-28 · Check selection rules
+
+- Native Rust tests used opposite stair facings and repeated states spanning sections. From the same seed, Same state found 2 positions, Same material 7, Material family 10 and Any solid block 11. Glass and stairs counted as solid. Water and grass stopped the search. A separated diagonal never joined it.
+- Tested each of six directions, a horizontal section, reveal, the material filter, the limit and out-of-range values. A reverse box and a repeated brush path selected the same 23 occupied keys, including one free frame. The attached detail shared its block key. The selection remained unchanged while calculating targets.
+- Next, connect the shared rules to the editor and measure corrections and history at academy scale.

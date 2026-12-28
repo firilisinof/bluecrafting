@@ -1,0 +1,166 @@
+use blueprint::State;
+
+// families are building sets, never a substring match on the translated name
+pub fn family(state: &State) -> &str {
+    if !state.name.starts_with("minecraft:") {
+        return &state.name;
+    }
+    let id = state.id();
+    let mut name = id.strip_prefix("stripped_").unwrap_or(id);
+    for suffix in [
+        "_fence_gate",
+        "_pressure_plate",
+        "_stairs",
+        "_slab",
+        "_wall",
+        "_planks",
+        "_log",
+        "_wood",
+        "_stem",
+        "_hyphae",
+        "_door",
+        "_trapdoor",
+        "_fence",
+        "_button",
+        "_hanging_sign",
+        "_sign",
+    ] {
+        if let Some(base) = name.strip_suffix(suffix) {
+            name = base;
+            break;
+        }
+    }
+    match name {
+        "stone_brick"
+        | "stone_bricks"
+        | "cracked_stone_bricks"
+        | "chiseled_stone_bricks"
+        | "mossy_stone_bricks"
+        | "mossy_stone_brick" => "stone_bricks",
+        "cobblestone" | "mossy_cobblestone" => "cobblestone",
+        "brick" | "bricks" => "bricks",
+        "mud_brick" | "mud_bricks" => "mud_bricks",
+        "prismarine_brick" | "prismarine_bricks" => "prismarine_bricks",
+        "nether_brick" | "nether_bricks" | "cracked_nether_bricks" | "chiseled_nether_bricks" => {
+            "nether_bricks"
+        }
+        "red_nether_brick" | "red_nether_bricks" => "red_nether_bricks",
+        "deepslate_brick" | "deepslate_bricks" | "cracked_deepslate_bricks" => "deepslate_bricks",
+        "deepslate_tile" | "deepslate_tiles" | "cracked_deepslate_tiles" => "deepslate_tiles",
+        "polished_blackstone_brick"
+        | "polished_blackstone_bricks"
+        | "cracked_polished_blackstone_bricks" => "polished_blackstone_bricks",
+        "end_stone_bricks" | "end_stone_brick" => "end_stone_bricks",
+        "quartz" | "quartz_block" | "quartz_pillar" | "chiseled_quartz_block" => "quartz",
+        "purpur_block" | "purpur_pillar" | "purpur" => "purpur",
+        "cut_sandstone" | "chiseled_sandstone" => "sandstone",
+        "cut_red_sandstone" | "chiseled_red_sandstone" => "red_sandstone",
+        "smooth_quartz" | "smooth_quartz_block" => "smooth_quartz",
+        "glass_pane" => "glass",
+        _ if name.ends_with("_stained_glass_pane") => name.trim_end_matches("_pane"),
+        _ => name,
+    }
+}
+
+// for selection, solid includes partial structural shapes and transparent building blocks
+pub fn solid(state: &State) -> bool {
+    let name = state.id();
+    if state.air()
+        || matches!(
+            name,
+            "water"
+                | "lava"
+                | "bubble_column"
+                | "fire"
+                | "soul_fire"
+                | "nether_portal"
+                | "end_portal"
+                | "light"
+                | "structure_void"
+                | "short_grass"
+                | "tall_grass"
+                | "fern"
+                | "large_fern"
+                | "vine"
+                | "dead_bush"
+                | "sugar_cane"
+                | "seagrass"
+                | "tall_seagrass"
+                | "kelp"
+                | "kelp_plant"
+                | "glow_lichen"
+                | "small_dripleaf"
+                | "pink_petals"
+                | "spore_blossom"
+                | "cave_vines"
+                | "cave_vines_plant"
+                | "twisting_vines"
+                | "twisting_vines_plant"
+                | "weeping_vines"
+                | "weeping_vines_plant"
+                | "hanging_roots"
+                | "nether_sprouts"
+                | "cornflower"
+                | "dandelion"
+                | "poppy"
+                | "blue_orchid"
+                | "allium"
+                | "azure_bluet"
+                | "oxeye_daisy"
+                | "lily_of_the_valley"
+                | "wither_rose"
+                | "sunflower"
+                | "lilac"
+                | "rose_bush"
+                | "peony"
+                | "torchflower"
+                | "pitcher_plant"
+                | "pitcher_crop"
+                | "torchflower_crop"
+                | "red_mushroom"
+                | "brown_mushroom"
+                | "sweet_berry_bush"
+                | "crimson_fungus"
+                | "warped_fungus"
+                | "nether_wart"
+                | "wheat"
+                | "beetroots"
+                | "potatoes"
+                | "carrots"
+                | "bamboo_sapling"
+                | "melon_stem"
+                | "pumpkin_stem"
+                | "attached_melon_stem"
+                | "attached_pumpkin_stem"
+                | "redstone_wire"
+                | "tripwire"
+                | "tripwire_hook"
+                | "lever"
+                | "torch"
+                | "rail"
+                | "sculk_vein"
+        )
+    {
+        return false;
+    }
+    if name.starts_with("potted_") {
+        return true;
+    }
+    ![
+        "_tulip",
+        "warped_roots",
+        "crimson_roots",
+        "_sapling",
+        "_torch",
+        "_rail",
+        "_coral",
+        "_coral_fan",
+        "_coral_wall_fan",
+        "_banner",
+        "_button",
+        "_pressure_plate",
+        "_sign",
+    ]
+    .iter()
+    .any(|suffix| name.ends_with(suffix))
+}

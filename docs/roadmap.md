@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Next task** [M06.3, Select and preview corrections](milestones/06-extraction.md#tasks). Add polygon footprints, filters, Wand, Brush and Box. First refine the terrain comparison over caves and around planted ground.
+**Next task** [M06.3, Select and preview corrections](milestones/06-extraction.md#tasks). Connect Wand, Brush and Box to the editor. Check filters, the visible limit warning and the effect of applying or canceling a preview.
 
 Start with the [agent guide](README.md). M00 established the runtime and tested graphics and terrain assumptions. The product owner approved the [interface](specifications/user-interface.md) on 2026-12-27. Use those layouts and [decisions D10 onward](decisions/README.md#d10-inspect-layers-in-3d-only) for implementation. The watchtower grid was a graphics experiment. Each milestone below needs evidence from the running app.
 
