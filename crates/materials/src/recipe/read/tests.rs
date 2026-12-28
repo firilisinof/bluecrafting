@@ -294,6 +294,130 @@ fn reject_invalid_string_ingredients_and_empty_smithing() {
     assert!(book.choices.is_empty());
 }
 
+#[test]
+fn nine_distinct_keys_or_shapeless_slots_fill_one_table() {
+    let shapeless = |count| {
+        json!({
+            "type":"crafting_shapeless","ingredients":vec!["wheat";count],"result":"bundle"
+        })
+    };
+    let shaped = json!({
+        "type":"crafting_shaped","pattern":["abc","def","ghi"],
+        "key":{"a":"clay","b":"clay","c":"clay","d":"clay","e":"clay",
+               "f":"clay","g":"clay","h":"clay","i":"clay"},
+        "result":"tile"
+    });
+    let mut unused = shaped.clone();
+    unused["key"]["j"] = json!("stone");
+    let book = load(&[
+        ("pattern", shaped),
+        ("unused_key", unused),
+        ("full", shapeless(9)),
+        ("overflow", shapeless(10)),
+    ]);
+    assert_eq!(book.invalid, 2);
+    for (product, ingredient) in [("tile", "clay"), ("bundle", "wheat")] {
+        let options = &book.choices[product];
+        assert_eq!(options.len(), 1);
+        assert_eq!(options[0].slots, vec![[ingredient]; 9]);
+    }
+}
+
+#[test]
+fn recipe_byte_limit_counts_whitespace_and_keeps_other_files_readable() {
+    let mut data = br#"{"type":"smelting","ingredient":"sand","result":"glass"}"#.to_vec();
+    data.resize(65_536, b' ');
+    let mut over = data.clone();
+    over.push(b' ');
+    let book = parse(
+        [
+            ("data/minecraft/recipe/glass.json", data.as_slice()),
+            ("data/minecraft/recipe/oversized.json", over.as_slice()),
+            ("data/minecraft/recipe/truncated.json", &data[..8]),
+        ]
+        .into_iter(),
+    );
+    assert_eq!(book.invalid, 2);
+    let options = &book.choices["glass"];
+    assert_eq!(options.len(), 1);
+    assert_eq!(options[0].id, "glass");
+    assert_eq!(options[0].slots, [["sand"]]);
+}
+
+#[test]
+fn alternative_limit_applies_after_merging_tags_and_removing_duplicates() {
+    let choices = (0..64).map(|i| format!("wood{i:02}")).collect::<Vec<_>>();
+    let recipe =
+        |ingredient| json!({"type":"smelting","ingredient":ingredient,"result":"charcoal"});
+    let book = load(&[
+        ("#woods", json!({"values":choices})),
+        ("#same", json!({"values":["#woods","wood00"]})),
+        ("#extra", json!({"values":["#woods","wood64"]})),
+        ("valid_tag", recipe(json!("#same"))),
+        ("extra_tag", recipe(json!("#extra"))),
+        (
+            "valid_mix",
+            recipe(json!([{"tag":"woods"},{"item":"wood00"}])),
+        ),
+        (
+            "extra_mix",
+            recipe(json!([{"tag":"woods"},{"item":"wood64"}])),
+        ),
+    ]);
+    assert_eq!(book.invalid, 2);
+    let options = &book.choices["charcoal"];
+    assert_eq!(options.len(), 2);
+    for option in options {
+        assert!(matches!(option.id.as_str(), "valid_tag" | "valid_mix"));
+        assert_eq!(option.slots, std::slice::from_ref(&choices));
+    }
+}
+
+#[test]
+fn tag_cache_accepts_512_distinct_names_and_reuses_resolved_entries() {
+    let names = (0..513).map(|i| format!("kind{i}")).collect::<Vec<_>>();
+    let mut tags = Tags::default();
+    for key in &names {
+        tags.files.insert(key, br#"{"values":["oak_log"]}"#);
+    }
+    for key in &names[..512] {
+        assert_eq!(tags.members(key, 0).unwrap(), ["oak_log"]);
+    }
+    assert!(tags.members(&names[512], 0).is_none());
+    assert_eq!(tags.members(&names[0], 0).unwrap(), ["oak_log"]);
+}
+
+#[test]
+fn expanded_choices_and_recipe_count_have_independent_budgets() {
+    let paths = (0..4097)
+        .map(|i| format!("{RECIPES}r{i:04}.json"))
+        .collect::<Vec<_>>();
+    let single = br#"{"type":"smelting","ingredient":"sand","result":"glass"}"#;
+    let book = parse(paths.iter().map(|name| (name.as_str(), single.as_slice())));
+    assert_eq!(book.invalid, 1);
+    let options = &book.choices["glass"];
+    assert_eq!(options.len(), 4096);
+    assert_eq!(options.last().unwrap().id, "r4095");
+
+    // 2,048 recipes using a 64-item tag exhaust the 131,072 expanded entries
+    let ids = (0..64).map(|i| format!("wood{i}")).collect::<Vec<_>>();
+    let tag = serde_json::to_vec(&json!({"values":ids})).unwrap();
+    let many = br##"{"type":"smelting","ingredient":"#woods","result":"charcoal"}"##;
+    let files = paths[..2049]
+        .iter()
+        .map(|name| (name.as_str(), many.as_slice()));
+    let book = parse(files.chain([("data/minecraft/tags/item/woods.json", tag.as_slice())]));
+    assert_eq!(book.invalid, 1);
+    let options = &book.choices["charcoal"];
+    assert_eq!(options.len(), 2048);
+    assert_eq!(options.last().unwrap().id, "r2047");
+    assert!(
+        options
+            .iter()
+            .all(|r| r.slots.len() == 1 && r.slots[0].len() == 64)
+    );
+}
+
 use proptest::prelude::*;
 use proptest::test_runner::{FileFailurePersistence, RngSeed};
 

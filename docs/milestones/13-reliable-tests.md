@@ -213,3 +213,8 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 
 - Used the [conversion rules](../specifications/materials.md#choosing-a-conversion) to check three ingots each of iron, copper and gold, one sugar and two dye colors. Reversing the recipes still gave three of each raw metal, two coal, one sugar cane, one poppy and one oxeye daisy.
 - Checked the choice of unstripped stems, all four cooking methods and a transmutation with a variable yield. The 35 regular `materials` tests and Clippy passed.
+
+### M13.5 / 2026-12-28 / Recipe reader limits
+
+- The [reader tests](../../crates/materials/src/recipe/read/tests.rs) accept nine keys or slots, a 65,536-byte JSON file and 64 distinct alternatives after tag expansion. They reject the first value over each limit, retain readable recipes alongside damaged inputs and check that a duplicate option uses no extra slot.
+- Checked the separate limits of 512 resolved tags, 4,096 recipes and 131,072 expanded entries. At the last limit exactly 2,048 recipes using a 64-item tag remain usable. All 40 regular tests in `cargo test --locked -p materials` and Clippy passed.
