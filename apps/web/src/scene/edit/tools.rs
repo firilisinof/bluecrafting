@@ -33,6 +33,7 @@ pub struct Tools {
     pub first: RwSignal<Option<Position>>,
     pub preview: RwSignal<Option<Targets>>,
     pub working: RwSignal<bool>,
+    pub drag_corner: StoredValue<Option<u32>>,
     pub stroke: StoredValue<Option<Stroke>>,
     pub error: RwSignal<Option<&'static str>>,
 }
@@ -64,6 +65,7 @@ impl Tools {
             first: RwSignal::new(None),
             preview: RwSignal::new(None),
             working: RwSignal::new(false),
+            drag_corner: StoredValue::new(None),
             stroke: StoredValue::new(None),
             error: RwSignal::new(None),
         }
@@ -119,6 +121,7 @@ impl Scene {
         self.pick_id.update_value(|n| *n += 1);
         t.working.set(false);
         t.stroke.set_value(None);
+        t.drag_corner.set_value(None);
         t.preview.set(None);
         t.error.set(None);
         if t.first.get_untracked().is_some() {

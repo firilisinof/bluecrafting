@@ -36,7 +36,7 @@ impl Scene {
                 points
             }
         } else {
-            [self.visible(), None]
+            [self.visible(), self.edits.tools.drag_corner.get_value()]
         };
         self.project
             .with_value(|p| keys.map(|key| Some(p.volume.bounds.offset(p.volume.anchor(key?)?))))

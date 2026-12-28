@@ -13,6 +13,16 @@ use web_sys::{PointerEvent, WheelEvent};
 
 use crate::{Icon, Project, Ui};
 
+fn quantity(total: u64) -> String {
+    let mut digits = total.to_string();
+    let mut i = digits.len();
+    while i > 3 {
+        i -= 3;
+        digits.insert(i, ',');
+    }
+    digits
+}
+
 fn theme(canvas: &web_sys::HtmlCanvasElement) -> Theme {
     let styles = window().get_computed_style(canvas).ok().flatten();
     let read = |name: &str| {

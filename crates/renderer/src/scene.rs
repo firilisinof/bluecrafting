@@ -24,6 +24,7 @@ pub struct SceneGpu {
     frame: Buffer,
     marks: Buffer,
     preview: bool,
+    contour: RenderPipeline,
     lines: RenderPipeline,
     line_group: BindGroup,
     paper: RenderPipeline,
@@ -86,7 +87,13 @@ fn target(gpu: &Gpu, format: TextureFormat, width: u32, height: u32) -> Texture 
         sample_count: 1,
         dimension: TextureDimension::D2,
         format,
-        usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_SRC,
+        usage: TextureUsages::RENDER_ATTACHMENT
+            | TextureUsages::COPY_SRC
+            | if format == TextureFormat::R32Uint {
+                TextureUsages::TEXTURE_BINDING
+            } else {
+                TextureUsages::empty()
+            },
         view_formats: &[],
         texture_binding_view_dimension: None,
     })
@@ -95,15 +102,17 @@ fn target(gpu: &Gpu, format: TextureFormat, width: u32, height: u32) -> Texture 
 #[derive(PartialEq)]
 enum Pass {
     Surfaces,
+    Contour,
     Lines,
     Grid,
 }
 
 fn pipeline(gpu: &Gpu, shader: &ShaderModule, pass: Pass) -> RenderPipeline {
-    let overlay = pass == Pass::Lines;
+    let overlay = matches!(pass, Pass::Lines | Pass::Contour);
     let surfaces = pass == Pass::Surfaces;
     let (label, vertex, fragment) = match pass {
         Pass::Surfaces => ("block surfaces", "surface", "paint"),
+        Pass::Contour => ("selection perimeter", "cover", "perimeter"),
         Pass::Lines => ("bounds and highlights", "line", "stroke"),
         Pass::Grid => ("active layer grid", "plane", "rule"),
     };
@@ -130,7 +139,7 @@ fn pipeline(gpu: &Gpu, shader: &ShaderModule, pass: Pass) -> RenderPipeline {
             vertex: VertexState {
                 module: shader,
                 entry_point: Some(vertex),
-                buffers: if pass == Pass::Grid {
+                buffers: if matches!(pass, Pass::Grid | Pass::Contour) {
                     &[]
                 } else {
                     &vertex_buffers
@@ -284,6 +293,7 @@ impl SceneGpu {
         let device = &gpu.device;
         let errors = device.push_error_scope(ErrorFilter::Validation);
         let shader = device.create_shader_module(include_wgsl!("scene.wgsl"));
+        let contour = pipeline(&gpu, &shader, Pass::Contour);
         let lines = pipeline(&gpu, &shader, Pass::Lines);
         let paper = pipeline(&gpu, &shader, Pass::Grid);
         let pipeline = pipeline(&gpu, &shader, Pass::Surfaces);
@@ -322,6 +332,7 @@ impl SceneGpu {
             frame,
             marks,
             preview: false,
+            contour,
             lines,
             line_group,
             paper,
@@ -580,6 +591,33 @@ impl SceneGpu {
                 pass.draw(0..4, range);
             }
         }
+        if boundary && self.preview && camera.scale() < 24. {
+            let group = self.gpu.device.create_bind_group(&BindGroupDescriptor {
+                label: Some("visible selection"),
+                layout: &self.contour.get_bind_group_layout(0),
+                entries: &[
+                    BindGroupEntry {
+                        binding: 0,
+                        resource: self.frame.as_entire_binding(),
+                    },
+                    BindGroupEntry {
+                        binding: 3,
+                        resource: self.marks.as_entire_binding(),
+                    },
+                    BindGroupEntry {
+                        binding: 4,
+                        resource: BindingResource::TextureView(&ids),
+                    },
+                ],
+            });
+            let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+                color_attachments: &[color(&output, LoadOp::Load)],
+                ..Default::default()
+            });
+            pass.set_pipeline(&self.contour);
+            pass.set_bind_group(0, &group, &[]);
+            pass.draw(0..4, 0..1);
+        }
         if cut.is_some() && !boundary {
             // color only, testing the model depth while leaving every pick id untouched
             let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
@@ -602,19 +640,25 @@ impl SceneGpu {
         if boundary {
             append_box(&mut lines, [0.; 3], size, None)
         }
-        for key in picked.into_iter().flatten() {
-            let [w, _, d] = camera.extent;
-            let min = [key % w, key / w / d, key / w % d].map(|p| p as f32);
-            append_box(&mut lines, min, min.map(|p| p + 1.), Some(c));
-        }
-        if let [Some(a), Some(b)] = picked
-            && a != b
-        {
-            let [w, _, d] = camera.extent;
-            let center = |key| [key % w, key / w / d, key / w % d].map(|p| p as f32 + 0.5);
-            let [x, y, z] = center(a);
-            let [u, v, w] = center(b);
-            lines.push([x, y, z, 1., u, v, w, 0.]);
+        let [w, _, d] = camera.extent;
+        let corner = |key: u32| [key % w, key / w / d, key / w % d].map(|p| p as f32);
+        if boundary && let [Some(a), Some(b)] = picked {
+            let (a, b) = (corner(a), corner(b));
+            let min = std::array::from_fn(|i| a[i].min(b[i]));
+            let max = std::array::from_fn(|i| a[i].max(b[i]) + 1.);
+            append_box(&mut lines, min, max, Some(c));
+        } else {
+            for key in picked.into_iter().flatten() {
+                let min = corner(key);
+                append_box(&mut lines, min, min.map(|p| p + 1.), Some(c));
+            }
+            if let [Some(a), Some(b)] = picked
+                && a != b
+            {
+                let [x, y, z] = corner(a).map(|p| p + 0.5);
+                let [u, v, w] = corner(b).map(|p| p + 0.5);
+                lines.push([x, y, z, 1., u, v, w, 0.]);
+            }
         }
         if !lines.is_empty() {
             let buffer = self

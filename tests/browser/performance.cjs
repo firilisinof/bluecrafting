@@ -68,7 +68,7 @@ async function orbit(){
     const canvas=document.querySelector('canvas'),rect=canvas.getBoundingClientRect()
     const frame=()=>new Promise(r=>requestAnimationFrame(r))
     const event=(type,i)=>canvas.dispatchEvent(new PointerEvent(type,{
-        bubbles:true,clientX:rect.x+rect.width/2-350+i*4,
+        bubbles:true,isPrimary:true,clientX:rect.x+rect.width/2-350+i*4,
         clientY:rect.y+rect.height/2+Math.round(34*Math.sin(i*Math.PI*2/175)),pointerId:5,
     }))
     await frame()

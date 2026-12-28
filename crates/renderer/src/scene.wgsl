@@ -114,7 +114,10 @@ fn paint(s:Surface)->Pixel {
         // a light rim and a dark inner edge stay distinct on pale and dark textures
         let d=min(dist.x,dist.y);
         let rim=mix(camera.accent.rgb,camera.ink.rgb,smoothstep(1.35,2.1,d));
-        let opacity=1.-smoothstep(2.4,3.2,d);
+        let legible=smoothstep(7.,19.,camera.pivot.w);
+        let width=min(vec2f(3.2),0.14/unit);
+        let edge=min(dist.x-width.x,dist.y-width.y);
+        let opacity=legible*(1.-smoothstep(-0.65,0.65,edge));
         color=mix(color,rim,opacity*0.94);
         alpha=max(alpha,opacity);
     }
@@ -168,4 +171,36 @@ fn rule(s:Sheet)->@location(0) vec4f {
     let ink=(1.-smoothstep(vec2f(0.08),vec2f(0.95),dist))*(1.-smoothstep(vec2f(0.18),vec2f(0.65),pixels));
     let opacity=max(ink.x,ink.y);
     return vec4f(camera.accent.rgb,opacity*0.62);
+}
+
+// distant blocks are often narrower than the pencil line. draw outside the visible group instead
+@group(0) @binding(4) var visible:texture_2d<u32>;
+
+@vertex
+fn cover(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {
+    return vec4f(vec2f(f32(i%2u),f32(i/2u))*2.-1.,0.,1.);
+}
+
+fn selected(p:vec2i)->bool {
+    if any(p<vec2i(0)) || any(p>=vec2i(textureDimensions(visible))) {return false;}
+    let id=textureLoad(visible,p,0).x;
+    if id==0u {return false;}
+    let k=id-1u;
+    return (marks[k/32u] & (1u<<(k%32u)))!=0u;
+}
+
+fn touches(p:vec2i,r:i32)->bool {
+    return selected(p+vec2i(r,0)) || selected(p-vec2i(r,0)) ||
+        selected(p+vec2i(0,r)) || selected(p-vec2i(0,r));
+}
+
+@fragment
+fn perimeter(@builtin(position) position:vec4f)->@location(0) vec4f {
+    let p=vec2i(position.xy);
+    if selected(p) {discard;}
+    let alpha=1.-smoothstep(10.,24.,camera.pivot.w);
+    let r=max(1,i32(round(f32(textureDimensions(visible).x)/camera.screen.x)));
+    if touches(p,1) || (r>1 && touches(p,r)) {return vec4f(camera.accent.rgb,0.93*alpha);}
+    if touches(p,r+1) {return vec4f(camera.ink.rgb,0.65*alpha);}
+    return vec4f(0.);
 }

@@ -170,7 +170,9 @@ if(require.main===module)test(async({dir,pageFor})=>{
         const before=await count(page)
         await button(page,'Box').click()
         await box(page,min,max)
-        const entire=Number((await page.locator('.target-panel:visible span').innerText()).split(' ')[1])
+        const label=await page.locator('.target-panel:visible span').innerText()
+        assert.match(label,/^Remove 1,711,46[0-9] blocks$/)
+        const entire=Number(label.split(' ')[1].replaceAll(',',''))
         assert.ok(entire>=1711461)
         const timed=async(name,n)=>{
             const t=performance.now()

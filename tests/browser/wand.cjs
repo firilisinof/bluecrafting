@@ -28,7 +28,7 @@ const filter=(page,id)=>page.getByLabel('Material filter').selectOption(id?'mine
 async function check(page,n,truncated=false){
     await button(page,'Apply').waitFor({timeout:4000})
     const bar=page.locator('.target-panel:visible')
-    assert.match(await bar.locator('span').innerText(),new RegExp(' '+n+' blocks?$'))
+    assert.match(await bar.locator('span').innerText(),new RegExp(' '+n.toLocaleString('en-US')+' blocks?$'))
     assert.equal(await bar.locator('.limit').isVisible(),truncated)
     assert.ok(await button(page,'Preview').isDisabled())
     assert.ok(await button(page,'Save').isDisabled())

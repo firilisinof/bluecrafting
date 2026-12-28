@@ -243,16 +243,6 @@ pub(super) fn Panel(scene: Scene) -> impl IntoView {
     }
 }
 
-fn quantity(total: u64) -> String {
-    let mut digits = total.to_string();
-    let mut i = digits.len();
-    while i > 3 {
-        i -= 3;
-        digits.insert(i, ',');
-    }
-    digits
-}
-
 #[component]
 fn Rows(list: List, report: Arc<Materials>) -> impl IntoView {
     let empty = report.items.is_empty() && report.notices.is_empty();
@@ -279,7 +269,7 @@ fn Rows(list: List, report: Arc<Materials>) -> impl IntoView {
                 <li>
                     <img alt="" width="30" height="30" src=src class:dark=dark/>
                     <span>{item.name.clone()}</span>
-                    <span>{quantity(item.total)}</span>
+                    <span>{super::quantity(item.total)}</span>
                 </li>
             }
         })

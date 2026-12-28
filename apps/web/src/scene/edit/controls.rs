@@ -63,7 +63,7 @@ pub(super) fn Toolbar(scene: Scene) -> impl IntoView {
                 <span>{move||t.preview.with(|p|p.as_ref().map(|targets|{
                     let n=targets.count();
                     let action=match t.decision.get(){Some(true)=>"Add",Some(false)=>"Remove",None=>"Clear overrides on"};
-                    format!("{action} {n} {}",if n==1{"block"}else{"blocks"})
+                    format!("{action} {} {}",crate::scene::quantity(n.into()),if n==1{"block"}else{"blocks"})
                 }))}</span>
                 <small class="limit" hidden=move||!t.preview.with(|p|p.as_ref().is_some_and(Targets::truncated))>"Limit reached. More blocks match."</small>
             </div>

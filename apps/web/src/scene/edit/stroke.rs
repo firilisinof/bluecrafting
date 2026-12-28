@@ -88,7 +88,10 @@ impl Scene {
                         self.mark(Some(&s.targets));
                     }
                 } else if !s.released {
-                    // show the cursor face without filling a large cuboid on every pointer event
+                    // show both corners without filling the whole volume on each pointer event
+                    if tool == Tool::Box {
+                        t.drag_corner.set_value(map.at(s.path[0]));
+                    }
                     self.select(map.at(*s.path.last().unwrap()));
                 }
                 Some(!s.released)

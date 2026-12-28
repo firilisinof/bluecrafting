@@ -1,6 +1,8 @@
 const assert=require('node:assert/strict')
 const {join}=require('node:path')
-const {test,serve}=require('./runtime.cjs')
+const {test,button,serve}=require('./runtime.cjs')
+const {box}=require('./box.cjs')
+const {cancel}=require('./wand.cjs')
 const {save}=require('./fixture.cjs')
 const {shot,frames}=require('./saves.cjs')
 const {enter,ready3d}=require('./terrain.cjs')
@@ -53,21 +55,56 @@ async function gold(page){
     },Array.from(data))
 }
 
-module.exports={gatehouse,min,max}
+async function outline(page,min,max,capture){
+    const clip={x:150,y:195,width:980,height:535}
+    await button(page,'Box').click()
+    await frames(page)
+    const before=await page.screenshot({clip})
+    await box(page,min,max)
+    await frames(page)
+    const after=await page.screenshot({clip})
+    await capture()
+    const counts=await page.evaluate(async data=>{
+        const [before,after]=await Promise.all(data.map(async bytes=>{
+            const pic=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:'image/png'}))
+            const g=new OffscreenCanvas(pic.width,pic.height).getContext('2d')
+            g.drawImage(pic,0,0)
+            return g.getImageData(0,0,pic.width,pic.height).data
+        }))
+        let gray=0,same=0,light=0
+        for(let i=0;i<before.length;i+=4){
+            if(before[i]>22&&before[i]<184&&Math.abs(before[i]-before[i+2])<=26){
+                gray++
+                if(before[i]===after[i]&&before[i+1]===after[i+1]&&before[i+2]===after[i+2])same++
+            }
+            if(before[i]<120&&after[i]>195&&after[i+2]>210)light++
+        }
+        return {gray,same,light}
+    },[Array.from(before),Array.from(after)])
+    console.log('Distant preview',counts)
+    assert.ok(counts.gray>15000&&counts.same>counts.gray*.98)
+    assert.ok(counts.light>400)
+    await cancel(page)
+    await button(page,'Box').click()
+    await frames(page)
+    assert.ok((await page.screenshot({clip})).equals(before))
+}
+
+module.exports={gatehouse,min,max,outline}
 
 if(require.main===module)test(async({dir,pageFor})=>{
     const folder=join(dir,'input')
     gatehouse(folder)
     await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
-        const result=page.waitForResponse(r=>r.url().endsWith('/terrain/1/result'))
-        await enter(page,min,max)
+        const [result]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/terrain/1/result')),enter(page,min,max)])
         await ready3d(page)
         await frames(page)
         const uncertain=(await (await result).body()).filter(n=>n===3).length
         assert.ok(uncertain>1000)
         const far=await gold(page)
         await shot(page,'distant-marks')
+        await outline(page,min,max,()=>shot(page,'distant-preview'))
         await page.mouse.move(453,445)
         for(let i=0;i<2;i++){
             const event=page.evaluate(()=>new Promise(resolve=>document.querySelector('canvas').addEventListener('wheel',()=>resolve(true),{once:true})))

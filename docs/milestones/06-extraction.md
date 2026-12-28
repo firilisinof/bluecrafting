@@ -124,3 +124,10 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 
 - Closed an optional follow-up from the M05 review. Under a real SQLite write lock Chrome 159 returned focus to the typed name after Rename failed. Pressing Enter retried successfully after releasing the lock. A failed Delete focused Cancel. Escape dismissed the dialog and left the guide accessible. Interrupted and manage passed, including stale revisions.
 - Next, verify distant tool previews and rerun the complete suite before review.
+
+### M06.3 · 2026-12-28 · Protect textures in a distant preview
+
+- The first rim could fill a face narrower than the line. Now the selection reads visible IDs in a separate pass and outlines the group from outside at a distance. Individual rims appear closer in. During a drag, Box outlines the range between the two corners. The count uses the same digit grouping as Materials.
+- On the synthetic gatehouse, all 103,633 sampled gray pixels stayed unchanged under the distant Box preview. The exterior changed 2,146 dark pixels to light. Cancel reproduced the original image exactly. On the private academy, 89,190 sampled gray pixels stayed unchanged. The Wand preview of 276,512 connected solids preserved the stone, foliage, roofs and windows. Box, inspect, distance and the offline academy audit passed.
+- The benchmark's synthetic pointer omitted the primary pointer flag after multi-pointer filtering was added. Set the test flag and retained the assertion on every submitted frame. Chrome 159 on Apple Metal at 1,280 × 840 drew all 175 orbit frames in each scene. Academy averaged 59.96 FPS, the full 3,276,800-block crop 60.01 FPS. None of the 280 layer changes exceeded 35.3 ms. Workspace tests, formatting and both Clippy checks passed.
+- Next, run the complete suite and review the changed screens with Opus 5.6.
