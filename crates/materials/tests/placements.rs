@@ -29,7 +29,8 @@ fn game() -> GameData {
       skeleton_skull horn_coral_fan redstone string wheat_seeds carrot cocoa_beans glow_berries melon_seeds kelp seagrass twisting_vines
       wildflowers resin_clump leaf_litter straw_bed pale_moss_carpet copper_torch poplar_hanging_sign
       pale_oak_sign golden_dandelion red_concrete_slab black_wool_slab shelf_mushroom tall_dry_grass
-      snow pink_petals sea_pickle turtle_egg vine glow_lichen sculk_vein white_candle cake flower_pot dandelion
+      potato beetroot_seeds sweet_berries torchflower_seeds pitcher_pod pumpkin_seeds weeping_vines bamboo big_dripleaf
+      snow pink_petals sea_pickle turtle_egg vine glow_lichen sculk_vein candle white_candle cake flower_pot dandelion
       sunflower large_fern small_dripleaf pitcher_plant cauldron powder_snow_bucket dirt stone_bricks stone_brick_stairs
       item_frame glow_item_frame armor_stand diamond diamond_helmet painting rabbit_foot written_book hay_block".split_whitespace() {
         zip.start_file(format!("assets/minecraft/models/item/{id}.json"),SimpleFileOptions::default()).unwrap();
@@ -39,7 +40,10 @@ fn game() -> GameData {
             "assets/minecraft/lang/en_us.json",
             r#"{
             "block.minecraft.wheat":"Wheat Crops","item.minecraft.wheat":"Wheat",
-            "block.minecraft.hay_block":"Hay Bale"
+            "block.minecraft.hay_block":"Hay Bale",
+            "item.minecraft.potato":"A tuber",
+            "item.minecraft.carrot":"Root",
+            "item.minecraft.beetroot_seeds":"Root"
         }"#,
         ),
         (
@@ -71,8 +75,18 @@ fn state(text: &str) -> State {
 }
 
 fn volume(blocks: &[&str], width: u32) -> Volume {
-    let h = blocks.len() as u32 / width;
-    let bounds = Bounds::from_corners([0, 0], [width as i32 - 1, 0], 0, h as i32 - 1);
+    volume_with_depth(blocks, width, 1)
+}
+
+fn volume_with_depth(blocks: &[&str], width: u32, depth: u32) -> Volume {
+    let h = blocks.len() as u32 / (width * depth);
+    let bounds = Bounds::from_corners(
+        [0, 0],
+        [width as i32 - 1, depth as i32 - 1],
+        0,
+        h as i32 - 1,
+    );
+    assert_eq!(bounds.volume() as usize, blocks.len());
     let mut palette = vec![state("air")];
     let mut sections = vec![];
     for i in 0..bounds.sections().volume() {
@@ -128,6 +142,7 @@ fn placement_table() {
     for (input, expected) in [
         ("oak_slab type=double", "oak_slab:2"),
         ("snow layers=7", "snow:7"),
+        ("candle candles=3", "candle:3"),
         ("white_candle candles=4", "white_candle:4"),
         ("sea_pickle pickles=2", "sea_pickle:2"),
         ("turtle_egg eggs=3", "turtle_egg:3"),
@@ -147,12 +162,25 @@ fn placement_table() {
         ("redstone_wire", "redstone:1"),
         ("wheat", "wheat_seeds:1"),
         ("carrots", "carrot:1"),
+        ("potatoes age=7", "potato:1"),
+        ("beetroots", "beetroot_seeds:1"),
+        ("sweet_berry_bush", "sweet_berries:1"),
+        ("torchflower_crop", "torchflower_seeds:1"),
+        ("pitcher_crop age=2 half=lower", "pitcher_pod:1"),
+        ("pumpkin_stem", "pumpkin_seeds:1"),
+        ("attached_pumpkin_stem", "pumpkin_seeds:1"),
         ("attached_melon_stem", "melon_seeds:1"),
         ("cocoa", "cocoa_beans:1"),
         ("cave_vines_plant", "glow_berries:1"),
         ("twisting_vines_plant", "twisting_vines:1"),
+        ("weeping_vines_plant", "weeping_vines:1"),
+        ("bamboo_sapling", "bamboo:1"),
+        ("big_dripleaf_stem", "big_dripleaf:1"),
         ("kelp_plant", "kelp:1 water:1"),
         ("seagrass", "seagrass:1 water:1"),
+        ("bubble_column", "water:1"),
+        ("powder_snow", "powder_snow_bucket:1"),
+        ("piston facing=up extended=false", "piston:1"),
         ("water_cauldron", "cauldron:1 water:1"),
         ("lava_cauldron", "cauldron:1 lava:1"),
         ("powder_snow_cauldron", "cauldron:1 powder_snow_bucket:1"),
@@ -235,6 +263,184 @@ fn multipart_uses_full_selection_and_crosses_section_seams() {
         None,
     );
     assert_eq!(split.notices[0].kind, NoticeKind::Split);
+}
+
+#[test]
+fn bed_feet_and_pistons_use_the_facing_neighbor_even_after_a_selection_edit() {
+    let g = game();
+    let graph = Book::read(&g).defaults();
+    // x is fastest, then z, then y in the 3 × 3 × 3 crop, with the base at 13
+    for (facing, other) in [
+        ("west", 12),
+        ("east", 14),
+        ("north", 10),
+        ("south", 16),
+        ("down", 4),
+        ("up", 22),
+    ] {
+        for (item, first, second) in [
+            ("piston", "piston extended=true", "piston_head type=normal"),
+            (
+                "sticky_piston",
+                "sticky_piston extended=true",
+                "piston_head type=sticky",
+            ),
+            ("blue_bed", "blue_bed part=foot", "blue_bed part=head"),
+        ] {
+            if item == "blue_bed" && matches!(facing, "up" | "down") {
+                continue;
+            }
+            let mut blocks = ["air"; 27];
+            let base = format!("{first} facing={facing}");
+            let head = format!("{second} facing={facing}");
+            blocks[13] = &base;
+            blocks[other] = &head;
+            let v = volume_with_depth(&blocks, 3, 3);
+            let full = report(&v, &g, None);
+            assert_eq!(totals(&full), BTreeMap::from([(item, 1)]), "{base}");
+            assert!(full.notices.is_empty(), "{base}");
+
+            for (excluded, kept) in [(13, other), (other, 13)] {
+                let mut selection = Selection::new(&v);
+                selection.set_override(excluded as u32, Some(false));
+                let split = materials::count(
+                    &v,
+                    &selection,
+                    &g,
+                    &graph,
+                    MaterialRequest::default(),
+                    || Ok(()),
+                )
+                .unwrap();
+                assert_eq!(
+                    totals(&split),
+                    BTreeMap::from([(item, 1)]),
+                    "{base}, kept {kept}"
+                );
+                assert_eq!(split.notices.len(), 1, "{base}, kept {kept}");
+                let notice = &split.notices[0];
+                assert_eq!(
+                    (notice.kind, notice.key, notice.multiple),
+                    (NoticeKind::Split, kept as u32, false),
+                    "{base}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn adjacent_but_mismatched_parts_do_not_hide_split_notices() {
+    let g = game();
+    for (base, next, width) in [
+        (
+            "piston extended=true facing=east",
+            "piston_head type=sticky facing=east",
+            2,
+        ),
+        (
+            "piston extended=true facing=east",
+            "piston_head type=normal facing=west",
+            2,
+        ),
+        (
+            "piston extended=false facing=east",
+            "piston_head type=normal facing=east",
+            2,
+        ),
+        (
+            "piston extended=true facing=east",
+            "piston extended=false facing=east",
+            2,
+        ),
+        (
+            "oak_door half=lower hinge=left facing=east",
+            "oak_door half=upper hinge=right facing=east",
+            1,
+        ),
+        (
+            "oak_door half=lower facing=east",
+            "oak_door half=upper facing=south",
+            1,
+        ),
+        ("oak_door half=lower", "oak_door half=lower", 1),
+        ("oak_door half=lower", "oak_door", 1),
+        (
+            "blue_bed facing=east part=foot",
+            "straw_bed facing=east part=head",
+            2,
+        ),
+        (
+            "blue_bed facing=east part=foot",
+            "blue_bed facing=south part=head",
+            2,
+        ),
+        (
+            "blue_bed facing=east part=foot",
+            "blue_bed facing=east part=foot",
+            2,
+        ),
+    ] {
+        let list = report(&volume(&[base, next], width), &g, None);
+        assert_eq!(
+            list.items.iter().map(|row| row.total).sum::<u64>(),
+            2,
+            "{base}, {next}"
+        );
+        assert!(
+            list.notices.iter().any(|n| n.kind == NoticeKind::Split),
+            "{base}, {next}"
+        );
+    }
+}
+
+#[test]
+fn mature_pitcher_crops_and_wall_moss_need_an_included_base() {
+    let g = game();
+    let pitcher = volume(
+        &[
+            "pitcher_crop age=3 half=lower",
+            "pitcher_crop age=3 half=upper",
+        ],
+        1,
+    );
+    let list = report(&pitcher, &g, None);
+    assert_eq!(totals(&list), BTreeMap::from([("pitcher_pod", 1)]));
+    assert!(list.notices.is_empty());
+    let upper = "pale_moss_carpet bottom=false east=low";
+    for (lower, included) in [
+        ("stone", true),
+        (upper, true),
+        ("pale_moss_carpet bottom=true east=tall", false),
+    ] {
+        let v = volume(&[lower, upper], 1);
+        let mut selection = Selection::new(&v);
+        if !included {
+            selection.set_override(0, Some(false));
+        }
+        let top = materials::count(
+            &v,
+            &selection,
+            &g,
+            &Book::read(&g).defaults(),
+            MaterialRequest {
+                layer: Some(1),
+                after: None,
+            },
+            || Ok(()),
+        )
+        .unwrap();
+        assert_eq!(
+            totals(&top),
+            BTreeMap::from([("pale_moss_carpet", 1)]),
+            "{lower}"
+        );
+        assert_eq!(top.notices.len(), 1);
+        assert_eq!(
+            (top.notices[0].kind, top.notices[0].key),
+            (NoticeKind::Split, 1)
+        );
+    }
 }
 
 #[test]
@@ -374,6 +580,61 @@ fn a_drop_in_a_frame_has_a_known_cost_even_without_a_recipe() {
 }
 
 #[test]
+fn supplies_sort_by_total_then_display_name_then_id_with_unknown_costs_last() {
+    // one item has no recipe, and two translations in this registry share a label
+    let v = volume(
+        &[
+            "water",
+            "bubble_column",
+            "water",
+            "lava",
+            "potatoes",
+            "potatoes",
+            "carrots",
+            "carrots",
+            "beetroots",
+            "beetroots",
+            "oak_slab type=double",
+        ],
+        11,
+    );
+    let list = report(&v, &game(), None);
+    assert!(list.notices.is_empty());
+    let items: Vec<_> = list
+        .items
+        .iter()
+        .map(|row| (row.id.as_str(), row.name.as_str(), row.total))
+        .collect();
+    assert_eq!(
+        items,
+        [
+            ("water", "Water source", 3),
+            ("potato", "A tuber", 2),
+            ("oak_slab", "Oak Slab", 2),
+            ("beetroot_seeds", "Root", 2),
+            ("carrot", "Root", 2),
+            ("lava", "Lava source", 1),
+        ]
+    );
+    let raw: Vec<_> = list
+        .resources
+        .iter()
+        .map(|row| (row.id.as_str(), row.total))
+        .collect();
+    assert_eq!(
+        raw,
+        [
+            ("water", Some(3)),
+            ("potato", Some(2)),
+            ("beetroot_seeds", Some(2)),
+            ("carrot", Some(2)),
+            ("lava", Some(1)),
+            ("oak_slab", None),
+        ]
+    );
+}
+
+#[test]
 fn sources_survival_unknown_and_cycling() {
     let g = game();
     let v = volume(
@@ -404,6 +665,7 @@ fn sources_survival_unknown_and_cycling() {
             (Waterlogged, 2)
         ]
     );
+    assert!(!r.notices[0].multiple);
     for (after, key) in [(3, 5), (5, 3)] {
         let r = materials::count(
             &v,

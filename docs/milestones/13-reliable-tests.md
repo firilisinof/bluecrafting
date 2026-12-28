@@ -203,3 +203,8 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 
 - The [NBT test](../../crates/minecraft/src/nbt.rs) reads 262,144 byte entries and rejects a declaration of 262,145 before reading the payload. Lowering or raising the limit by one passed before this change. Each now fails the test. All 54 regular tests in `cargo test --locked -p minecraft` passed. Three client audits require local files.
 - Replayed the remaining server changes in separate scratch builds. The [library tests](../../apps/server/src/library/tests.rs) caught removal of the build ID comparison, the occupied size comparison and the revision token condition in the update.
+
+### M13.5 / 2026-12-28 / Placement rules
+
+- The [placement tests](../../crates/materials/tests/placements.rs) check six directions for both piston types and four for beds. Removing either part must leave one item and a split notice at the remaining position. Other cases cover mismatched neighbors, mature pitcher crops, wall moss without its base, stacked candles, fluids and planting supplies.
+- Checked source labels and the order of both lists with tied quantities, repeated names and a missing conversion. All 32 regular tests in `cargo test --locked -p materials` passed, as did Clippy. The new mutation score still needs a full run.
