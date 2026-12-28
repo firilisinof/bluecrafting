@@ -191,6 +191,7 @@ pub(super) fn parse<'a>(files: impl Iterator<Item = (&'a str, &'a [u8])>) -> Boo
             || matches!(kind, "crafting_decorated_pot" | "smithing_trim")
         {
             book.dynamic += 1;
+            book.special.insert(kind.to_string());
             continue;
         }
         if let Some((output, recipe)) = fixed(key, kind, &r, &mut tags)

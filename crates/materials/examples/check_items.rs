@@ -1,6 +1,7 @@
 // audit the real local archive separately from the distributable fixtures
 use anyhow::{Context, Result, ensure};
 use blueprint::{Bounds, MaterialRequest, NoticeKind, Selection, State, Volume};
+use materials::recipe::{Book, Source};
 use minecraft::assets::GameData;
 use std::{env, path::Path};
 
@@ -78,6 +79,20 @@ fn main() -> Result<()> {
     );
     println!("Survival limitations {unsupported:?}");
     let names: Vec<_> = distinct.into_iter().collect();
+    let graph = Book::read(&game).defaults();
+    let mut unresolved = Vec::new();
+    for id in &names {
+        match graph.source(id) {
+            Source::Cycle => anyhow::bail!("Unresolved recipe cycle for {id}"),
+            Source::Missing => unresolved.push(id.as_str()),
+            _ => (),
+        }
+    }
+    println!("Items without a known conversion {unresolved:?}");
+    ensure!(
+        unresolved == ["chipped_anvil", "damaged_anvil"],
+        "Unexpected coverage for the Java 1.21 recipes"
+    );
     let mut missing = Vec::new();
     for group in names.chunks(32) {
         let models = game.inventory(group)?;

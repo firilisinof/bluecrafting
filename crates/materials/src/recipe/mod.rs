@@ -1,5 +1,6 @@
 //! Local Java recipes, and the dependency order for a fixed choice of conversions.
 
+mod defaults;
 mod graph;
 mod read;
 
@@ -32,6 +33,7 @@ pub struct Recipe {
 pub struct Book {
     pub choices: BTreeMap<String, Vec<Recipe>>,
     pub dynamic: usize,
+    special: std::collections::BTreeSet<String>,
     pub invalid: usize,
 }
 

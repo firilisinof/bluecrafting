@@ -41,13 +41,24 @@ Count the finished item for decorated blocks. This list covers the placed banner
 
 Show one list of resources to gather, each with a 3D icon, a name and a total. Calculate with default recipes. Do not show recipes, steps, leftovers or fuel labels, as recorded in [D15](../decisions/README.md#d15-show-raw-totals-from-default-recipes). Show `?` in place of the total for an item without a known recipe.
 
-### Proposed calculation policy
+### Calculation policy
 
 1. Start with no stock. Plan the selected scope together so shared ingredient demand consumes existing surplus before another batch runs.
 2. Round production up to whole batches. When an item has several recipes, prefer the crafting table over the stonecutter. Use the furnace where an item needs smelting.
 3. Smelt with coal, one per eight items. Combine all smelting in the scope before rounding up. List coal as a resource like any other.
 4. Stop at known base resources. Detect cycles such as iron ingots converting to blocks and back. Flag items without a known recipe instead of recursing indefinitely.
 5. Recompute when the selection or layer changes. The whole build can cost less than the sum of independent layer plans due to rounding.
+
+### Choosing a conversion
+
+Java 1.21 has no recipe popularity data. These are fixed planning assumptions under [D15](../decisions/README.md#d15-show-raw-totals-from-default-recipes). The player does not need to choose them.
+
+- Stop at [gathered items](../../crates/materials/src/recipe/gather.txt), plus coral, pottery sherd and template families. These include mined andesite, diorite, granite, quartz, redstone and coal, harvested wheat, white wool, leather and honey bottles. Gather the template for each smithing operation. Duplication would assume an existing template. Include source fluids and filled buckets as requested by the placement count.
+- Use the crafting table before the furnace, smithing table and stonecutter. Prefer a recipe whose ID matches the output. For iron, copper and gold ingots smelt the raw metal. Smelt kelp for dried kelp. Craft nuggets from ingots. Never use a smoker, blast furnace, campfire or salvaged equipment in place of the furnace.
+- For sugar use sugar cane, for red dye a poppy and for light gray dye an oxeye daisy. For other ties choose the first recipe ID alphabetically. This picks moss blocks for mossy stone, oak planks for ordinary sticks through the two-plank recipe, and the matching wool for beds and carpets.
+- For interchangeable slots choose oak logs, planks or slabs, white wool, coal, sand, cobblestone, soul sand and unstripped logs or stems of the required wood. Choose a plain block for bamboo, quartz, purpur, sandstone, red sandstone and copper alternatives. Break any remaining tie by item ID. The [preference order](../../crates/materials/src/recipe/defaults.rs) is independent of archive and tag order. For example, a chiseled sandstone input would lead from a slab back to itself.
+- Treat [hardening concrete powder](https://www.minecraft.net/en-us/article/concrete-powder), [stripping logs](https://www.minecraft.net/en-us/article/java-devs-talk-update-aquatic), stems and [bamboo blocks](https://www.minecraft.net/en-us/article/trails-tales-update-out-today-java), [carving pumpkins](https://www.minecraft.net/en-us/article/update-aquatic-out-java) and [oxidizing copper](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21) blocks, doors and trapdoors as one-for-one changes in the world. Exclude reusable tools, the water used for hardening and waiting time.
+- Two special handlers have a fixed default here. Dye a [shulker box](https://www.minecraft.net/en-us/article/block-week--shulker-box) with one dye. Use four bricks for a [decorated pot](https://www.minecraft.net/en-us/article/decorated-pot) without pricing cosmetic sherds. Other dynamic or missing conversions and cycles are unknown unless the item is a gathering stop. This includes chipped and damaged anvils.
 
 ## Verification cases
 
