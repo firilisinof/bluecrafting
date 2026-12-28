@@ -6,7 +6,7 @@ The player locates the build, reviews a suggested selection in 3D and corrects i
 
 ## Propose heights
 
-On the map, suggest heights when the player completes a drag or pauses after a valid polygon. Sample only columns inside the footprint. A new outline cancels the last scan. Keep each typed height until the player clears the footprint, including after Back. A reply cannot insert text into a focused field. An unreadable or empty outline leaves the fields available for manual entry.
+On the map, suggest heights when the player completes a rectangle or pauses after a valid polygon. Sample only columns inside the footprint. A new outline cancels the last scan. Keep each typed height across redraws and Back. Clearing one field restores its suggestion for the current outline. Clearing the footprint resets both fields. A reply can show a suggestion in an empty focused field as a placeholder. Continue uses that value without waiting for the field to lose focus. Typing replaces the suggestion. An unreadable or empty outline leaves the fields available for manual entry.
 
 For each column record the highest surface with at least four continuous blocks of natural material beneath or including it. Use the 20th percentile of these elevations as ground. This leaves room for downhill entrances while ignoring isolated shafts. Follow connected construction downward from ground level or one above. Allow a one-block step and follow each adjoining floor sideways. Include the stone beneath basement walls.
 

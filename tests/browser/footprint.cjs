@@ -46,7 +46,7 @@ test(async ({dir,pageFor})=>{
         assert.equal(await size.innerText(),'X -17 to 16 Z -16 to 1 34 × 18 × 84')
         await drag([624,338],[710,494])
         assert.equal(await size.innerText(),'X 11 to 40 Z 14 to 66 30 × 53 × 84')
-        for(const value of ['-65','320','','3.2','twenty']){
+        for(const value of ['-65','320','-','3.2','twenty']){
             await top.fill(value)
             assert.equal(await submit.isDisabled(),true)
             assert.equal(await page.locator('.crop-error').isVisible(),true)

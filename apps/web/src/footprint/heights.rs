@@ -13,7 +13,8 @@ pub struct Heights {
     pub error: RwSignal<Option<String>>,
     request: StoredValue<Option<AbortController>, LocalStorage>,
     focused: StoredValue<Option<usize>>,
-    deferred: StoredValue<Option<i32>>,
+    suggested: RwSignal<Option<[i32; 2]>>,
+    rescan: RwSignal<()>,
 }
 
 impl Heights {
@@ -25,7 +26,8 @@ impl Heights {
             error: RwSignal::new(None),
             request: StoredValue::new_local(None),
             focused: StoredValue::new(None),
-            deferred: StoredValue::new(None),
+            suggested: RwSignal::new(None),
+            rescan: RwSignal::new(()),
         }
     }
 
@@ -42,22 +44,43 @@ impl Heights {
     }
 
     pub fn blur(self, i: usize) {
+        // submitting with Enter can remove the map before the browser dispatches blur
+        if self.fields[i].is_disposed() {
+            return;
+        }
         self.focused.set_value(None);
-        if let Some(y) = self.deferred.get_value() {
-            self.fields[i].set(y.to_string());
-            self.deferred.set_value(None);
-            self.pending.set(false);
+        if self.fields[i].with_untracked(String::is_empty)
+            && let Some(pair) = self.suggested.get_untracked()
+        {
+            self.fields[i].set(pair[i].to_string());
+        }
+    }
+
+    pub fn placeholder(self, i: usize) -> String {
+        self.suggested
+            .get()
+            .map_or_else(|| "Auto".to_owned(), |pair| pair[i].to_string())
+    }
+
+    pub fn value(self, i: usize) -> String {
+        let text = self.fields[i].get();
+        if text.is_empty()
+            && let Some(pair) = self.suggested.get()
+        {
+            pair[i].to_string()
+        } else {
+            text
         }
     }
 
     pub fn edit(self, i: usize, value: String) {
-        self.manual.update_value(|flags| flags[i] = true);
-        self.fields[i].set(value);
-        if self.deferred.get_value().is_some() {
-            self.deferred.set_value(None);
-            self.pending.set(false);
-        }
-        if self.manual.get_value() == [true; 2] {
+        let empty = value.trim().is_empty();
+        self.manual.update_value(|flags| flags[i] = !empty);
+        self.fields[i].set(if empty { String::new() } else { value });
+        if empty && self.suggested.get_untracked().is_none() && !self.pending.get_untracked() {
+            // a restored draft or a canceled scan can have two typed heights and no suggestion
+            self.rescan.set(());
+        } else if self.manual.get_value() == [true; 2] {
             self.abort();
             self.pending.set(false);
             self.error.set(None);
@@ -73,13 +96,14 @@ impl Heights {
     ) {
         on_cleanup(move || self.abort());
         Effect::new(move |last: Option<()>| {
+            self.rescan.get();
             let drawing = selecting.get();
             let shape = footprint.shape();
             if restored && last.is_none() {
                 return;
             }
             self.abort();
-            self.deferred.set_value(None);
+            self.suggested.set(None);
             self.error.set(None);
             let manual = self.manual.get_value();
             for (field, fixed) in self.fields.into_iter().zip(manual) {
@@ -132,22 +156,18 @@ impl Heights {
             self.request.set_value(None);
             match result {
                 Ok(pair) => {
+                    self.suggested.set(Some(pair));
                     let fixed = self.manual.get_value();
                     for (i, y) in pair.into_iter().enumerate() {
-                        if fixed[i] {
-                            continue;
-                        }
-                        // do not insert text between focus and the player's first keystroke
-                        if self.focused.get_value() == Some(i) {
-                            self.deferred.set_value(Some(y));
-                        } else {
+                        // a focused field shows its suggestion as a placeholder until blur
+                        if !fixed[i] && self.focused.get_value() != Some(i) {
                             self.fields[i].set(y.to_string());
                         }
                     }
                 }
                 Err(message) => self.error.set(Some(message)),
             }
-            self.pending.set(self.deferred.get_value().is_some());
+            self.pending.set(false);
         });
     }
 }

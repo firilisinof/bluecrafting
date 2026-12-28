@@ -65,8 +65,17 @@ async function map(page){
     focused()
     await page.waitForFunction(()=>document.querySelector('input[aria-label=Top]').value==='8')
     assert.equal(await field(page,'Bottom').inputValue(),'')
+    assert.equal(await field(page,'Bottom').getAttribute('placeholder'),'-3')
+    assert.ok(await button(page,'Continue').isEnabled())
+    assert.match(await page.locator('.crop-summary').innerText(),/11 × 11 × 12$/)
+    await shot(page,'heights-focused')
     await page.keyboard.type('-6')
     assert.equal(await field(page,'Bottom').inputValue(),'-6')
+    await field(page,'Bottom').fill('')
+    assert.ok(await button(page,'Continue').isEnabled())
+    await page.keyboard.press('Tab')
+    assert.equal(await field(page,'Bottom').inputValue(),'-3')
+    await propose(page,east,[9,21])
     await button(page,'Clear footprint').click()
     const blur=await delayed(page)
     await field(page,'Top').focus()
@@ -109,7 +118,29 @@ async function map(page){
     assert.equal(await field(page,'Bottom').inputValue(),'-3')
     assert.equal(await field(page,'Top').inputValue(),'11')
     await propose(page,east,[9,11])
-    console.log('Basement, hillside, anchor height, redraw, late replies, manual edits, Back, limits and recovery passed')
+    await field(page,'Bottom').fill('7')
+    await propose(page,west,[7,11])
+    // a redraw with both fields fixed has no cached heights for this outline
+    const [scan]=await Promise.all([
+        page.waitForResponse('**/heights'),
+        field(page,'Top').fill(''),
+    ])
+    assert.deepEqual(await scan.json(),[-3,8])
+    await page.locator('.crop-tools button[type=submit]:enabled').waitFor()
+    assert.equal(await field(page,'Top').getAttribute('placeholder'),'8')
+    assert.equal(await field(page,'Bottom').inputValue(),'7')
+    const [fresh]=await Promise.all([
+        page.waitForResponse('**/data'),
+        page.keyboard.press('Enter'),
+    ])
+    const packet=await fresh.body()
+    assert.deepEqual(JSON.parse(packet.subarray(4,4+packet.readUInt32LE(0))).bounds,{min:[-13,7,-5],max:[-3,8,5]})
+    await ready3d(page)
+    await button(page,'← Back').click()
+    await ready(page)
+    assert.equal(await field(page,'Top').inputValue(),'8')
+    await propose(page,east,[7,21])
+    console.log('Basement, hillside, anchor height, redraw, late replies, clearing a height, focused submit, Back, limits and recovery passed')
 }
 
 async function expectLayer(page,n,total){

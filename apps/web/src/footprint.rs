@@ -72,8 +72,8 @@ impl Footprint {
         Ok(Bounds::from_corners(
             a,
             b,
-            parse(self.heights.fields[0].get())?,
-            parse(self.heights.fields[1].get())?,
+            parse(self.heights.value(0))?,
+            parse(self.heights.value(1))?,
         ))
     }
 
@@ -186,10 +186,10 @@ pub fn CropTools(
         <form class="crop-tools" hidden=move ||footprint.extent().is_none() on:submit=submit>
             <output class="crop-summary" title="Width × depth × height in blocks">{move ||crate::details(footprint.summary())}</output>
             <div class="row">
-                <label>"Bottom"<input aria-label="Bottom" autocomplete="off" inputmode="numeric" placeholder="Auto" prop:value=move ||bottom.get()
+                <label>"Bottom"<input aria-label="Bottom" autocomplete="off" inputmode="numeric" placeholder=move||heights.placeholder(0) prop:value=move ||bottom.get()
                     on:focus=move |_|heights.focus(0) on:blur=move |_|heights.blur(0)
                     on:input=move |e|heights.edit(0,event_target_value(&e))/></label>
-                <label>"Top"<input aria-label="Top" autocomplete="off" inputmode="numeric" placeholder="Auto" prop:value=move ||top.get()
+                <label>"Top"<input aria-label="Top" autocomplete="off" inputmode="numeric" placeholder=move||heights.placeholder(1) prop:value=move ||top.get()
                     on:focus=move |_|heights.focus(1) on:blur=move |_|heights.blur(1)
                     on:input=move |e|heights.edit(1,event_target_value(&e))/></label>
                 <label><input type="checkbox" prop:checked=move ||detect.get()
