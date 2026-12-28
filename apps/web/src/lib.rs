@@ -1,5 +1,6 @@
 #![cfg(target_arch = "wasm32")]
 
+mod canvas;
 mod crop;
 mod focus;
 mod footprint;

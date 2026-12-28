@@ -83,3 +83,11 @@ On `6511cab` the chooser test still pressed Tab to reach the first world. With t
 U08. An empty focused field now shows the suggested height as a placeholder. Continue uses the suggestion immediately. Clearing one typed value restores that side of the estimate. A redraw with two manual heights skips the scan until a field is cleared.
 
 The new [height test](../../tests/browser/heights.cjs) found a second issue. Enter could remove the map before the browser sent the field its blur event. The handler now ignores that event after the map closes. With Bottom fixed at 7, clearing Top on a new outline suggested 8. Enter produced exactly Y 7 through 8 in the crop returned by the server. After Back, a redraw kept 7 and updated Top to 21. The keyboard checks showed 7 × 6 × 6 on Harbor Gate both while focused and after clearing. Reviewed 40 relevant screenshots at the four sizes. Eight browser scenarios plus the keyboard checks, 184 Rust tests, formatting and both Clippy checks passed. Next, let a keyboard draw on the map.
+
+### M11.3 Map selection and contrast, 2026-12-28
+
+U01, U09, U10 and the map part of U16. Tab visits Library, X and Z, the shape controls and the map in order. With the map focused, arrows move the center one block, Shift moves ten, plus and minus zoom and Enter sets each corner. Escape restores the previous rectangle. Backspace removes a polygon point. A crosshair and key hints appear for keyboard use. The normal pointer hints still fit on one line.
+
+The [keyboard walkthrough](../../tests/browser/keyboard.cjs) reached the editor from launch with a 7 × 6 × 6 crop at all four sizes. It exposed a lingering polygon after switching to a rectangle, and Tab leaving the app at the game file request. The polygon now hides and Choose its file takes focus. Checked the switch with keyboard and mouse. Reviewed the four sizes including the game file prompts, mixed worlds, snow, a failed crop and the empty editor.
+
+Sampled the composed pixels at 820 × 610. Against RGB 6, 20, 47, the snow measured 12.31 to 1, the amber focus mark 13.53 to 1 and the polygon edge and points 16.23 to 1. The keyboard test also checks contrast. The three hosted browser scripts, the academy map and footprint scripts, the game file, focus and polygon scripts, 188 Rust tests, formatting and both Clippy checks passed. Next, pick and navigate in 3D by keyboard.

@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use blueprint::{Bounds, ChunkIssue, EMPTY, TILE, TILE_AREA, UNGENERATED, UNREADABLE};
+use blueprint::{Bounds, ChunkIssue, EMPTY, TILE, TILE_AREA, UNGENERATED, UNREADABLE, WORLD_LIMIT};
 use gloo_net::http::Request;
 use leptos::{ev, html, prelude::*, task::spawn_local};
 use renderer::{MapGpu, MapView, Tile, parse_location};
@@ -9,8 +9,9 @@ use web_sys::{PointerEvent, WheelEvent};
 
 use crate::{
     Page, Ui, World,
+    canvas::{self, Crosshair},
     crop::Crop,
-    footprint::{CropTools, Footprint},
+    footprint::{CropTools, Drawing, Footprint, ShapeTools},
     send,
 };
 
@@ -233,6 +234,56 @@ impl Map {
         self.refresh();
     }
 
+    fn key(self, footprint: Footprint, e: &ev::KeyboardEvent) -> bool {
+        let drawing = footprint.drawing.get_untracked();
+        if !canvas::shortcuts(e) || matches!(drawing, Some(Drawing::Drag)) {
+            return false;
+        }
+        let view = self.view.get_untracked();
+        let center = Footprint::point(view, view.midpoint());
+        let polygon = footprint.polygon.get_untracked();
+        match e.key().as_str() {
+            "+" | "=" => self.zoom(view.midpoint(), 4. / 3.),
+            "-" => self.zoom(view.midpoint(), 0.75),
+            "Enter" | " " => {
+                if !e.repeat() {
+                    if polygon {
+                        footprint.place(center);
+                    } else if drawing.is_some() {
+                        footprint.drawing.set(None);
+                    } else {
+                        let previous = footprint.corners.get_untracked();
+                        footprint.drawing.set(Some(Drawing::Keyboard { previous }));
+                        footprint.corners.set(Some([center; 2]));
+                    }
+                }
+            }
+            "Backspace" | "Delete" if polygon => footprint.undo_point(),
+            "Escape" => {
+                if let Some(Drawing::Keyboard { previous }) = drawing {
+                    footprint.corners.set(previous);
+                    footprint.drawing.set(None);
+                }
+            }
+            key => {
+                let Some(step) = canvas::arrows(key) else {
+                    return false;
+                };
+                let n = if e.shift_key() { 10 } else { 1 };
+                let point = std::array::from_fn(|i| {
+                    (center[i] + n * step[i]).clamp(-WORLD_LIMIT, WORLD_LIMIT)
+                });
+                self.view.update(|v| v.jump(point));
+                if drawing.is_some() {
+                    footprint.extend(point);
+                }
+                self.refresh();
+            }
+        }
+        e.prevent_default();
+        true
+    }
+
     fn resize(self, canvas: NodeRef<html::Canvas>) {
         if let Some(area) = canvas.get_untracked() {
             let rect = area.get_bounding_client_rect();
@@ -281,7 +332,7 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
     };
     let footprint = Footprint::new();
     let crop = Crop::new(ui, world.index);
-    let selecting = RwSignal::new(false);
+    let drawing = footprint.drawing;
     let pan = RwSignal::new(None::<[f64; 2]>);
     let cursor = RwSignal::new(None::<[f64; 2]>);
     let field = RwSignal::new(String::new());
@@ -304,7 +355,6 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
     }
     footprint.heights.watch(
         footprint,
-        selecting,
         world.draft.is_some(),
         format!(
             "/api/worlds/{}/{}/heights",
@@ -411,8 +461,17 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
         view.update(|v| v.jump(point));
         map.refresh();
     };
+    let finish_keys = move || {
+        if matches!(
+            drawing.try_get_untracked().flatten(),
+            Some(Drawing::Keyboard { .. })
+        ) {
+            drawing.set(None);
+        }
+    };
     let point = |e: &PointerEvent| [f64::from(e.offset_x()), f64::from(e.offset_y())];
     let down = move |e: PointerEvent| {
+        finish_keys();
         if let Some(el) = canvas.get_untracked() {
             let _ = el.set_pointer_capture(e.pointer_id());
         }
@@ -422,7 +481,7 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
             if footprint.polygon.get_untracked() {
                 footprint.place(point);
             } else {
-                selecting.set(true);
+                drawing.set(Some(Drawing::Drag));
                 footprint.corners.set(Some([point; 2]));
             }
         } else {
@@ -432,13 +491,8 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
     let motion = move |e: PointerEvent| {
         let p = point(&e);
         cursor.set(Some(p));
-        if selecting.get_untracked() {
-            let end = Footprint::point(view.get_untracked(), p);
-            footprint.corners.update(|v| {
-                if let Some(corners) = v {
-                    corners[1] = end
-                }
-            });
+        if matches!(drawing.get_untracked(), Some(Drawing::Drag)) {
+            footprint.extend(Footprint::point(view.get_untracked(), p));
         } else if let Some(start) = pan.get_untracked() {
             pan.set(Some(p));
             view.update(|v| v.pan([p[0] - start[0], p[1] - start[1]]));
@@ -447,10 +501,13 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
     };
     let end = move |_: PointerEvent| {
         pan.set(None);
-        selecting.set(false)
+        if matches!(drawing.get_untracked(), Some(Drawing::Drag)) {
+            drawing.set(None);
+        }
     };
     let wheel = move |e: WheelEvent| {
         e.prevent_default();
+        finish_keys();
         map.zoom(
             [f64::from(e.offset_x()), f64::from(e.offset_y())],
             (-e.delta_y() * 0.0025).clamp(-1., 1.).exp(),
@@ -476,11 +533,22 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
             <span class="world-name" title=title>{world.info.name}</span>
         </header>
         <section class="stage map-stage">
-            <canvas node_ref=canvas aria-label="World map" class:dragging=move ||pan.get().is_some()
+            <form class="jump" on:submit=jump>
+                <input aria-label="X, Z" placeholder="X, Z" autocomplete="off" prop:value=move ||field.get()
+                    aria-invalid=move ||invalid.get().to_string()
+                    on:input=move |e|{field.set(event_target_value(&e));invalid.set(false);}/>
+                <p hidden=move ||!invalid.get() role="alert">"Enter X, Z between -29999984 and 29999984."</p>
+            </form>
+            <ShapeTools footprint/>
+            <span id="map-keys" hidden>"Arrows move one block. Hold Shift to move ten. Plus and minus zoom. Enter sets a corner. Escape cancels a rectangle. Backspace removes the last polygon point."</span>
+            <canvas node_ref=canvas aria-label="World map" tabindex="0" role="application" aria-describedby="map-keys" class:dragging=move ||pan.get().is_some()
+                on:keydown=move |e|if pan.get_untracked().is_none() && map.key(footprint,&e){cursor.set(None)}
+                on:focus=move |_|cursor.set(None) on:blur=move |_|finish_keys()
                 on:pointerdown=down on:pointermove=motion on:pointerup=end
                 on:pointercancel=end on:pointerleave=move |_|cursor.set(None)
                 on:contextmenu=move |e|e.prevent_default() on:wheel=wheel/>
             <CropTools footprint view proceed=Callback::new(move |bounds|crop.start(bounds))/>
+            <div class="crosshair" aria-hidden="true" hidden=move ||cursor.get().is_some()><Crosshair/></div>
             <div class="crop-result row" hidden=move ||crop.progress.get().is_none()>
                 <span>"Reading selection"</span>
                 <progress aria-label="Reading selection" max="100" value=move ||crop.progress.get().unwrap_or_default()></progress>
@@ -492,12 +560,6 @@ pub fn MapScreen(ui: Ui, world: World) -> impl IntoView {
                 <button on:click=move |_|crop.cancel()>"Adjust"</button>
                 <button on:click=move |e|{crop.cancel();ui.open(e)}>"Choose another"</button>
             </div>
-            <form class="jump" on:submit=jump>
-                <input aria-label="X, Z" placeholder="X, Z" autocomplete="off" prop:value=move ||field.get()
-                    aria-invalid=move ||invalid.get().to_string()
-                    on:input=move |e|{field.set(event_target_value(&e));invalid.set(false);}/>
-                <p hidden=move ||!invalid.get() role="alert">"Enter X, Z between -29999984 and 29999984."</p>
-            </form>
             <div class="map-warning row" role="alert" hidden=move ||warning.get().is_none() || crop.progress.get().is_some() || crop.error.get().is_some()>
                 <span>{hovered_warning}</span>
                 <button on:click=move |_|map.retry()>"Retry"</button>

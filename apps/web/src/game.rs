@@ -130,7 +130,7 @@ pub fn GameGate(ui: Ui, project: Arc<Project>) -> impl IntoView {
                 }}
                 <div class="row">
                     <button on:click=back.clone()>"← Back"</button>
-                    <button class="primary" on:click=move |_|setup.check(true)>"Choose its file"</button>
+                    <button node_ref=crate::focus::initial_button() class="primary" on:click=move |_|setup.check(true)>"Choose its file"</button>
                 </div>
             </section>
         }.into_any(),

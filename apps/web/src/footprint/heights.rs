@@ -87,17 +87,11 @@ impl Heights {
         }
     }
 
-    pub fn watch(
-        self,
-        footprint: Footprint,
-        selecting: RwSignal<bool>,
-        restored: bool,
-        path: String,
-    ) {
+    pub fn watch(self, footprint: Footprint, restored: bool, path: String) {
         on_cleanup(move || self.abort());
         Effect::new(move |last: Option<()>| {
             self.rescan.get();
-            let drawing = selecting.get();
+            let drawing = footprint.drawing.get().is_some();
             let shape = footprint.shape();
             if restored && last.is_none() {
                 return;

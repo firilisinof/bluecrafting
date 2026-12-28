@@ -2,6 +2,14 @@ use leptos::{ev, prelude::*};
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement};
 
+pub fn initial_button() -> NodeRef<leptos::html::Button> {
+    let node = NodeRef::<leptos::html::Button>::new();
+    node.on_load(|el| {
+        let _ = el.focus();
+    });
+    node
+}
+
 pub fn button(event: &ev::MouseEvent) -> Option<HtmlElement> {
     event_target::<Element>(event)
         .closest("button")

@@ -9,10 +9,17 @@ use renderer::{MapView, Tile};
 pub type Outline = (Bounds, Vec<Tile>);
 
 #[derive(Clone, Copy)]
+pub enum Drawing {
+    Drag,
+    Keyboard { previous: Option<[Tile; 2]> },
+}
+
+#[derive(Clone, Copy)]
 pub struct Footprint {
     pub polygon: RwSignal<bool>,
     pub points: RwSignal<Vec<Tile>>,
     pub corners: RwSignal<Option<[Tile; 2]>>,
+    pub drawing: RwSignal<Option<Drawing>>,
     pub heights: Heights,
     pub detect: RwSignal<bool>,
 }
@@ -23,6 +30,7 @@ impl Footprint {
             polygon: RwSignal::new(false),
             points: RwSignal::new(Vec::new()),
             corners: RwSignal::new(None),
+            drawing: RwSignal::new(None),
             heights: Heights::new(),
             detect: RwSignal::new(true),
         }
@@ -31,6 +39,20 @@ impl Footprint {
     pub fn point(view: MapView, pixel: [f64; 2]) -> Tile {
         view.world(pixel)
             .map(|p| (p.floor() as i32).clamp(-WORLD_LIMIT, WORLD_LIMIT))
+    }
+
+    pub fn extend(self, point: Tile) {
+        self.corners.update(|v| {
+            if let Some(corners) = v {
+                corners[1] = point;
+            }
+        });
+    }
+
+    pub fn undo_point(self) {
+        self.points.update(|p| {
+            p.pop();
+        });
     }
 
     pub fn place(self, p: Tile) {
@@ -92,6 +114,9 @@ impl Footprint {
 
     pub fn valid(self) -> Result<Outline, &'static str> {
         let (_, points) = self.shape()?;
+        if matches!(self.drawing.get(), Some(Drawing::Keyboard { .. })) {
+            return Err("Enter to finish");
+        }
         if self.heights.pending.get() {
             return Err("Finding heights…");
         }
@@ -133,7 +158,9 @@ impl Footprint {
             parts.push(format!("{n} corners"));
         }
         parts.extend([format!("X {x} to {u}"), format!("Z {z} to {v}")]);
-        if self.heights.pending.get() {
+        if matches!(self.drawing.get(), Some(Drawing::Keyboard { .. })) {
+            parts.push("Enter to finish".into());
+        } else if self.heights.pending.get() {
             parts.push("Finding heights…".into());
         } else if let Ok(bounds) = self.bounds()
             && bounds.max[1] >= bounds.min[1]
@@ -142,6 +169,19 @@ impl Footprint {
             parts.push(format!("{w} × {d} × {h}"));
         }
         parts
+    }
+}
+
+#[component]
+pub fn ShapeTools(footprint: Footprint) -> impl IntoView {
+    let polygon = footprint.polygon;
+    view! {
+        <div class="row shape-tools">
+            <button hidden=move||!polygon.get()||footprint.points.with(Vec::is_empty)
+                on:click=move|_|footprint.undo_point()>"Undo point"</button>
+            <button aria-pressed=move||polygon.get().to_string() title="Select a polygon with clicks or Enter"
+                on:click=move|_|polygon.update(|v| *v = !*v)>"Polygon"</button>
+        </div>
     }
 }
 
@@ -170,18 +210,15 @@ pub fn CropTools(
             <i/><i/><i/><i/>
         </div>
         <Polygon footprint view/>
-        <div class="row shape-tools">
-            <button hidden=move||!polygon.get()||points.with(Vec::is_empty)
-                on:click=move|_|points.update(|p|{p.pop();})>"Undo point"</button>
-            <button aria-pressed=move||polygon.get().to_string() title="Select a polygon with clicks"
-                on:click=move|_|polygon.update(|v| *v = !*v)>"Polygon"</button>
-        </div>
         <small class="map-hint" hidden=move ||footprint.extent().is_some()>
             {move||crate::details(if polygon.get(){
                 ["Click corners","Continue closes the polygon",""]
             }else{
                 ["Drag to select","Shift-drag to pan","Scroll to zoom"]
             })}
+        </small>
+        <small class="key-hint" hidden=move ||footprint.extent().is_some()>
+            {move||crate::details(["Arrows to move","Enter to set a corner","Plus or minus to zoom"])}
         </small>
         <form class="crop-tools" hidden=move ||footprint.extent().is_none() on:submit=submit>
             <output class="crop-summary" title="Width × depth × height in blocks">{move ||crate::details(footprint.summary())}</output>
@@ -197,7 +234,7 @@ pub fn CropTools(
                 <button class="primary" type="submit" disabled=move ||footprint.valid().is_err()>"Continue"</button>
                 <button type="button" class="dismiss" aria-label="Clear footprint" title="Clear footprint" on:click=move |_|footprint.clear()>"×"</button>
             </div>
-            <p class="crop-error" role="alert" hidden=move ||heights.pending.get()||footprint.valid().is_ok()||polygon.get()&&points.with(|p|p.len()<3)>{move ||heights.error.get().or_else(|| footprint.valid().err().map(str::to_owned))}</p>
+            <p class="crop-error" role="alert" hidden=move ||footprint.drawing.get().is_some()||heights.pending.get()||footprint.valid().is_ok()||polygon.get()&&points.with(|p|p.len()<3)>{move ||heights.error.get().or_else(|| footprint.valid().err().map(str::to_owned))}</p>
         </form>
     }
 }
@@ -276,8 +313,9 @@ fn Polygon(footprint: Footprint, view: RwSignal<MapView>) -> impl IntoView {
         (line, marks, shade)
     });
     view! {
-        <svg class="polygon" aria-hidden="true" attr:hidden=move||!footprint.polygon.get()>
+        <svg class="polygon" aria-hidden="true" style:display=move||(!footprint.polygon.get()).then_some("none")>
             <path class="shade" d=move||paths.with(|p|p.2.clone())/>
+            <path class="edge-back" d=move||paths.with(|p|p.0.clone())/>
             <path class="edge" d=move||paths.with(|p|p.0.clone())/>
             <path class="vertices" d=move||paths.with(|p|p.1.clone())/>
         </svg>
