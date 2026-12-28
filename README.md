@@ -6,7 +6,7 @@
 
 Found a castle you want to rebuild in survival? Open the world, draw a box around the castle and keep it as a blueprint. You get a 3D model to walk through layer by layer and a list of everything to gather.
 
-It runs on your Mac and opens in your browser. Worlds are opened read-only and nothing is uploaded.
+[Run Bluecrafting on your Mac](#set-up-once). It reads worlds without changing them. After setup you can build offline. Nothing is uploaded.
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. This repository contains no game files.
 
@@ -42,13 +42,40 @@ Saved builds open without the original world.
 
 ## Set up once
 
-Before you start, check that you have the following.
+The Mac app needs macOS 26 or newer and WebGPU. Have a save folder or ZIP from a [supported Java release](docs/specifications/world-import.md#supported-java-releases) and the matching client JAR from your own copy of the game.
 
-- macOS with the Xcode command line tools (`xcode-select --install`)
-- Rust stable with Cargo and rustup
-- a browser with WebGPU, such as Chrome
-- a world saved in a [supported Java release](docs/specifications/world-import.md#supported-java-releases)
-- the matching client JAR from your own copy of the game, for textures, names and recipes
+### Run with Nix on Apple silicon
+
+With [Nix](https://nix.dev/install-nix) and the [`nix-command` and `flakes` features](https://nix.dev/concepts/flakes.html) enabled, run the current code from GitHub.
+
+```sh
+nix run github:firilisinof/bluecrafting
+```
+
+The first run downloads the tools and builds from source. Allow several minutes. To keep the app in your own Applications folder, quit Bluecrafting and run the following once. This uses a separate Nix profile. If `~/Applications/Bluecrafting.app` already exists, skip the link step until you choose which installation to keep.
+
+```sh
+profile="$HOME/.local/state/bluecrafting/profile"
+mkdir -p "$(dirname "$profile")" "$HOME/Applications"
+nix profile add --profile "$profile" github:firilisinof/bluecrafting#bluecrafting
+ln -s "$profile/Applications/Bluecrafting.app" "$HOME/Applications/"
+```
+
+Open **Bluecrafting** from `~/Applications` in Finder. See [updating or removing the app](docs/mac.md#update-or-remove-the-nix-app).
+
+### Homebrew
+
+The [local cask](docs/mac.md#test-homebrew-locally) is ready for package testing. Homebrew quarantines the app, and Gatekeeper rejects the unsigned build. Installing a prebuilt app for everyday use needs a **future signed and notarized release**. There is no public tap.
+
+### Open your world
+
+Click **Open a world**. The first 3D preview for each version asks for its client JAR to read textures, names and recipes. The app keeps builds and cached game resources in `~/Library/Application Support/Bluecrafting`. To [bring over an existing library](docs/guide.md#bring-your-previous-builds-to-the-mac-app), choose **File → Import Library…**.
+
+The [user guide](docs/guide.md) covers every tool, [keyboard controls](docs/guide.md#keyboard-controls), saving and backups.
+
+## Build from source
+
+For development, install the Xcode command line tools (`xcode-select --install`) and Rust stable with Cargo and rustup. The Mac build also uses Python 3.9 or newer.
 
 ```sh
 git clone https://github.com/firilisinof/bluecrafting.git
@@ -56,19 +83,19 @@ cd bluecrafting
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version '=0.2.131' --bin wasm-bindgen --locked
 cargo fetch --locked
+./scripts/build-mac.sh
+open target/release/bundle/macos/Bluecrafting.app
 ```
 
-## Run locally
+### Browser development
+
+Use a browser with WebGPU, such as Chrome. From the same checkout, run the following.
 
 ```sh
 ./run.sh
 ```
 
-The first build can take several minutes. Then open [http://127.0.0.1:4317](http://127.0.0.1:4317) and click **Open a world**. The app asks for the exact client JAR the first time you preview a build from each Java release. After setup it works offline.
-
-Your library lives in `data/`. Set `BLUECRAFTING_DATA_DIR` to keep it somewhere else.
-
-The [user guide](docs/guide.md) covers every tool, [keyboard controls](docs/guide.md#keyboard-controls), saving and backups.
+Open [http://127.0.0.1:4317](http://127.0.0.1:4317). The development server keeps its own library in `data/`. Set `BLUECRAFTING_DATA_DIR` to use another folder.
 
 ## Limits
 
@@ -85,7 +112,7 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo clippy --locked --target wasm32-unknown-unknown -p bluecrafting-web -p renderer -- -D warnings
 ```
 
-The app is written in Rust. Leptos draws the interface, wgpu draws the blocks and Axum with SQLite runs the local server. Start with the [project guide](docs/README.md) to work on it. The [verification guide](docs/verification.md) covers the browser tests.
+The app is written in Rust. Tauri opens the Mac window, Leptos draws the interface, wgpu draws the blocks and Axum with SQLite runs the local server. Start with the [project guide](docs/README.md) to work on it. See [Mac packaging](docs/mac.md) and the [verification guide](docs/verification.md) for tests.
 
 ## Credits
 

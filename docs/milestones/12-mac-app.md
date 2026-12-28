@@ -16,7 +16,7 @@ Install the app with Homebrew or Nix and open it like any other Mac app, without
 - [x] **M12.2** Build the Tauri app around the existing client and server. Keep the server on loopback only and use a free port. Use the native file dialogs. Keep the library in the user's Application Support folder and offer to import an existing `data/` folder without changing it. Ask before closing with unsaved edits.
 - [x] **M12.3** Add a Nix flake with a package, an app for `nix run` and a development shell that pins Rust and `wasm-bindgen`. Build from the lockfile and run the checks with `nix flake check`.
 - [x] **M12.4** Keep a Homebrew formula or cask in this repository and test it locally. Produce a local release build with checksums. Compare a prebuilt app with a build from source. Record how macOS treats a quarantined build and document the signing and notarization steps for a future release.
-- [ ] **M12.5** Install each way in a clean local environment, then upgrade and uninstall. In the main README, put local installation before building from source. Clearly label any steps that require a future release.
+- [x] **M12.5** Install each way in a clean local environment, then upgrade and uninstall. In the main README, put local installation before building from source. Clearly label any steps that require a future release.
 
 ## Release scope
 
@@ -25,6 +25,8 @@ Test both install paths from this checkout. The product owner will handle Apple 
 ## Acceptance criteria
 
 The local Homebrew package and Nix flake each install a Mac app that opens and reaches a 3D preview without manual build steps. The app works offline after setup, accepts no connections from other devices and keeps the library across an upgrade. `./run.sh` still works for development.
+
+**Local scope, 2026-12-28.** The owner reserved signing and notarization for a future release. The [Homebrew trial](#homebrew-package) confirmed that macOS requires this step for the quarantined archive. Check the installed files and use the matching local build for the walkthroughs. Keep a direct launch of the quarantined app and the walkthroughs on a clean distribution Mac open for the [owner's release checks](../mac.md#future-distribution-by-the-owner).
 
 ## Verification
 
@@ -141,4 +143,39 @@ M12.4, 2026-12-28. Tested the [local cask](../../packaging/homebrew/bluecrafting
 - An initial upgrade with the package API disabled replaced the app, then tried to fetch the full Homebrew catalog. Stopped the fetch. With normal index access, installing a test build numbered 1.0.99, upgrading to 1.1.0 and uninstalling all succeeded. The temporary link and trust entry were gone after each operation.
 - Quarantine remained set before and after the checks. The linker had supplied an ad hoc executable signature. `syspolicy_check distribution` returned 70 because the signature did not cover the bundle's resources and property list. `spctl --assess --type execute` returned 1. A quarantined Finder launch still needs the [owner's signing and notarization steps](../mac.md#future-distribution-by-the-owner). Keep that distribution check separate from local installation and offline app tests.
 
-Next, check both installations with a saved library and repeat the walkthroughs.
+### Installation and upgrades
+
+M12.5, 2026-12-28. Ran the [installation commands](../../README.md#set-up-once) on Apple silicon, macOS 27.3. Gave each package a fresh home and a copy of the same 1.0 library. Used a temporary 1.0.99 build of this checkout for upgrade testing only. No tag or release.
+
+- **Nix** installed 1.0.99 in a separate profile. Updated the local source and ran `nix profile upgrade` to 1.1.0. Both versions opened offline. In a second profile the public GitHub source updated from `9f0c968` to `58fe09d`. Both resolved to the same 25.9 MiB package. Launch Services opened the Finder link in the temporary Applications folder. `nix run --offline github:firilisinof/bluecrafting` also started from cached inputs.
+- **Homebrew** installed 1.0.99 in 5.25 seconds in a clean test prefix. Upgraded to 1.1.0 in 2.90 seconds. Checked the receipt, all nine file digests and executable permissions at each version. The installed files matched their respective local builds. Quarantine stayed in place. Started the original local builds, with the same test home, under the offline network restriction.
+- Each launch used one IPv4 loopback listener. Unauthenticated status requests returned 403. The port and library lock were free after exit. The saved row including its thumbnail, blueprint and game cache matched before and after each change. SQLite reported no errors. Both [uninstall procedures](../mac.md) removed the active installation and kept the library intact.
+
+### Installed app walkthroughs
+
+For each package, ran the [four workflows](../verification.md#approved-workflows) first with normal networking and again with outbound traffic blocked except loopback. Used a separate test build of the Tauri window and server with the exact JavaScript and Wasm from each installation. The driver supplied file choices and read in-page assertions. AppKit sent slider clicks, drags and 3D picks directly to the test window. The unmodified Mac build had already passed the [native picker checks](#mac-window).
+
+- Cancelled the first world choice. Opened the synthetic cliff house, entered coordinates, drew two footprints, edited both heights and returned from the first preview to revise the crop. Of 2,010 blocks, the detector excluded 1,776 and marked 36 uncertain. Cleared suggestions, removed 12 cliff blocks, removed and restored a footing, revealed Terrain, undid and redid three groups and ran detection again. All 4,096 decisions matched the proposal plus those 13 explicit overrides. All four checksums agreed. An empty selection disabled Save and Preview. Undo returned to 234 blocks. Save opened the viewer. The card measured 6 × 6 × 10.
+- Opened a Harbor Gate ZIP and the matching Java 1.21 client. After saving, restarted without either file. The 7 × 6 × 6 guide reopened by thumbnail and name. Cancelled a rename and committed a second one. An edit from 148 blocks to 147 survived a cancelled discard and save. Cancelling deletion kept the guide. Confirming deletion restored focus to Open a world.
+- Clicked layer 6 and dragged the slider through 5 to 4. Selected Stone Brick Stairs, cut below it and stepped back. The label disappeared and returned. It tracked the stair through a change of view and an orbit. Measured spans of seven and three blocks, with five and one between. Clipping and restoring the shorter span restored the measurement.
+- Matched 43 block and resource rows with pictures across 17 checks, including all six layers, both scopes, a camera move and hidden lower layers. Both upgraded libraries also passed after losing the source inputs.
+- Ten further offline launches covered recovery on both packages. Chose a healthy ZIP after an invalid chunk length, selected a missing client, inspected the fallback block by name and checked its count and unknown recipe. A damaged card stayed disabled. Cancelled its removal, then deleted it. With WebGPU unavailable, the world and library explained recovery at 820 × 610. After device loss and one failed retry, the draft survived. A second retry restored the scene. Undo, redo and save preserved the right counts.
+
+The private academy was unavailable for this final repeat. The [earlier measurements](#academy-runs) used the actual world. The synthetic checks above cover the installed resources.
+
+### Startup and memory
+
+Five fresh processes per column group and package, alternating order with builds paused. The 1.0 Harbor Gate guide and game cache were already present. Blocked outbound connections except loopback. Timings are medians in milliseconds with minimum and maximum in parentheses.
+
+| Build | First page connection | Library with thumbnail | Click to first 3D frame | Launch to 3D | Peak RSS in MiB, library / 3D |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Nix | 528 (481 to 810) | 632 (526 to 670) | 84 (84 to 100) | 716 (613 to 770) | 260 / 281 |
+| Local build matching the cask | 440 (410 to 516) | 615 (541 to 635) | 86 (84 to 101) | 699 (628 to 735) | 259 / 284 |
+
+The first column measures an established page connection seen by `lsof` on the unmodified app. The remaining timings use the test window at 1280 × 840 CSS pixels and 2× scale. Started the clock before the process, waited for the populated library and clicked its thumbnail immediately. Waited for the GPU queue and the next frame. The RSS columns give the highest simultaneous sample across the five launches, first for the unmodified library view and then through 3D in the test window. Sampled the app and the new WebKit content, GPU and network processes roughly every 220 ms. RSS can include shared pages. The OS may keep file and shader caches.
+
+### Regression checks
+
+M12.5, 2026-12-28. All 312 Rust tests, formatting and Clippy on the native and Wasm targets passed. The [development build](../../run.sh) and 52 Chrome 159 scripts passed. The [Java world test](../../tests/browser/java-world.cjs) then passed on all 19 stable releases. Used Harbor Gate for 1.21 and the 18 newer real saves from M09. Folder and ZIP imports matched. Found no missing models in 3,145 sampled states and 805 decorations. Reopened each guide offline and compared volumes, selection, items, raw resources and notices. This repeat omitted the 12 scripts that require the private academy.
+
+Next, review M12 against the local packaging scope.

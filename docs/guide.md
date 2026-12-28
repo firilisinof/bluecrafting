@@ -29,7 +29,7 @@ If the file is missing, use [Minecraft Launcher’s version instructions](https:
 
 On macOS, press Command-Shift-G in the picker and enter `~/Library/Application Support/minecraft/versions/`. Open the matching folder and select the JAR, for example `1.21/1.21.jar`.
 
-The app checks the version inside the archive and stores each version separately under `data/cache/`. It never launches the JAR. You can reopen saved builds offline without the original world or JAR. If you remove a cache, the next preview for that version will ask for its JAR again.
+The app checks the version inside the archive and stores each version separately in the `cache` folder of your [library](#back-up-the-library). It never launches the JAR. You can reopen saved builds offline without the original world or JAR. If you remove a cache, the next preview for that version will ask for its JAR again.
 
 ### Inspect and measure
 

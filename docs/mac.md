@@ -9,9 +9,28 @@ The Tauri app needs macOS 26 or newer and WebGPU. It keeps builds and cached gam
 - **Nix** builds the Mac app from the locked source on Apple silicon. The first build takes several minutes and fetches the tools. The local build on the test Mac had no quarantine attribute.
 - **Homebrew** installs a prebuilt app. This avoids compiling Rust and Wasm on each player's Mac and matches [Homebrew's guidance for native apps](https://docs.brew.sh/Adding-Software-to-Homebrew). Each archive serves one architecture. Homebrew applies quarantine even to a local ZIP. On the test Mac, Gatekeeper rejected the unsigned bundle. Use Nix or a local source build to play until there is a signed, notarized release.
 
+## Update or remove the Nix app
+
+Quit Bluecrafting first. After [installing the Nix profile](../README.md#run-with-nix-on-apple-silicon), update from the same GitHub source with the following command. The Finder link follows the active version.
+
+```sh
+nix profile upgrade --profile "$HOME/.local/state/bluecrafting/profile" bluecrafting
+```
+
+To uninstall, remove the link if it points to this profile, then remove the package. Nix may keep old generations for rollback.
+
+```sh
+profile="$HOME/.local/state/bluecrafting/profile"
+app="$HOME/Applications/Bluecrafting.app"
+if [ "$(readlink "$app")" = "$profile/Applications/Bluecrafting.app" ]; then
+    unlink "$app"
+fi
+nix profile remove --profile "$profile" bluecrafting
+```
+
 ## Build and check the archive
 
-From a checkout with the [build tools](../README.md#set-up-once), Clippy and Python 3.9 or later, run the following. Substitute the current version if it has changed.
+From a checkout with the [build tools](../README.md#build-from-source), Clippy and Python 3.9 or later, run the following. Substitute the current version if it has changed.
 
 ```sh
 ./scripts/package-mac.sh

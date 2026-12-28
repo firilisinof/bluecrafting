@@ -36,7 +36,7 @@ Shared data and math are independent of the browser, filesystem, graphics device
 
 ## Single-command startup
 
-After [setup](../README.md#set-up-once), `./run.sh` builds the optimized Wasm client and native server offline, generates the bindings and starts Axum on `127.0.0.1:4317`. The app serves its own fonts, icons, scripts, Wasm and API. It rejects unexpected hosts, cross-site requests and writes without a matching origin. The browser handles opaque IDs. The native macOS picker or an explicit launch-time setting supplies input paths.
+After [source setup](../README.md#build-from-source), `./run.sh` builds the optimized Wasm client and native server offline, generates the bindings and starts Axum on `127.0.0.1:4317`. The app serves its own fonts, icons, scripts, Wasm and API. It rejects unexpected hosts, cross-site requests and writes without a matching origin. The browser handles opaque IDs. The native macOS picker or an explicit launch-time setting supplies input paths.
 
 [WebGPU requires a secure context](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API). Browsers treat [localhost and loopback addresses](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts) as potentially trustworthy. The map and 3D views check the adapter and device as they open. The library remains available without WebGPU.
 
