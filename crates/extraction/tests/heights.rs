@@ -263,3 +263,66 @@ fn tree_heights_count_towards_the_top_and_leave_the_soil_at_grade() {
     });
     assert_eq!(result, Ok([0, 5]));
 }
+
+#[test]
+fn a_wall_can_start_at_the_world_ceiling_or_end_at_the_world_floor() {
+    let area = Bounds::from_corners([2, 4], [4, 6], 0, 0);
+    for grade in [BOTTOM + 6, TOP] {
+        let range = suggest_heights(area, &[], |b| {
+            Ok(volume(b, |[x, y, z]| {
+                if x == 3 && z == 5 && (grade - 6..=grade).contains(&y) {
+                    "bricks"
+                } else if y <= grade {
+                    "dirt"
+                } else {
+                    "air"
+                }
+            }))
+        });
+        assert_eq!(range, Ok([grade - 6, grade]), "grade {grade}");
+    }
+}
+
+#[test]
+fn a_cave_feature_cannot_join_a_surface_wall_to_a_separate_room() {
+    let area = Bounds::from_corners([1, 1], [5, 5], 0, 0);
+    for (bridge, expected) in [
+        ("air", 4),
+        ("stone", 4),
+        ("sculk_sensor", 4),
+        ("bubble_column", 4),
+        ("large_amethyst_bud", 4),
+        ("cobblestone", -1),
+    ] {
+        let range = suggest_heights(area, &[], |b| {
+            Ok(volume(b, |p| match p {
+                // Another wall on the same level as the gap is too far to connect.
+                [1, 3, 1] | [3, 0..=2 | 4, 3] => "bricks",
+                [3, 3, 3] => bridge,
+                [3, -1, 3] => "stone",
+                [_, ..=4, _] => "dirt",
+                _ => "air",
+            }))
+        });
+        assert_eq!(range, Ok([expected, 4]), "{bridge}");
+    }
+}
+
+#[test]
+fn a_polygon_never_reads_a_tile_wholly_outside_the_outline() {
+    let area = Bounds::from_corners([-2, -2], [1, 1], 0, 0);
+    let shape = [[-2, -2], [1, -2], [-2, 1]];
+    let mut reads = Vec::new();
+    let range = suggest_heights(area, &shape, |b| {
+        reads.push(b);
+        Ok(volume(b, |p| match p {
+            [1, 2, -2] | [-2, 7, 1] => "bricks",
+            [1, 15, -1] => "stone",
+            _ => "air",
+        }))
+    });
+    let tiles = [([-2, -2], [-1, -1]), ([0, -2], [1, -1]), ([-2, 0], [-1, 1])]
+        .map(|(a, b)| Bounds::from_corners(a, b, BOTTOM, TOP));
+    assert_eq!(reads, tiles);
+    assert_eq!(range, Ok([2, 7]));
+}
