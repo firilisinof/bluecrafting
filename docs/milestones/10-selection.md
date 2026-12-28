@@ -216,3 +216,22 @@ Next is to evaluate support, overburden and bank geometry on the calibration cas
 - Verified all 251 item and 93 resource totals, including 170,800 cobblestone, and reopened the edited guides offline. Buildings, Academy, Walkthrough, Resources, Parts, Session and Repeated passed. The 33 Rust checks run before the freeze passed, as did 20 further property seeds, formatting and extraction Clippy.
 
 Freeze these rules here. Next, check the hashes and score the four earlier regressions and five new reserved cases with both versions.
+
+
+### M10.3 / 2026-12-28 / Second reserved evaluation
+
+Named and pushed `1669bfe` before opening the five new sites. Checked the six detector files and all 15 checksums for private inputs, scripts and labels. Scored the same cells with the detector from `fe6b293` and the one from `1669bfe`. Each score gives **missed construction / extra terrain**.
+
+| New site | First detector | Second detector | Uncertain before / after | Both limits met |
+| --- | ---: | ---: | ---: | --- |
+| Viaduct over a river | 36 / 0 | 0 / 0 | 48 / 84 | Yes |
+| Root cellar under a sloping field | 0 / 91 | 0 / 0 | 154 / 63 | Yes |
+| Jetty in a right-angle bend | 0 / 530 | 0 / 0 | 530 / 0 | Yes |
+| Ruined causeway and lamp | 7 / 114 | 7 / 114 | 135 / 135 | No |
+| Hillside shelter | 0 / 0 | 0 / 0 | 39 / 39 | Yes |
+
+- Across the 14,542 labels the second detector reduced misses from 43 to seven and extras from 735 to 114. The recovered stone supports on the viaduct stayed uncertain. All remaining errors came from the causeway. The detector lost five stones and two gravel blocks and kept 41 water blocks, earth, parts of the crossing path and other surroundings. The main sheet of 207 water blocks came out correctly. The remaining water was in four small pockets below it. Three did not reach an edge, and the five-cell pocket at the edge fell below the six-cell minimum. Of all 114 extras, 107 were uncertain. This site exceeded its limits by six misses and 111 extras.
+- Repeated the four earlier regressions. The buried cabin improved from 49 extras to 21, seven stones and 14 grass blocks, with no misses and 70 uncertain. The constructed tree (0 / 89), bell tower (11 / 95) and ravine bridge (76 / 0) were unchanged. The two stone piers on the bridge meet the banks directly. Check them with Terrain before saving. Three Add boxes restored the bridge exactly, including after Undo, Redo, detection and an offline restart.
+- The [controlled sites](../../crates/extraction/tests/buildings/landscape.rs) now guard these results. The detector and labels stay frozen. All four private reserved crops gave the same bytes in Chrome 159 and in the native run. Repeating detection and reopening without the game inputs preserved the selections and material totals.
+
+Next is to check the wand on slab roofs, mixed stairs and the dome.

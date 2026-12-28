@@ -39,6 +39,36 @@ async function swamp(page,min,max,expected){
     await page.close()
 }
 
+// labels fixed before the second detector, independent of the suggestion bytes
+async function causeway(page){
+    const min=[604,92,950],max=[631,116,969]
+    const [path,data]=await Promise.all([enter(page,min,max),page.waitForResponse(r=>r.url().endsWith('/data'))])
+    const at=index(await data.body(),false,{min,max})
+    const {bytes}=await preview(page,path)
+    const crossing=new Set(['stone','tuff','gravel','mossy_cobblestone','stone_bricks',
+        'verdant_froglight','andesite_wall','spruce_fence','soul_lantern'])
+    let k=0,inside=0,outside=0,missed=0,extra=0,water=0
+    for(let y=min[1];y<=max[1];y++)for(let z=min[2];z<=max[2];z++)for(let x=min[0];x<=max[0];x++){
+        const id=at(x,y,z),value=bytes[k++]
+        if(['air','cave_air','void_air'].includes(id))continue
+        assert.ok(value>=1&&value<=3)
+        if(y>=94&&(crossing.has(id)||id==='moss_carpet'&&x===620&&z===967)){
+            inside++
+            missed+=Number(value===2)
+        }else{
+            outside++
+            if(value!==2){
+                extra++
+                water+=Number(id==='water')
+            }
+        }
+    }
+    assert.deepEqual([inside,outside],[72,1618])
+    console.log('Ruined causeway',{missed,extra,water})
+    assert.ok(missed<=7&&extra<=114&&water<=41)
+    await page.close()
+}
+
 test(async({dir,pageFor})=>{
     await serve({BLUECRAFTING_DATA_DIR:join(dir,'db')},async()=>{
         for(const [name,min,max,included,uncertain,layers] of cases){
@@ -73,5 +103,6 @@ test(async({dir,pageFor})=>{
         }
         await swamp(await pageFor(),[645,93,898],[675,102,932],{water:288,kept:1,timber:55,masonry:127})
         await swamp(await pageFor(),[575,91,915],[602,112,942],{water:488,kept:0,timber:45,masonry:0})
+        await causeway(await pageFor())
     })
 }).catch(error=>{console.error(error);process.exitCode=1})

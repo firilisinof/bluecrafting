@@ -235,7 +235,7 @@ cargo test --locked -p minecraft --bin terrain_probe same_floor -- --nocapture
 
 The first command writes a synthetic Java 1.21 region to memory, reads it back and compares a tentative terrain rule with hand-labeled blocks. It reports missed construction and retained terrain separately. It needs no game files. The second command checks the current detector on the same labels at three different origins, including across chunk and section boundaries.
 
-For the current detector run `cargo test --locked -p extraction --test terrain` and `cargo test --locked -p extraction --test buildings -- --nocapture`. The latter checks all five calibration buildings individually. The two previously reserved cases now guard against regressions. Do not use their scores to tune the detector.
+For the current detector run `cargo test --locked -p extraction --test terrain` and `cargo test --locked -p extraction --test buildings -- --nocapture`. The latter checks ten calibration buildings and the five previously reserved controlled sites. Run `node tests/browser/buildings.cjs` with the private world and client for both swamp walks and the reserved causeway. Run `node tests/browser/bridge.cjs` with the client for the ravine bridge and its corrections. Do not use their scores to tune the detector.
 
 ## Coverage and deliberate bugs
 

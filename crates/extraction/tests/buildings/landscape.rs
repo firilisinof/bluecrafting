@@ -188,3 +188,14 @@ fn landscape_scores() {
         assert_eq!((missed, extra), (0, 0), "{}", site.name);
     }
 }
+
+#[test]
+fn reserved_landscapes_after_second_freeze() {
+    let uncertain = [84, 63, 0];
+    assert_eq!(RESERVED.len(), uncertain.len());
+    for (site, bound) in RESERVED.iter().zip(uncertain) {
+        let (missed, extra, unsure) = site.score();
+        assert_eq!((missed, extra), (0, 0), "{}", site.name);
+        assert!(unsure <= bound, "{}", site.name);
+    }
+}

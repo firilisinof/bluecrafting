@@ -13,7 +13,7 @@ Click **Open a world**. Choose a folder or ZIP containing `level.dat` and the Ov
 - Drag a rectangle to select blocks, or click for one column. Both corner blocks and both heights count. The dimensions show width × depth × height. Select at most 64 million positions across 4,096 chunks.
 - For a nonrectangular outline, click **Polygon** and choose at least three corners. **Undo point** removes the last one. Continue closes the shape. Blocks with centers on an edge count. Zoom in to see which cells are shaded. The crop keeps the surrounding rectangle for later additions.
 - Check **Bottom** and **Top** before continuing. Bluecrafting estimates the ground, follows foundations down and includes the highest block or decoration anchor. For a buried room or a build on a steep slope, check the lowest floor. Type any height from -64 to 319. Redrawing updates only the fields you left alone. **Clear footprint** resets both.
-- **Detect terrain** looks for connected ground, plants and open water while keeping walls, floors and foundations. Leave a little space around the building so it can see the ground. Check where paths and slopes meet the walls. Stone piers can blend into rock. For a bridge, reveal **Terrain** and use **Box** with **Add** to restore missing supports. Uncheck it or choose **Skip** to start with the full selection. Use **Terrain options** in the editor to run it again or clear its suggestions. You can orbit, pan and zoom during detection. Cancel keeps the previous result. Manual changes survive either choice.
+- **Detect terrain** looks for connected ground, plants and open water while keeping walls, floors and foundations. Leave a little space around the building so it can see the ground. Check where paths and slopes meet the walls. Uncheck **Detect terrain** or choose **Skip** to start with the full selection. Use **Terrain options** in the editor to run it again or clear its suggestions. You can orbit, pan and zoom during detection. Cancel keeps the previous result. Manual changes survive either choice.
 
 ### Choose the game files
 
@@ -49,6 +49,8 @@ Choose **Remove** to exclude blocks, or **Add** to bring them back. **Terrain** 
 - **Brush** edits the visible blocks or decorations along a click or drag. Release to finish a stroke. Escape cancels it.
 - **Box** takes two corner clicks or a drag. In **Box options** you can enter the two X, Y, Z positions or use the full range. The selection includes blocks between the corners, even behind the surface.
 - Use the active tool's **Material filter** to limit changes to one block type. **Clear override** returns a block to its suggestion. With Wand or Box check the outline and count, then choose **Apply** or **Cancel**.
+
+For a bridge, reveal **Terrain** and look under the deck where its piers meet the banks. Use **Box** with **Add** to restore missing supports. On a low stone crossing, check for missing gravel and stones, then look below the waterline for pools and soil still attached to the path. Set the **Material filter** to Water before removing a pool with **Box**.
 
 **Undo** reverses one stroke or operation. **Redo** restores it. Use Command-Z and Command-Shift-Z, or Control in place of Command. Press Escape to cancel a selection, then again to return to inspection. If you remove everything, add something back before saving.
 

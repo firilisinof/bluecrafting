@@ -227,8 +227,8 @@ fn labeled_buildings() {
 
 #[test]
 fn reserved_buildings_after_freeze() {
-    // first measured at fe6b293, these are regression bounds, not tuning targets
-    let measured = [(76, 0, 104), (0, 49, 98)];
+    // keep the tighter bounds measured after freezing 1669bfe
+    let measured = [(76, 0, 104), (0, 21, 70)];
     assert_eq!(HOLDOUT.len(), measured.len());
     for (s, (missed, extra, unsure)) in HOLDOUT.iter().zip(measured) {
         let (m, e, u) = s.score();
