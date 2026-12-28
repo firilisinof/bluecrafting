@@ -5,6 +5,7 @@ const {test,button,ready,game,serve}=require('./runtime.cjs')
 const {save,outline}=require('./fixture.cjs')
 const {shot,frames}=require('./saves.cjs')
 const {tab}=require('./raw.cjs')
+const {layer}=require('./harbor.cjs')
 
 // inspection aid for local reviews only, sorted left to right by English display name
 async function contactSheet(page,dir,name='catalogue') {
@@ -66,16 +67,16 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
  prefix="assets/minecraft/blockstates/"
  print(json.dumps(sorted(n[len(prefix):-5] for n in archive.namelist() if n.startswith(prefix) and n.endswith(".json"))))`,process.env.BLUEPRINTS_JAR]))
     assert.equal(blocks.length,1062)
-    const min=[0,0,0],max=[35,0,29]
+    const min=[0,0,0],max=[35,1,29]
     const connected='[east=true,west=true,north=false,south=false,waterlogged=false]'
     const thin=['glass_pane'+connected,'orange_stained_glass_pane'+connected,'iron_bars'+connected,
         'kelp[age=1]','seagrass','torch','soul_torch','lever[face=floor,facing=north,powered=false]',
         'spore_blossom','black_banner[rotation=0]','end_rod[facing=up]','blue_bed[facing=east,part=foot,occupied=false]','blue_bed[facing=east,part=head,occupied=false]']
     const high=35+thin.length
-    save(folder,{min,max:[high,0,29],spawn:[16,1,16],block:(x,y,z)=>{
-        if(y||x<0)return
+    save(folder,{min,max:[high,1,29],spawn:[16,1,16],block:(x,y,z)=>{
+        if(y>1||x<0)return
         if(x<36)return blocks[z*36+x]
-        if(!z)return thin[x-36]
+        if(!y&&!z)return thin[x-36]
     }})
     await serve({BLUEPRINTS_WORLD:folder,BLUEPRINTS_DATA_DIR:join(dir,'db')},async()=>{
         const page=await pageFor()
@@ -123,6 +124,25 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
         await panel.evaluate(el=>el.scrollTop=el.scrollHeight)
         await frames(page)
         await shot(page,'raw-end')
+        const top=()=>panel.evaluate(el=>el.scrollTop)
+        const update=async action=>{
+            const [response]=await Promise.all([page.waitForResponse('**/materials'),action()])
+            assert.ok(response.ok())
+            await panel.locator('.item-rows li').first().waitFor()
+            await page.locator('#material-items[aria-busy=false]').waitFor()
+            await frames(page)
+        }
+        await button(page,'Layers').click()
+        await layer(page,1)
+        assert.ok(await top()>200)
+        await update(()=>button(page,'This layer').click())
+        assert.equal(await top(),0,'scroll to the start of the new layer scope')
+        await panel.evaluate(el=>el.scrollTop=200)
+        await update(()=>layer(page,2))
+        assert.equal(await top(),200,'stay at the same position while stepping through layers')
+        await update(()=>button(page,'Whole build').click())
+        assert.equal(await top(),0,'scroll to the start of the new whole-build scope')
+        await panel.evaluate(el=>el.scrollTop=200)
         await tab(page,'Blocks').click()
         assert.equal(await panel.evaluate(el=>el.scrollTop),0)
         await button(page,'← Back').click()

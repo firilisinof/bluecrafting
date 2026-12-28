@@ -8,7 +8,7 @@ const {box}=require('./box.cjs')
 const {check,apply}=require('./wand.cjs')
 
 const plans=[
-    {Cobblestone:138,Sand:9,'Oak Log':2,Coal:16},
+    {Cobblestone:138,Coal:16,Sand:9,'Oak Log':2},
     {Cobblestone:22,'Oak Log':2},
     {Cobblestone:24,Coal:3},
     {Cobblestone:16,Sand:9,Coal:4},
@@ -153,7 +153,7 @@ if(require.main===module)test(async({dir,pageFor})=>{
         assert.equal(await raw.getAttribute('aria-selected'),'true')
         await shot(page,'raw-empty')
         await whole.click()
-        await verify(page,{Cobblestone:110,Sand:9,'Oak Log':2,Coal:13})
+        await verify(page,{Cobblestone:110,Coal:13,Sand:9,'Oak Log':2})
         await shot(page,'raw-edited')
         await button(page,'← Back').click()
         await button(page,'Undo').click()

@@ -105,6 +105,8 @@ if(require.main===module)test(async({dir,pageFor})=>{
         assert.ok(await panel.evaluate(el=>el.clientWidth===el.scrollWidth&&el.scrollHeight>el.clientHeight))
         const shown=await panel.locator('.item-rows li').evaluateAll(rows=>rows.map(r=>[r.children[1].innerText,r.children[2].innerText]))
         assert.deepEqual(shown,before.resources.map(r=>[r.name,r.total.toLocaleString('en-US')]))
+        assert.deepEqual(shown.slice(0,3),[['Cobblestone','173,374'],['Andesite','26,166'],['Coal','23,193']])
+        console.log('First three rows in the saved guide',shown.slice(0,3))
         console.log('Offline guide showed all',shown.length,'names, icons and grouped totals at 820 px')
         console.log('Identical resources, items and notices on restart with both inputs disconnected')
         await page.close()

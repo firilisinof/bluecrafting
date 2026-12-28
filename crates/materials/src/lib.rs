@@ -39,6 +39,16 @@ struct List<'a> {
     notices: BTreeMap<(NoticeKind, String), Hits>,
 }
 
+// descending order keeps unknown totals below every known quantity
+fn sort_by_total<T: Ord>(rows: &mut [ItemTotal<T>]) {
+    rows.sort_by(|a, b| {
+        b.total
+            .cmp(&a.total)
+            .then(a.name.cmp(&b.name))
+            .then(a.id.cmp(&b.id))
+    });
+}
+
 impl List<'_> {
     fn notice(&mut self, kind: NoticeKind, id: &str, hits: Hits) {
         self.notices
@@ -57,14 +67,7 @@ impl List<'_> {
                 total,
             })
             .collect();
-        resources.sort_by(|a, b| {
-            let group = |row: &ItemTotal<Option<u64>>| (row.total.is_none(), row.id == "coal");
-            group(a)
-                .cmp(&group(b))
-                .then(b.total.cmp(&a.total))
-                .then(a.name.cmp(&b.name))
-                .then(a.id.cmp(&b.id))
-        });
+        sort_by_total(&mut resources);
         let mut items: Vec<_> = self
             .items
             .into_iter()
@@ -73,12 +76,7 @@ impl List<'_> {
                 ItemTotal { id, name, total }
             })
             .collect();
-        items.sort_by(|a, b| {
-            b.total
-                .cmp(&a.total)
-                .then(a.name.cmp(&b.name))
-                .then(a.id.cmp(&b.id))
-        });
+        sort_by_total(&mut items);
         let notices = self
             .notices
             .into_iter()

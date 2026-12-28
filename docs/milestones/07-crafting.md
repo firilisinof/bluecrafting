@@ -66,3 +66,10 @@ Starting with no stock, nine stone brick stairs require 20 stone. Adding two bri
 - Compared the local item models and language entries with the gathering rules and conversion outputs. A rabbit's foot belongs to the rabbit loot table in the Java 1.21 archive. The block registry audit missed it because it can appear in a frame without being a placeable block.
 - A new two-layer placement test first reported an unknown amount for the foot. Added the gathering rule. The combined and separate lists now charge one on its layer and keep the written book on the other layer unknown. The archive audit found 359 gathering rules and 850 conversions, with no cycles, missing ingredients or invalid IDs. All 75 workspace tests, formatting, native and WebAssembly Clippy and the diff check passed.
 - Next, verify the full suite at this revision and request the M07 review.
+
+### M07.4 · 2026-12-28 · Check long lists and gathered items
+
+- Reproduced two problems in Chrome 159 on the M1 Max. Coal always came last among known amounts, as in the Harbor Gate frames. That left 23,193 coal at row 93 in the saved academy. The requested scope also inherited a scroll offset of 9,107 pixels from the previous list in a two-layer registry sample.
+- Both lists now sort every total from largest to smallest. Unknown amounts come last. The [example](../specifications/materials.md#harbor-gate) records the difference in order. The reopened academy starts with 173,374 cobblestone, 26,166 andesite and 23,193 coal. The tab, layer scope and whole-build scope each start at the top after a switch. Stepping from layer 1 to 2 kept a 200 px offset. Verified all 93 academy rows and reran the separate layer plans, Harbor Gate, smithy, missing recipe and registry checks.
+- Used a saved wall with 16 spruce planks and two frames in the browser. Saw 4 spruce logs, 2 oak logs, 2 leather, 1 rabbit's foot and an unknown written book. Verified each layer separately. The original 47 browser checks passed before the changes. The 75 workspace tests, both Clippy checks, formatting and the diff check passed after them.
+- Next, repeat all checks at the revised commit and request the M07 review.

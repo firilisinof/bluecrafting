@@ -39,7 +39,7 @@ Count the finished item for decorated blocks. This list covers the placed banner
 
 ## Raw materials
 
-Show one list of resources to gather, each with a 3D icon, a name and a total. Calculate with default recipes. Do not show recipes, steps, leftovers or fuel labels, as recorded in [D15](../decisions/README.md#d15-show-raw-totals-from-default-recipes). Show `?` in place of the total for an item without a known recipe.
+Show one list of resources to gather, each with a 3D icon, a name and a total. Calculate with default recipes. Do not show recipes, steps, leftovers or fuel labels, as recorded in [D15](../decisions/README.md#d15-show-raw-totals-from-default-recipes). Show `?` in place of the total for an item without a known recipe. Sort both lists by descending total. Break ties by name and then item ID. Unknown amounts come last.
 
 ### Calculation policy
 
@@ -73,7 +73,7 @@ Check the last two cases against the 1.21 [brick](https://raw.githubusercontent.
 
 ### Harbor Gate
 
-Use the approved [Blocks](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=4-1038) rows in M04 and [Raw resources](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=36-3675) rows in M07. Each row is an independent request starting with no stock.
+Use the approved [Blocks](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=4-1038) rows in M04 and [Raw resources](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Minecraft-Blueprints?node-id=36-3675) rows in M07. Each row is an independent request starting with no stock. The prototype puts coal last. In the app, coal follows the same quantity order as every other item. It comes second in the whole build.
 
 | Scope | Blocks | Raw resources |
 | --- | --- | --- |
@@ -83,6 +83,6 @@ Use the approved [Blocks](https://www.figma.com/design/TYXUoeSR1KdqNNH2hR90HU/Mi
 | Layer 4 | 13 stone bricks, 9 stone brick stairs | 32 cobblestone, 4 coal |
 | Layer 5 | 22 stone bricks | 24 cobblestone, 3 coal |
 | Layer 6 | 22 stone bricks, 8 stone brick slabs | 28 cobblestone, 4 coal |
-| Whole build | 92 stone bricks, 22 cobblestone, 9 stone brick stairs, 9 glass, 8 oak planks, 8 stone brick slabs | 138 cobblestone, 9 sand, 2 oak logs, 16 coal |
+| Whole build | 92 stone bricks, 22 cobblestone, 9 stone brick stairs, 9 glass, 8 oak planks, 8 stone brick slabs | 138 cobblestone, 16 coal, 9 sand, 2 oak logs |
 
 The six layers contain 148 blocks. Separate gathering trips use 146 cobblestone and 18 coal in total. Planning the build together uses 116 stone for bricks, stairs and slabs, plus 22 cobblestone placed directly. Smelting the stone and 9 glass takes 16 coal. Keep this calculation in tests, outside the viewer.

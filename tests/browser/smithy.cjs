@@ -61,6 +61,11 @@ test(async({dir,pageFor})=>{
         const supply=Object.fromEntries(names)
         // 782 foundation, 316 for stone bricks and 8 in the furnace
         assert.equal(supply.Cobblestone,'1,106')
+        assert.deepEqual(names.slice(0,5).map(([name])=>name),['Raw Copper','Cobblestone','Clay Ball','Coal','Sand'])
+        for(let i=1;i<names.length-2;i++){
+            const qty=j=>Number(names[j][1].replaceAll(',',''))
+            assert.ok(qty(i-1)>=qty(i))
+        }
         assert.deepEqual(names.slice(-2),[['Chipped Anvil','?'],['Damaged Anvil','?']])
         assert.equal(supply['Raw Gold'],'18')
         assert.equal(supply.Diamond,'18')

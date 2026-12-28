@@ -244,15 +244,24 @@ pub(super) fn Panel(scene: Scene) -> impl IntoView {
     let blocks = NodeRef::<html::Button>::new();
     let resources = NodeRef::<html::Button>::new();
     let panel = NodeRef::<html::Div>::new();
+    let start = move || {
+        if let Some(el) = panel.get_untracked() {
+            el.set_scroll_top(0);
+        }
+    };
+    let scope = move |current: bool| {
+        if list.layer_only.get_untracked() != Some(current) {
+            start();
+            list.layer_only.set(Some(current));
+        }
+    };
     let select = move |raw: bool| {
         if raw != list.raw.get_untracked() {
             if list.busy.get_untracked() {
                 list.result.set(None);
             }
             list.raw.set(raw);
-            if let Some(el) = panel.get_untracked() {
-                el.set_scroll_top(0);
-            }
+            start();
         }
     };
     let keys = move |e: web_sys::KeyboardEvent| {
@@ -283,8 +292,8 @@ pub(super) fn Panel(scene: Scene) -> impl IntoView {
         <aside id="materials" aria-label="Materials" class="materials panel" hidden=move ||!list.visible()||!scene.materials.get()
                 on:keydown=move |e|if e.key()=="Escape" && let Some(el)=launcher.get_untracked(){let _=el.focus();}>
             <div class="row">
-                <button aria-pressed=move ||layer().to_string() on:click=move |_|list.layer_only.set(Some(true))>"This layer"</button>
-                <button aria-pressed=move ||(!layer()).to_string() on:click=move |_|list.layer_only.set(Some(false))>"Whole build"</button>
+                <button aria-pressed=move ||layer().to_string() on:click=move |_|scope(true)>"This layer"</button>
+                <button aria-pressed=move ||(!layer()).to_string() on:click=move |_|scope(false)>"Whole build"</button>
             </div>
             <div role="tablist" aria-label="Material lists" class="row" on:keydown=keys>
                 <button node_ref=blocks id="blocks-tab" role="tab" aria-controls="material-items"
