@@ -187,7 +187,7 @@ For each viewport, pooled 180 consecutive steps, 120 jumps and 120 reversals fro
 - At `ddf035a`, passed the 81 tests and three additional client audits under the release profile. The optimized folder and ZIP comparison took 9.90 seconds and matched the previous chunk and decoration counts.
 - Next, finish the browser checks and measurements for this build.
 
-### M08.4 · 2026-12-28 · Offline walkthroughs and final measurements
+### M08.4 · 2026-12-28 · Offline walkthroughs and measurements before review
 
 - Updated the clean checkout from `9508258` to `3a9e2f1`. Reopened the tower saved through the native picker by name without choosing either file again. The same thumbnail, revision, 19 placed blocks and four raw quantities were present on layer 78. SHA-256 matched the blueprint and cache before and after the restart. SQLite's integrity check returned ok. Removed the disposable checkout after stopping its server.
 - At `ddf035a` ran [the browser checks](../verification.md#browser-regression-checks) with `./run.sh --build-only` on macOS 27.3 in Chrome 159.0.8154.113 using Apple Metal 3. Fresh temporary libraries and a local Java 1.21 archive. The browser tests blocked outside requests. For the final tab close in the reload test they observed traffic passively as described above. Passed 55 invocations of 53 scripts, including short controls for all four combinations of repeated editing and list switching. The 144-cycle trial is recorded in M08.3. Scene shader compilation returned no diagnostics.
@@ -239,3 +239,35 @@ Cold values are medians of three trials. Wall times include polling. Page timing
 - Match ore before testing the material name. Used the mean colors of the local Java 1.21 textures for the eight stone ores, their deepslate variants, the two Nether ores and the three gold and lapis blocks. The map still works before choosing a JAR. At Y 74 the browser now shows (145, 134, 107) and (107, 118, 141) for gold and lapis ore, with (246, 208, 62) and (31, 67, 140) for the corresponding solid blocks. Checked the garden capture at full size against the visual rules. The two ore corners are muted, the solid blocks stand out and the paths remain visible. No exceptions.
 - Passed 82 normal Rust tests, formatting and native and Wasm lint. Ran the optimized build with `map.cjs`, `import.cjs`, `polygon.cjs`, `smithy.cjs`, `colors.cjs` and `models.cjs`. Compared four views of the private ZIP with the folder before any game setup. All four pairs matched and all 87 source hashes were unchanged.
 - Next, repeat the full release checks and performance measurements.
+
+### M08.4 · 2026-12-28 · Verification after review
+
+- Repeated the browser and release checks at `dd2f7c0` with both review changes. Tested the layer buffer with Terrain shown on the full academy after detection. An early check compared the unassessed server draft with the viewer selection. The first Preview sends the pending suggestions to the server. With that as the baseline, 24 visits across layers 69, 90, 75, 25, 130 and 165 each held one live plane of 32 or 128 KiB. After Back and collection no plane buffer remained reachable. All 9,527,516 decisions and the 294,772 included positions stayed fixed.
+- Verified all 217 tracked files in a source ZIP. Extracted it to a new directory with spaces in the name. The first offline build on this Mac took 135.5 seconds with four build jobs and previously fetched dependencies. The JavaScript bindings and Wasm file matched the workspace build byte for byte. Wasm size was 7,031,486 bytes. The picker was executable. Ran `map.cjs`, `terrain.cjs` and `walkthrough.cjs` from the extracted ZIP. Both new regressions and the full academy session passed. Removed the temporary build.
+- Passed 82 normal Rust tests and three real client audits in both profiles, formatting and both Clippy checks. The folder and ZIP again agreed across 28 regions, 12,855 full chunks, 6,930 unfinished chunks and the counted decorations in 10.15 seconds. The listener was on IPv4 loopback only.
+- The unfiltered academy in `roundtrip.cjs` saved 885,040 bytes in 169 ms. On restart without the source or JAR, opening the thumbnail took 84 ms through decoding and 399 ms through presentation. The volume, selection, 253 item totals, nine notices and layer 81 matched.
+- Passed the same 55 invocations of 53 scripts. All four walkthroughs passed again, including both material scopes. The corrected academy retained 294,769 positions, including the garden and step, with 252 block and 93 resource rows. The separate labeled-section trial matched all 61 corrections after restart. Checked 502 plans, 2,550 small cases, both orders for all 850 products and 899 pictures. All 87 input hashes matched.
+- Of 165 captures repeated for [visual review](../specifications/user-interface.md#visual-review), 148 images matched byte for byte. Inspected all 17 changes at full size. The garden pool and five polygon states show the intended material colors. In the other 11, only 2 to 52 pixels in one column on a panel or control edge differed. The labels and layout were unchanged. All 20 rules passed. No exceptions.
+
+#### Measurements after review
+
+Used the [same protocol](../verification.md#performance-protocol), optimized build, Apple M1 Max, 32 GiB, macOS 27.3, Metal 3 and headless Chrome 159.0.8154.113. The crops, camera path, display scales, cache conditions and sample sizes match the [earlier measurements](#release-measurements). Three fresh starts per row. The academy has 1,711,461 non-air blocks and 960,780 exposed faces. The solid fixture has 3,276,800 blocks and 133,120 exposed faces.
+
+| Scene | Wall ms, JAR / map / preview | Page ms, button / map / preview | Peak MiB, server / renderers / GPU | Orbit ms, median / p95 / max | Mean FPS |
+| --- | --- | --- | --- | --- | ---: |
+| Academy 1280 × 840 at 1× | 160 / 299 / 329 | 54 / 198 / 299 | 91 / 424 / 117 | 16.7 / 18.6 / 23.4 | 60.005 |
+| Solid 1280 × 840 at 1× | 143 / 120 / 322 | 43 / 115 / 215 | 36 / 386 / 114 | 16.6 / 18.3 / 19.7 | 59.993 |
+| Academy 1280 × 840 at 2× | 173 / 286 / 330 | 57 / 198 / 298 | 91 / 418 / 115 | 16.6 / 18.6 / 22.5 | 60.029 |
+| Academy 1920 × 1200 at 2× | 149 / 389 / 329 | 55 / 297 / 297 | 91 / 428 / 117 | 16.6 / 18.6 / 24.8 | 60.005 |
+
+| Scene | Steps ms, median / p95 / max | Jumps ms, median / p95 / max | Reversals ms, median / p95 / max |
+| --- | --- | --- | --- |
+| Academy 1280 × 840 at 1× | 33.3 / 34.9 / 35.3 | 33.2 / 34.7 / 35.5 | 33.3 / 34.9 / 35.6 |
+| Solid 1280 × 840 at 1× | 33.3 / 35.1 / 35.4 | 33.2 / 35.0 / 35.5 | 33.3 / 35.0 / 35.4 |
+| Academy 1280 × 840 at 2× | 33.3 / 35.0 / 35.6 | 33.2 / 35.0 / 35.6 | 33.3 / 35.0 / 35.3 |
+| Academy 1920 × 1200 at 2× | 33.3 / 35.0 / 35.3 | 33.3 / 34.8 / 35.2 | 33.3 / 35.0 / 35.6 |
+
+- All 1,680 layer changes arrived within 35.6 ms, including the next frame. None needed another vertex buffer. The slowest of 2,100 orbit intervals was 24.8 ms on the largest Retina view.
+- The solid fixture averaged 59.993 FPS, slightly below the strict 60 FPS target. All three academy averages exceeded 60. Individual runs ranged from 59.964 to 60.047 FPS. Five of twelve were below 60, two each on the standard academy and solid fixture and one on the largest Retina view.
+- In the page, the academy map took 197 to 299 ms and the preview took 296 to 363 ms. Median preview wall time for the standard academy fell from 1,321 ms on the corrected M03 build to 329 ms. This includes polling. The standard runs in the separate browser suite averaged 60.01 FPS on the academy and 60.05 FPS on the solid fixture, with a slowest layer change of 35.5 ms.
+- Next, request a second independent review of the revised release.
