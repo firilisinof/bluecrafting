@@ -260,6 +260,8 @@ nice -n 15 env CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true python3 tests/mutations
 
 The [mutation command](../tests/mutations.py) runs each group in turn with one worker. Pass `blueprint`, `materials`, `extraction` or `bake` as its last argument for just that group. Inspect `missed.txt` and `timeout.txt` in `target/mutations/<group>/mutants.out/`. Keep the raw logs local. They include absolute paths.
 
+On Linux, each process in a mutation run inherits an 8 GiB address space limit or the existing soft limit if lower. This includes the compiler and the unmodified baseline. A broken traversal that keeps allocating can fail its test before the runner runs out of memory. macOS does not enforce this limit. The weekly workflow uses Linux.
+
 Divide caught changes plus test timeouts by all viable changes, including survivors. A failure to compile is unviable. A failed baseline, a build timeout or an incomplete result fails the measurement. Each of the three crates must reach 80% before rounding. The separate `bake` group covers files under `crates/minecraft/src/assets/bake/` and has no threshold. Run `python3 tests/test_mutations.py` to check the scoring rules without rebuilding Rust.
 
 ## Automated GitHub checks

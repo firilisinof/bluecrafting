@@ -18,6 +18,24 @@ COLUMNS = {
 BAKE = "crates/minecraft/src/assets/bake/"
 
 
+def run_mutants(command):
+    if sys.platform != "linux":
+        return subprocess.run(command, cwd=ROOT)
+
+    import resource
+
+    # A broken flood fill can grow its queue until the runner dies. Children
+    # inherit the soft limit. Preserve a stricter one and leave the hard limit alone.
+    soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+    limit = 8 << 30
+    if soft == resource.RLIM_INFINITY or soft > limit:
+        resource.setrlimit(resource.RLIMIT_AS, (limit, hard))
+    try:
+        return subprocess.run(command, cwd=ROOT)
+    finally:
+        resource.setrlimit(resource.RLIMIT_AS, (soft, hard))
+
+
 def measure(scope, part):
     output = ROOT / "target/mutations" / (scope if part is None else f"{scope}-{part}")
     output.mkdir(parents=True, exist_ok=True)
@@ -31,7 +49,7 @@ def measure(scope, part):
         command += ["-p", scope]
     if part is not None:
         command += ["--shard", f"{part}/{PARTS[scope]}"]
-    result = subprocess.run(command, cwd=ROOT)
+    result = run_mutants(command)
     # cargo-mutants returns 2 for survivors and 3 for timeouts. Score both below.
     if result.returncode not in (0, 2, 3):
         raise SystemExit(f"cargo mutants failed for {scope} (exit {result.returncode})")

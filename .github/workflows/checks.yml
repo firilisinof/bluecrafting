@@ -57,7 +57,7 @@ jobs:
       - name: Run Rust test suite
         run: cargo test --locked --workspace
 
-      - name: Check mutation scoring on sample counts
+      - name: Check mutation scoring and the test process memory limit
         run: python3 tests/test_mutations.py
 
       - name: Check production line coverage

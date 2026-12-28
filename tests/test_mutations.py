@@ -4,13 +4,39 @@ from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
+from textwrap import dedent
 import unittest
 
-from mutations import collect, read_counts, report
+from mutations import collect, read_counts, report, run_mutants
 
 
 class MutationReport(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "linux", "address space limit needs Linux")
+    def test_child_cannot_reserve_eight_gibibytes(self):
+        import resource
+
+        before = resource.getrlimit(resource.RLIMIT_AS)
+        # Reserve address space without touching the pages.
+        probe = dedent("""\
+            import errno, mmap, resource, sys
+            if resource.getrlimit(resource.RLIMIT_AS)[0] != int(sys.argv[1]):
+                raise SystemExit("unexpected address space limit")
+            mmap.mmap(-1, 1 << 20).close()
+            try:
+                mmap.mmap(-1, 8 << 30, prot=mmap.PROT_READ).close()
+            except OSError as error:
+                if error.errno != errno.ENOMEM:
+                    raise
+            else:
+                raise SystemExit("test process could reserve 8 GiB")
+        """)
+        expected = 8 << 30 if before[0] == resource.RLIM_INFINITY else min(before[0], 8 << 30)
+        result = run_mutants([sys.executable, "-c", probe, str(expected)])
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(resource.getrlimit(resource.RLIMIT_AS), before)
+
     def test_compare_without_rounding_or_counting_unbuildable_changes(self):
         counts = dict(caught=7, timeout=1, missed=2, unviable=90)
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as errors:
