@@ -46,7 +46,7 @@ The outline passes through block centers. Include centers inside and on an edge.
 
 Choose Wand, Brush or Box, followed by Add or Remove. A material filter in the active tool's options restricts all three tools to one block ID. Clear override in the same menu returns the targets to their current suggestions, including any exclusion outside the polygon. Use right-drag to orbit with a tool active. Shift-drag still pans. Press Escape to stop a stroke or cancel a preview.
 
-The current section bounds the tools. Without a section they can reach the complete crop. Hidden exclusions do not participate. Turn on Terrain to reach them, or choose Add or Clear override. The preview outlines the matching area at a distance and individual faces close up. During a Box drag the outline spans the two corners. Its count also includes matching blocks behind the surface. Apply commits the preview in one edit. Cancel has no effect on membership.
+The current section bounds the tools. Without a section they can reach the complete crop. Hidden exclusions do not participate. Turn on Terrain to reach them, or choose Add or Clear override. The preview outlines the visible perimeter of each matching group at every zoom level. During a Box drag the outline spans the two corners. Its count also includes matching blocks behind the surface. Apply commits the preview in one edit. Cancel has no effect on membership.
 
 Brush follows the original visible surface until release. A fast drag samples intermediate pixels. Passing over the same block twice changes it only once. Box uses two picked corners, a drag between blocks or two signed X, Y, Z addresses. Include both endpoints, the interior and free decorations by anchor. Ignore air.
 

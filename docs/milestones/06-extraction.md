@@ -137,3 +137,9 @@ Terrain and cuts leave membership and material totals unchanged. The wand respec
 - Reproduced a failed pass after rejecting the request to send an edit for Preview. The client had advanced the upload number and the server still had the previous number. Track the last confirmed upload separately. If a number is unconfirmed, send the latest selection with a new number before detection. Only the active pass can accept that confirmation.
 - The new Chrome test failed on the previous build. It passed after the change for both a rejected request and a lost reply. Canceling during a late confirmation preserved all later edits. Terrain, restore and disconnect passed. WebAssembly Clippy and the diff check passed.
 - Next, check the selection outline between distant and close views.
+
+### M06.3 · 2026-12-28 · Check the transition through intermediate zoom
+
+- At about 26 pixels per block the previous preview still put heavy white lines between adjacent targets. Of 459,643 gray pixels on the gatehouse, only 186,752 stayed the same. Switched entirely to the group perimeter. All 459,643 stayed unchanged, with 771 new light boundary pixels. At fit the same 103,633 gray pixels stayed unchanged. Cancel returned the exact image at both scales.
+- Compiled the shader in Chrome 159 and reran distance, wand, brush, box and restore. The tool previews retain the original textures at all three tested scales.
+- Next, confirm the full suite and request the M06 gate review.

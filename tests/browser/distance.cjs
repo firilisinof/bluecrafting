@@ -55,7 +55,7 @@ async function gold(page){
     },Array.from(data))
 }
 
-async function outline(page,min,max,capture){
+async function outline(page,min,max,capture,label="Distant preview"){
     const clip={x:150,y:195,width:980,height:535}
     await button(page,'Box').click()
     await frames(page)
@@ -81,7 +81,7 @@ async function outline(page,min,max,capture){
         }
         return {gray,same,light}
     },[Array.from(before),Array.from(after)])
-    console.log('Distant preview',counts)
+    console.log(label,counts)
     assert.ok(counts.gray>15000&&counts.same>counts.gray*.98)
     assert.ok(counts.light>400)
     await cancel(page)
@@ -114,6 +114,8 @@ if(require.main===module)test(async({dir,pageFor})=>{
         }
         const near=await gold(page)
         await shot(page,'close-marks')
+        // 5.1 pixels per block at fit, multiplied by exp(2 * 325 * 0.0025)
+        await outline(page,min,max,()=>shot(page,'middle-preview'),'Preview at 26 pixels per block')
         console.log('Uncertain positions',uncertain,'gold pixels at fit',far,'close',near)
         assert.equal(far,0)
         assert.ok(near>1000)

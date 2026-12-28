@@ -56,11 +56,7 @@ fn surface(@builtin(vertex_index) i:u32,@location(0) item:vec2u)->Surface {
     let inner=mix(vec2f(0.001),vec2f(0.999),uv);
     let tex=f.uv.xy+f.uv.zw*inner.x+f.style.xy*inner.y;
     let flatColor=vec3f(f.base.w,f.along.w,f.rise.w);
-    var mark=(item.y>>29u)&3u;
-    if camera.screen.w < -1.5 && (marks[key/32u] & (1u<<(key%32u)))!=0u {
-        mark|=4u;
-    }
-    return Surface(project(p+cell),uv,flatColor*f.style.z,key+1u,tex,vec4f(f.color.rgb*f.style.z,f.color.w),f.style.w,lower,f.style.z,mark);
+    return Surface(project(p+cell),uv,flatColor*f.style.z,key+1u,tex,vec4f(f.color.rgb*f.style.z,f.color.w),f.style.w,lower,f.style.z,(item.y>>29u)&3u);
 }
 
 struct Pixel {
@@ -109,17 +105,6 @@ fn paint(s:Surface)->Pixel {
         let phase=abs(fract((s.clip.x-s.clip.y)/8.)-0.5);
         let hatch=mix(vec3f(1.,0.88,0.45),camera.ink.rgb,smoothstep(0.10,0.18,phase));
         color=mix(color,hatch,legible*edge*(1.-smoothstep(0.18,0.31,phase))*0.95);
-    }
-    if (s.mark & 4u)!=0u {
-        // a light rim and a dark inner edge stay distinct on pale and dark textures
-        let d=min(dist.x,dist.y);
-        let rim=mix(camera.accent.rgb,camera.ink.rgb,smoothstep(1.35,2.1,d));
-        let legible=smoothstep(7.,19.,camera.pivot.w);
-        let width=min(vec2f(3.2),0.14/unit);
-        let edge=min(dist.x-width.x,dist.y-width.y);
-        let opacity=legible*(1.-smoothstep(-0.65,0.65,edge));
-        color=mix(color,rim,opacity*0.94);
-        alpha=max(alpha,opacity);
     }
     return Pixel(vec4f(color,alpha),s.block);
 }
@@ -173,7 +158,7 @@ fn rule(s:Sheet)->@location(0) vec4f {
     return vec4f(camera.accent.rgb,opacity*0.62);
 }
 
-// distant blocks are often narrower than the pencil line. draw outside the visible group instead
+// trace the outside of each visible group, leaving the textures between adjacent targets clear
 @group(0) @binding(4) var visible:texture_2d<u32>;
 
 @vertex
@@ -198,9 +183,8 @@ fn touches(p:vec2i,r:i32)->bool {
 fn perimeter(@builtin(position) position:vec4f)->@location(0) vec4f {
     let p=vec2i(position.xy);
     if selected(p) {discard;}
-    let alpha=1.-smoothstep(10.,24.,camera.pivot.w);
     let r=max(1,i32(round(f32(textureDimensions(visible).x)/camera.screen.x)));
-    if touches(p,1) || (r>1 && touches(p,r)) {return vec4f(camera.accent.rgb,0.93*alpha);}
-    if touches(p,r+1) {return vec4f(camera.ink.rgb,0.65*alpha);}
+    if touches(p,1) || (r>1 && touches(p,r)) {return vec4f(camera.accent.rgb,0.93);}
+    if touches(p,r+1) {return vec4f(camera.ink.rgb,0.65);}
     return vec4f(0.);
 }

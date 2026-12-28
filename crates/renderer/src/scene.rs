@@ -205,8 +205,7 @@ fn bind_models(
     pipeline: &RenderPipeline,
     frame: &Buffer,
     resources: &Models,
-    positions: usize,
-) -> Result<(BindGroup, Buffer), String> {
+) -> Result<BindGroup, String> {
     let device = &gpu.device;
     let templates = resources.faces.as_slice();
     let content = if templates.is_empty() {
@@ -248,12 +247,6 @@ fn bind_models(
         },
         size,
     );
-    let marks = device.create_buffer(&BufferDescriptor {
-        label: Some("pending selection"),
-        size: (positions.max(1).div_ceil(32) * 4) as u64,
-        usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
     let texture = atlas.create_view(&Default::default());
     let entries = [
         BindGroupEntry {
@@ -268,17 +261,13 @@ fn bind_models(
             binding: 2,
             resource: BindingResource::TextureView(&texture),
         },
-        BindGroupEntry {
-            binding: 3,
-            resource: marks.as_entire_binding(),
-        },
     ];
     let group = device.create_bind_group(&BindGroupDescriptor {
         label: Some("model and camera"),
         layout: &pipeline.get_bind_group_layout(0),
         entries: &entries,
     });
-    Ok((group, marks))
+    Ok(group)
 }
 
 impl SceneGpu {
@@ -303,7 +292,13 @@ impl SceneGpu {
             usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let (group, marks) = bind_models(&gpu, &pipeline, &frame, resources, positions)?;
+        let marks = device.create_buffer(&BufferDescriptor {
+            label: Some("pending selection"),
+            size: (positions.max(1).div_ceil(32) * 4) as u64,
+            usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let group = bind_models(&gpu, &pipeline, &frame, resources)?;
         let entries = [BindGroupEntry {
             binding: 0,
             resource: frame.as_entire_binding(),
@@ -520,7 +515,7 @@ impl SceneGpu {
                 f32::from(live.is_some() && self.simplified),
                 // negative for editor marks, positive for dimmed context in the viewer
                 if boundary {
-                    -1. - f32::from(self.preview)
+                    -1.
                 } else {
                     f32::from(cut.is_some_and(|c| c.lower == Lower::Dimmed))
                 },
@@ -591,7 +586,7 @@ impl SceneGpu {
                 pass.draw(0..4, range);
             }
         }
-        if boundary && self.preview && camera.scale() < 24. {
+        if boundary && self.preview {
             let group = self.gpu.device.create_bind_group(&BindGroupDescriptor {
                 label: Some("visible selection"),
                 layout: &self.contour.get_bind_group_layout(0),
