@@ -67,13 +67,13 @@ Measured on 2026-12-28 with `cargo-mutants` 27.1.0 (`-- --locked`). `blueprint` 
 
 The caught share counts a timeout as caught (without timeouts: 80.2% for `blueprint` and 74.5% for `materials`).
 
-There is no baseline yet for flaky tests or GitHub check time. The workflow in [checks.yml](../../.github/workflows/checks.yml) will record check time and hosted WebGPU support on its first run after reaching `main`.
+The [first green push](#m133--2026-12-28--push-and-nightly-workflow) established the GitHub check times. M13.6 still needs 20 consecutive full runs.
 
 ## Tasks
 
 - [x] **M13.1** Make the measurements repeatable. Add one documented command for coverage and one for deliberate bugs, such as `cargo llvm-cov` and `cargo mutants`. Leave all test code out of the coverage count and record the new baseline next to the old one. Record a baseline for deliberate bugs in `blueprint` and `materials`. Measure `extraction` once the detector and the wand from [M10](10-selection.md) are final.
 - [x] **M13.2** Add property-based tests for the rules that must always hold. Cover coordinates across zero and section seams, selection edits with undo and redo, saving and reopening, outlines, recipe totals, damaged input and the parts of the 3D model that must be redrawn. A failure must print what is needed to repeat it. Keep each failure that was found as a regular test.
-- [ ] **M13.3** Check every push on GitHub. Run formatting, Clippy for both targets, the Rust tests, coverage, and the browser tests that work there. Find out early whether the hosted machines can run WebGPU. List each test that stays local because it needs a private world, the official game files or a real GPU, and keep those in the local suite. Run the property tests with new random cases every night.
+- [x] **M13.3** Check every push on GitHub. Run formatting, Clippy for both targets, the Rust tests, coverage, and the browser tests that work there. Find out early whether the hosted machines can run WebGPU. List each test that stays local because it needs a private world, the official game files or a real GPU, and keep those in the local suite. Run the property tests with new random cases every night.
 - [x] **M13.4** Raise coverage to the target. Start with the server, where crops, saves, worlds and game files are the least covered. Then cover the special models in `crates/minecraft`. Fail the check when coverage falls below the recorded value, and raise that value as coverage improves.
 - [ ] **M13.5** Raise the share of deliberate bugs caught to the target. For each one that survives, add a test or record why it changes nothing a player could notice. Run this on a schedule, since it is too slow for every push.
 - [ ] **M13.6** Remove flaky tests. Fix the `waitForResponse` calls that can fail outside their test, then run the full suite 20 times in a row. A retry can't count as a pass. Bring the checks for a push under 10 minutes.
@@ -125,7 +125,10 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 - Added [checks.yml](../../.github/workflows/checks.yml) with `permissions: contents: read` and all actions pinned to 40-character commit SHAs.
 - Split the checks into `rust` (`ubuntu-latest`: formatting, native and Wasm Clippy, workspace tests, production coverage gate at 78.5% total and 39.8% server with `cargo-llvm-cov@0.9.4`), `browser` (`macos-latest`: release build, pinned `playwright-core@1.62.1` installed with `--ignore-scripts`, Chromium WebGPU probe with default and `--enable-unsafe-webgpu` flags, and `import.cjs`, `versions.cjs` and `game-versions.cjs`) and `nightly-properties` (five fresh random `BLUECRAFTING_PROP_SEED` runs per night). Each job uses a 25-minute timeout while keeping 10 minutes as the target, and only pull request runs cancel in progress.
 - Classified all 62 runnable browser scripts in [verification.md](../verification.md#automated-github-checks): 3 run in GitHub CI, 13 stay local for private worlds and 46 stay local for an official Java client JAR.
-- Verified locally with `BLUECRAFTING_WORLD` and `BLUECRAFTING_JAR` unset: `import.cjs`, `versions.cjs` and `game-versions.cjs` passed in 11 seconds on port 4617, and all `rust` job commands passed locally. Task M13.3 stays open until the first GitHub Actions run confirms runtime and hosted WebGPU behavior.
+- Verified locally with `BLUECRAFTING_WORLD` and `BLUECRAFTING_JAR` unset: `import.cjs`, `versions.cjs` and `game-versions.cjs` passed in 11 seconds on port 4617, and all `rust` job commands passed locally.
+- On the first green push (`6e66bfa`), the Linux Rust job took 323 s and the macOS browser job took 354 s without a cache. With a warm cache on `183721b`, they took 154 s and 146 s. Each job finished within 10 minutes.
+- Pinning Rust 1.99.0 brought the Linux line count on `6e66bfa` into agreement with macOS. Both counted 9,117 production lines with 79.2% covered overall and 39.8% in the server.
+- On a loopback page on `macos-latest`, Chromium found no WebGPU adapter by default. With `--enable-unsafe-webgpu` it found the SwiftShader software adapter. M13.6 will check which additional 3D flows can run there with synthetic assets.
 
 ### M13.2 / 2026-12-28 / `proptest` pilot on `crates/extraction`
 

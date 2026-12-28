@@ -258,7 +258,7 @@ The `cargo mutants` command runs with low CPU priority and a single worker so lo
 [Checks](../.github/workflows/checks.yml) runs on every push and pull request with read-only repository permissions and SHA-pinned actions.
 
 - **Rust job (`ubuntu-latest`)**: runs `cargo fmt --all -- --check`, both Clippy targets (native workspace and `wasm32-unknown-unknown`), `cargo test --locked --workspace` and `python3 tests/coverage.py --min-total 92.6 --min-server 90.7`.
-- **Browser job (`macos-latest`)**: builds the release bundle with `./run.sh --build-only`, probes WebGPU availability in Playwright Chromium and runs the three self-contained synthetic browser checks (`import.cjs`, `versions.cjs`, `game-versions.cjs`).
+- The **browser job** (`macos-latest`) builds the release bundle with `./run.sh --build-only` and runs `import.cjs`, `versions.cjs` and `game-versions.cjs`. Its WebGPU probe loads a loopback page in Chromium twice. On the first green push, the default launch found no adapter and `--enable-unsafe-webgpu` exposed SwiftShader. Use software rendering for correctness checks only.
 - **Nightly property job (`schedule`, `workflow_dispatch`)**: runs all property test targets five times with fresh random `BLUECRAFTING_PROP_SEED` values.
 
 All 63 runnable scripts in `tests/browser/` (excluding the four helpers `fixture.cjs`, `harbor.cjs`, `memory.cjs` and `runtime.cjs`) are grouped by what they require:
