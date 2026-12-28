@@ -216,3 +216,27 @@ fn a_thin_stone_facing_beside_a_wall_stays_when_soil_breaks_the_bed() {
         );
     }
 }
+
+#[test]
+fn the_rock_under_a_floor_needs_a_full_corner_and_four_supported_sides() {
+    // At the corner of a 2 × 2 floor, two sides continue under brick
+    // and the other two meet the hillside.
+    for (corner, side, cover, expected) in [
+        ("bricks", "stone", "stone", Class::Terrain),
+        ("bricks", "stone", "bricks", Class::Terrain),
+        ("air", "stone", "stone", Class::Uncertain),
+        ("bricks", "stone", "air", Class::Uncertain),
+        ("bricks", "dirt", "bricks", Class::Uncertain),
+    ] {
+        let c = center(|pos| match pos {
+            [1, 1, 1] => corner,
+            [0..=1, 1, 0..=1] => "bricks",
+            [0, 0, -1] => side,
+            [0, 1, -1] => cover,
+            [-1, 1, 0] => "stone",
+            [_, ..=0, _] => "stone",
+            _ => "air",
+        });
+        assert_eq!(c, expected, "corner={corner}, side={side}, cover={cover}");
+    }
+}

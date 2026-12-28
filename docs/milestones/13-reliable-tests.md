@@ -415,6 +415,13 @@ All eight equivalent changes still count as missed.
 - The [new cases](../../crates/extraction/tests/terrain/continuity.rs) keep beams, stripped logs and persistent leaves in the build. A natural creaking heart connects both halves of a pale oak to the ground. A placed heart stays in the build and leaves the upper log uncertain. Diamond ore in deepslate and a bud on the exposed amethyst face follow the cave wall.
 - With these tests on `8750189`, all seven remaining changes failed a test. Three changed the natural heart check, three affected horizontal or stripped logs and persistent leaves, and one ignored ore. All 131 extraction tests and native Clippy passed on macOS.
 
+### M13.5 / 2026-12-28 / Rock below floors and bridge decks
+
+- Checked 24 [wall, floor and pier changes](../../crates/extraction/src/terrain/structure.rs) from the interrupted extraction job. On `1db2a76`, 19 failed a test, one failed to compile and four passed. The extraction and blueprint sources and tests were identical on `7c14e0e` before adding the new cases.
+- The [floor test](../../crates/extraction/tests/terrain/gardens.rs) breaks the corner of a 2 × 2 brick floor, exposes the rock on one side and replaces a neighboring stone with soil, one change at a time. Each keeps the stone at the corner available for review. A complete floor with rock continuing into the hillside leaves that stone in the terrain.
+- The [pier tests](../../crates/extraction/tests/terrain/piers.rs) check a break through the deck and a break immediately below it. A two-block pier under a single layer of stone stays in the build when the crop stops above the riverbed. Filling both openings with stone removes the evidence of a bridge.
+- On `7c14e0e` with these tests, both changes to `under_floor` and one each to `opening` and `support` failed a test. All 134 extraction tests and native Clippy passed on macOS. This sample supplies no crate score.
+
 ### M13.5 / 2026-12-28 / Height suggestions at the world limits
 
 - Compared the 13 [height tests](../../crates/extraction/tests/heights.rs) on `ef5da07` with three added cases in an isolated check of [the scan](../../crates/extraction/src/terrain/heights.rs). Of 14 selected changes, two failed to compile, six failed existing checks and four failed only the added ones. This sample supplies no crate score.

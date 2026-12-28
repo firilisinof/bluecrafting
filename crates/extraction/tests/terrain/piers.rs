@@ -86,3 +86,48 @@ fn two_adjoining_openings_protect_the_pier_only_where_both_are_open() {
         }
     }
 }
+
+#[test]
+fn the_underside_of_a_stone_span_must_continue_to_both_openings() {
+    // The stone to the east can break at the height of the gap or directly above it.
+    let b = Bounds::from_corners([-6, -6], [6, 6], -3, 6);
+    for (pier, deck, expected) in [
+        ("stone", "stone", Class::Uncertain),
+        ("stone", "air", Class::Terrain),
+        ("dirt", "stone", Class::Terrain),
+    ] {
+        let v = support::volume(b, |p| match p {
+            [2, 3, 0] => pier,
+            [2, 4, 0] => deck,
+            [4..=5, 1..=3, 0] => "air",
+            [0, 1..=3, 4..=5] => "water",
+            [_, ..=5, _] => "stone",
+            _ => "air",
+        });
+        let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+        for y in 1..=3 {
+            assert_eq!(
+                s.class(b.offset([0, y, 0])),
+                expected,
+                "{pier} {deck} y={y}"
+            );
+        }
+    }
+}
+
+#[test]
+fn keep_a_two_block_pier_and_its_deck_when_the_bed_is_cropped_off() {
+    // The bottom slice stays connected to the hill on the north and west.
+    let b = Bounds::from_corners([-6, -6], [6, 6], 1, 4);
+    for (open, expected) in [(true, Class::Uncertain), (false, Class::Terrain)] {
+        let v = support::volume(b, |[x, y, z]| match y {
+            4 => "air",
+            1..=2 if open && (x > 3 || z > 3) => "water",
+            _ => "stone",
+        });
+        let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+        for y in 1..=3 {
+            assert_eq!(s.class(b.offset([0, y, 0])), expected, "open={open} y={y}");
+        }
+    }
+}
