@@ -22,9 +22,21 @@ impl Camera {
         }
     }
 
-    pub fn orbit(&mut self, delta: [f32; 2]) {
+    // decide once at pointer down so a hidden selection cannot catch a passing drag
+    pub fn inspection_pivot(self, key: u32) -> Option<u32> {
+        let [x, y] = self.center_of(key);
+        let [w, h] = self.viewport;
+        (self.zoom > 1. && (0.0..=w).contains(&x) && (0.0..=h).contains(&y)).then_some(key)
+    }
+
+    pub fn orbit(&mut self, delta: [f32; 2], pivot: Option<u32>) {
+        let keep = pivot.map(|key| (key, self.center_of(key)));
         self.yaw = (self.yaw - delta[0] * 0.009).rem_euclid(std::f32::consts::TAU);
         self.pitch = (self.pitch + delta[1] * 0.009).clamp(-1.568, 1.568);
+        if let Some((key, [x, y])) = keep {
+            let [u, v] = self.center_of(key);
+            self.pan([x - u, y - v]);
+        }
     }
 
     pub fn pan(&mut self, [x, y]: [f32; 2]) {
@@ -163,7 +175,7 @@ mod tests {
         let pivot = [17.5, 5.5, 11.5];
         camera.pan([70., -25.]);
         for _ in 0..100 {
-            camera.orbit([48., 8.]);
+            camera.orbit([48., 8.], None);
             assert_eq!(camera.project(pivot), [582., 359.]);
         }
         let p = [19., 0., 5.];
@@ -172,5 +184,24 @@ mod tests {
         for (x, y) in before.into_iter().zip(camera.project(p)) {
             assert!((x - y).abs() < 0.001);
         }
+    }
+
+    #[test]
+    fn keep_a_zoomed_inspection_under_the_pointer_on_both_sides_of_the_layer() {
+        let mut camera = Camera::new([185, 250, 206], [1440., 848.]);
+        let key = 113 + 185 * (113 + 206 * 68);
+        assert_eq!(camera.inspection_pivot(key), None);
+        let point = camera.center_of(key);
+        camera.zoom_at(point, 15.);
+        let pivot = camera.inspection_pivot(key);
+        assert_eq!(pivot, Some(key));
+        for i in 0..180 {
+            camera.orbit([9., if i < 80 { -8. } else { 6. }], pivot);
+            for (x, y) in point.into_iter().zip(camera.center_of(key)) {
+                assert!((x - y).abs() < 0.02);
+            }
+        }
+        camera.pan([1500., 0.]);
+        assert_eq!(camera.inspection_pivot(key), None);
     }
 }

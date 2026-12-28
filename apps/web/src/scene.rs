@@ -361,6 +361,7 @@ impl Scene {
 struct Drag {
     start: [f32; 2],
     last: [f32; 2],
+    pivot: Option<u32>,
     pan: bool,
     edit: bool,
     click: bool,
@@ -537,9 +538,16 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
         let tool = untrack(editing);
         // a drag started during detection stays camera-only even if the result arrives
         let click = !detecting && e.button() == 0 && !e.shift_key();
+        let pivot = untrack(|| {
+            if tool || scene.measuring() {
+                return None;
+            }
+            scene.camera.get().inspection_pivot(scene.highlights()[0]?)
+        });
         drag.set(Some(Drag {
             start: p,
             last: p,
+            pivot,
             click,
             edit: click && tool,
             pan: e.shift_key() || e.button() != 0 && !(tool && e.button() == 2),
@@ -569,7 +577,7 @@ pub fn Editor(ui: Ui, project: Arc<Project>) -> impl IntoView {
             if action.pan {
                 c.pan(delta)
             } else {
-                c.orbit(delta)
+                c.orbit(delta, action.pivot)
             }
         });
         scene.schedule();

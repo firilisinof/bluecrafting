@@ -13,6 +13,8 @@ Use one [viewer canvas](user-interface.md#viewer-layout) for both views. Preserv
 | Complete model | All included blocks and decorations with orbit, pan and zoom |
 | 3D layers | Current layer, nothing above, lower layers shown normally, dimmed or hidden |
 
+Orbit around the center of the crop at fit. When zoomed in, turn around the center of the inspected block if it is on screen and inside the cut when the drag starts. Keep that center at the same screen position for the whole drag. Use the crop center again after clearing the inspection, during measurement or while an editing tool is active. Panning and scrolling stay independent.
+
 A layer includes a block or decoration by its anchor. Keep individual models intact even when they extend into the next space, such as a fence post, a tall armor stand or a painting anchored beside a seam. A door or bed has distinct block positions, so each part appears at its own elevation.
 
 Support stepping through layers and scrubbing with a slider without marking anything built. Keep both usable for builds with hundreds of layers. Make the current layer distinct from its context. There is no 2D grid, as recorded in [D10](../decisions/README.md#d10-inspect-layers-in-3d-only). Offer vanilla textures and a simplified color view. Draw true block shapes in both, so orbiting shows which way stairs face and whether a slab occupies the upper or lower half. Add no direction marks.

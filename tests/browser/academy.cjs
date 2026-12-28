@@ -14,7 +14,7 @@ const min=[577,70,1094],max=[761,319,1299]
 const key=(x,y,z)=>x-min[0]+185*(z-min[2]+206*(y-min[1]))
 
 // index the original clipped sections without using the renderer or the Rust field reader
-function index(data){
+function index(data,states=false){
     const header=data.readUInt32LE(0)
     const {bounds,palette}=JSON.parse(data.subarray(4,4+header))
     assert.deepEqual(bounds,{min,max})
@@ -36,7 +36,7 @@ function index(data){
         const s=parts.get([x>>4,y>>4,z>>4].join())
         const n=x-s.x+s.w*(z-s.z+s.d*(y-s.y))
         const slot=data.readUInt16LE(s.p+(s.len===1?0:n*2))
-        return palette[slot].Name.slice(10)
+        return states?palette[slot]:palette[slot].Name.slice(10)
     }
 }
 

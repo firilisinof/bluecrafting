@@ -51,4 +51,24 @@ async function layer(page,n){
     await slider.evaluate((range,n)=>{range.value=n;range.dispatchEvent(new Event('input',{bubbles:true}))},n)
     await page.locator('canvas[data-layer="'+n+'"]').waitFor({timeout:2000})
 }
-module.exports={harbor,preview,layer,min,max,block}
+// click the top layer, drag the thumb near the target, then step down with the keyboard
+async function dragToLayer(page,n,last){
+    const slider=page.getByRole('slider',{name:'Layer'})
+    assert.equal(await slider.getAttribute('max'),String(last))
+    const b=await slider.boundingBox()
+    const y=b.y+b.height/2
+    await page.mouse.click(b.x+b.width-5,y)
+    await page.locator('canvas[data-layer="'+last+'"]').waitFor()
+    await page.mouse.down()
+    const stop=last>100?n+1:n
+    await page.mouse.move(b.x+5.5+(b.width-11)*(stop-1)/(last-1),y,{steps:18})
+    await page.mouse.up()
+    let selected=Number(await slider.inputValue())
+    assert.ok(selected>=n&&selected<=n+2,'dragged to the stair level')
+    while(selected>n){
+        await slider.press('ArrowDown')
+        selected--
+    }
+    await page.locator('canvas[data-layer="'+n+'"]').waitFor()
+}
+module.exports={harbor,preview,layer,dragToLayer,min,max,block}
