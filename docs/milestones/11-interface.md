@@ -1,6 +1,6 @@
 # M11 Interface polish
 
-**Status** Planned
+**Status** Ready
 
 **Depends on** [M10](10-selection.md)
 

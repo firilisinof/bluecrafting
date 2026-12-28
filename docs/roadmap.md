@@ -1,14 +1,14 @@
 # Implementation roadmap
 
-**Status** Version 1.0 is released. [M09 passed](milestones/09-minecraft-versions.md#final-review) with all 19 Java releases. [M10](milestones/10-selection.md#evidence) starts the lodge at Y 95, reduces corrections on the two academy sections from 61 to six and keeps the tower landing separate from its stairs. Four of five new reserved sites matched every label. The [speed measurements](milestones/10-selection.md#speed-and-memory) include the slower terrain scan. Next is the M10 review.
+**Status** Version 1.0 is released. [M09 passed](milestones/09-minecraft-versions.md#final-review) with all 19 Java releases. [M10 passed](milestones/10-selection.md#final-review) with six corrections on the academy sections and no missed construction there. Review stone supports and crossings by hand. Next is [M11.1](milestones/11-interface.md#tasks), the desktop browser review.
 
 Start with the [agent guide](README.md). Take the milestones in this order. The approved [interface](specifications/user-interface.md) and the [decisions](decisions/README.md) still apply unless a newer decision replaces them.
 
 | Milestone | Status | Depends on | What the player gets |
 | --- | --- | --- | --- |
 | [M09 Newer Minecraft versions](milestones/09-minecraft-versions.md) | Done | M08 | Open worlds saved after Java 1.21 |
-| [M10 Precise selection](milestones/10-selection.md) | In progress | M09 | A crop that starts at the building, better terrain detection and a wand that selects the part you meant |
-| [M11 Interface polish](milestones/11-interface.md) | Planned | M10 | Every screen reviewed in a real browser and its defects fixed |
+| [M10 Precise selection](milestones/10-selection.md) | Done | M09 | A crop that starts at the building, better terrain detection and a wand that selects the part you meant |
+| [M11 Interface polish](milestones/11-interface.md) | Ready | M10 | Every screen reviewed in a real browser and its defects fixed |
 | [M12 Mac app](milestones/12-mac-app.md) | Planned | M11 | A Mac app with locally tested Homebrew and Nix packages |
 | [M13 Reliable tests](milestones/13-reliable-tests.md) | In progress | M12 for releases only | Checks on every push and tests measured by the bugs they catch |
 

@@ -1,6 +1,6 @@
 # M10 Precise selection
 
-**Status** In progress
+**Status** Done
 
 **Depends on** [M09](09-minecraft-versions.md)
 
@@ -306,3 +306,11 @@ Cold values are medians. Wall times include polling. Page timings cover the firs
 - Repeated [the remaining browser script](../../tests/browser/java-world.cjs) on all 19 Java releases. Folders and ZIPs produced identical volumes. The sampled 3,414 states and 805 decorations had no missing models. On each offline restart the volume, decisions, item and resource counts and notices matched. That covers all 62 browser scripts on this build.
 
 Next, request the independent M10 review. The [reserved scores](#evidence) include errors on the ruined crossing and some older sites. Those sites remain outside calibration.
+
+### Final review
+
+Claude Opus 5.6 reviewed `7d2ab48..1075e3b` at high effort on 2026-12-28 and gave M10 the green flag. It checked the source, tests, measurements and six contact sheets covering 69 synthetic captures. It opened 22 images at full size. No blocking findings or visual exceptions. The review used the recorded test results. The private images remain local.
+
+The reviewer noted two smaller timing changes against 1.0. The academy map took 15 to 17 ms longer in the browser, including 213 ms at standard size against 198 ms before. The solid preview took 231 ms against 215 ms. Both changes are about one frame. The 144-cycle server reading rose from 114 MiB at cycle 95 to 136 MiB at 123, then ranged from 133 to 136 MiB through 144. A longer run is checking the late increase.
+
+Next is [M11.1](11-interface.md#tasks). Include clearing a manually entered height and focusing a field while the suggestion arrives. Check the synthetic height route against exact bounds in [M13](13-reliable-tests.md).
