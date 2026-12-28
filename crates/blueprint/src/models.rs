@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use serde::{Deserialize, Serialize};
 
@@ -99,19 +99,29 @@ impl Models {
             || bytes.len() != count * size_of::<Template>() + pixels
             || states.len() != expected
             || !states.iter().all(valid)
-            || match crop {
-                None => !extras.is_empty(),
-                Some(volume) => {
-                    extras.len() > volume.decorations.len()
-                        || extras.iter().any(|d| {
-                            !valid(&d.shape)
-                                || d.anchor >= volume.bounds.volume()
-                                || volume.anchor(d.key) != Some(volume.bounds.point(d.anchor))
-                        })
-                }
-            }
+            || !extras.iter().all(|d| valid(&d.shape))
         {
             return Err(BAD);
+        }
+        if !extras.is_empty() {
+            let volume = crop.ok_or(BAD)?;
+            if extras.len() > volume.decorations.len() {
+                return Err(BAD);
+            }
+            // the baker can omit details. free entities keep their own selection keys
+            // even when an attached detail shares the same anchor
+            let mut available = HashMap::with_capacity(volume.decorations.len());
+            for (i, detail) in volume.decorations.iter().enumerate() {
+                let anchor = volume.bounds.key(detail.anchor).ok_or(BAD)?;
+                let key = volume.decoration_key(i);
+                *available.entry((key, anchor)).or_insert(0_u32) += 1;
+            }
+            for d in &extras {
+                match available.get_mut(&(d.key, d.anchor)) {
+                    Some(count) if *count > 0 => *count -= 1,
+                    _ => return Err(BAD),
+                }
+            }
         }
         let mut faces = vec![[[0.; 4]; 6]; count];
         let raw = bytes

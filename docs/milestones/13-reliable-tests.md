@@ -228,3 +228,10 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 
 - Checked both sides of the [65,536-entry palette and decoration limits](../specifications/blueprint-format.md#file-format-1) and round-tripped exactly 16 MiB of crop metadata. A single extra byte failed both encoding and decoding, even with well-formed JSON.
 - Invalid states, missing or malformed sections, empty or repeated decoration IDs and nonfinite positions or rotations failed before serialization. All 22 `blueprint` tests passed. The six [validation tests](../../crates/blueprint/tests/validation.rs) took 0.09 s together.
+
+### M13.5 / 2026-12-28 / Preview decoration keys
+
+- A [regression test](../../crates/blueprint/tests/validation.rs) failed before the fix. In a synthetic preview packet, replacing a free frame's selection key with its anchor block's key passed the decoder. The renderer would use the block's selection for both. The server generates these packets for each preview. No player report or saved file was involved.
+- The [decoder](../../crates/blueprint/src/models.rs) now checks the available pairs of selection keys and anchors, including their counts. Tests accept an omitted detail and a sign sharing its block key. They reject a reused frame key, an independent sign key, a wrong anchor and an invalid face range. The packet format and error message are unchanged.
+- Confirmed that reversed face ranges fail. Round-tripped 32 MiB of model metadata, 500,000 faces and a 4,096-row texture. A single extra byte, face or row failed the corresponding check.
+- All 210 regular workspace tests passed. The 11 validation tests took 0.22 s together. Clippy passed for `blueprint` and the Wasm targets. Browser verification is pending.

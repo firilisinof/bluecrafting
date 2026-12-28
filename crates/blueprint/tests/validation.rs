@@ -1,4 +1,4 @@
-use blueprint::{Bounds, Decoration, State, Volume};
+use blueprint::{Bounds, Decoration, Detail, Models, Shape, State, Volume};
 
 fn crop() -> Volume {
     Volume {
@@ -174,4 +174,158 @@ fn crop_metadata_accepts_sixteen_mib_and_rejects_one_more_byte_in_both_direction
     assert!(Volume::decode(&packet).is_err());
     v.decorations[0].id.push('x');
     assert!(v.encode().is_err());
+}
+
+fn frame_models() -> Models {
+    Models {
+        states: vec![Shape::default(); 2],
+        faces: vec![[[0.; 4]; 6]],
+        pixels: vec![255; 4096],
+        extras: vec![Detail {
+            shape: Shape {
+                end: 1,
+                ..Shape::default()
+            },
+            anchor: 1,
+            key: 2,
+        }],
+        ..Models::default()
+    }
+}
+
+#[test]
+fn preview_cannot_give_a_free_frame_the_selection_key_of_its_anchor_block() {
+    let v = crop();
+    let mut models = frame_models();
+    let packet = models.encode().unwrap();
+    let decoded = Models::decode(&packet, &v).unwrap();
+    assert_eq!(decoded.extras[0].key, 2);
+
+    // the frame and the block share a location, but the player can remove either one
+    models.extras[0].key = 1;
+    assert!(Models::decode(&models.encode().unwrap(), &v).is_err());
+}
+
+#[test]
+fn preview_allows_omitted_and_attached_details_but_not_reused_frame_keys() {
+    let mut v = crop();
+    v.palette[1].name = "minecraft:oak_sign".into();
+    v.decorations.push(Decoration {
+        kind: "minecraft:sign".into(),
+        id: "text".into(),
+        ..v.decorations[0].clone()
+    });
+    let mut models = frame_models();
+    let frame = models.extras[0];
+    let sign = Detail { key: 1, ..frame };
+    for details in [vec![frame, sign], vec![sign], vec![frame], vec![]] {
+        models.extras = details;
+        let bytes = models.encode().unwrap();
+        let decoded = Models::decode(&bytes, &v).unwrap();
+        assert_eq!(decoded.extras.len(), models.extras.len());
+        assert_eq!(Models::icons(&bytes, 2).is_ok(), models.extras.is_empty());
+    }
+    for details in [
+        vec![frame, frame],
+        vec![frame, sign, frame],
+        vec![Detail { key: 3, ..sign }],
+        vec![Detail { anchor: 0, ..frame }],
+        vec![Detail { anchor: 2, ..frame }],
+        vec![Detail {
+            shape: Shape {
+                start: 1,
+                end: 0,
+                ..frame.shape
+            },
+            ..frame
+        }],
+        vec![Detail {
+            shape: Shape {
+                end: 2,
+                ..frame.shape
+            },
+            ..frame
+        }],
+    ] {
+        models.extras = details;
+        assert!(Models::decode(&models.encode().unwrap(), &v).is_err());
+    }
+
+    // a second attached detail may share the same selection and anchor
+    v.decorations.push(Decoration {
+        id: "more text".into(),
+        ..v.decorations[1].clone()
+    });
+    v.validate().unwrap();
+    models.extras = vec![sign, sign, frame];
+    let decoded = Models::decode(&models.encode().unwrap(), &v).unwrap();
+    assert_eq!(decoded.extras.len(), 3);
+    models.extras = vec![sign; 3];
+    assert!(Models::decode(&models.encode().unwrap(), &v).is_err());
+}
+
+#[test]
+fn model_header_accepts_thirty_two_mib_and_rejects_one_more_byte() {
+    let size = 32 * 1024 * 1024;
+    let mut models = Models {
+        pixels: vec![1; 4096],
+        ..Models::default()
+    };
+    models.names.insert("a".into(), String::new());
+    let padding = size - header_len(&models.encode().unwrap());
+    models.names.insert("a".into(), "x".repeat(padding));
+    let mut packet = models.encode().unwrap();
+    assert_eq!(header_len(&packet), size);
+    let decoded = Models::icons(&packet, 0).unwrap();
+    assert_eq!(decoded.names["a"].len(), padding);
+    drop(decoded);
+    extend_header(&mut packet);
+    assert!(Models::icons(&packet, 0).is_err());
+    models.names.get_mut("a").unwrap().push('x');
+    assert!(models.encode().is_err());
+}
+
+#[test]
+fn atlas_must_have_one_to_4096_complete_rgba_rows() {
+    let mut models = Models::default();
+    for size in [0, 256, 4095, 4096, 4097, 4096 * 4096, 4097 * 4096] {
+        models.pixels.resize(size, 97);
+        let packet = models.encode().unwrap();
+        let atlas = Models::icons(&packet, 0);
+        if matches!(size, 4096 | 16_777_216) {
+            assert_eq!(atlas.unwrap().pixels, models.pixels);
+        } else {
+            assert!(atlas.is_err(), "{size} bytes");
+        }
+    }
+}
+
+#[test]
+fn last_model_face_survives_the_transfer_but_an_extra_face_is_rejected() {
+    let mut models = Models {
+        states: vec![Shape {
+            end: 500_000,
+            ..Shape::default()
+        }],
+        faces: vec![[[0.; 4]; 6]; 500_001],
+        pixels: vec![255; 4096],
+        ..Models::default()
+    };
+    assert!(models.encode().is_err());
+    models.faces.pop();
+    models.faces.last_mut().unwrap()[0][0] = 0.75;
+    let packet = models.encode().unwrap();
+    drop(models);
+    let decoded = Models::icons(&packet, 1).unwrap();
+    assert_eq!(decoded.faces.len(), 500_000);
+    assert_eq!(decoded.faces[499_999][0][0], 0.75);
+    drop(decoded);
+    drop(packet);
+
+    // use a complete payload so a missing-byte check cannot mask an excessive face count
+    let header = b"[[],[],500001,{},4096]";
+    let mut over = (header.len() as u32).to_le_bytes().to_vec();
+    over.extend(header);
+    over.resize(4 + header.len() + 500_001 * 96 + 4096, 0);
+    assert!(Models::icons(&over, 0).is_err());
 }
