@@ -141,9 +141,36 @@ if(require.main===module)test(async({dir,pageFor})=>{
         await frames(page)
         await wand(page)
         await shot(page,'wand-small')
+        await limit(0)
+        // the smallest desktop at 125% zoom must still fit a warning and all options
+        await page.setViewportSize({width:656,height:488})
+        await frames(page)
+        const options=page.locator('#tool-options')
+        await options.getByRole('alert').waitFor()
+        assert.ok(await options.evaluate(n=>n.scrollHeight<=n.clientHeight))
+        const toolbar=page.getByRole('toolbar',{name:'Edit selection'})
+        const row=await toolbar.boundingBox()
+        assert.ok(row.y+row.height<=(await options.boundingBox()).y)
+        await button(page,'Clear override').click({trial:true})
+        await limit(4096)
         await page.keyboard.press('Escape')
+        // give the toolbar room for wider translated labels
+        await page.setViewportSize({width:820,height:610})
+        assert.ok(await toolbar.evaluate(n=>{
+            const names=['Zauberstab','Pinsel','Quader','Hinzufügen','Entfernen','Rückgängig','Wiederholen']
+            const buttons=[...n.querySelectorAll('button')]
+            const labels=buttons.map(b=>[...b.childNodes].find(c=>c.nodeType===Node.TEXT_NODE&&c.data.trim()))
+            const original=labels.map(t=>t.data)
+            labels.forEach((t,i)=>t.data=names[i])
+            const fits=buttons.every(b=>{
+                const r=b.getBoundingClientRect()
+                return r.left>=0&&r.right<=innerWidth&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+            })
+            labels.forEach((t,i)=>t.data=original[i])
+            return fits
+        }))
         await button(page,'Wand').click()
         assert.deepEqual(await preview(page,crop),original)
-        console.log('Same state 2, same material 4, family 7, solid 8. Exact and truncated limits, direction, filter, cuts, cancel, grouped history and two desktops passed')
+        console.log('Same state 2, same material 4, family 7, solid 8. Exact and truncated limits, direction, filter, cuts, cancel, grouped history, zoom and wide labels passed')
     })
 })

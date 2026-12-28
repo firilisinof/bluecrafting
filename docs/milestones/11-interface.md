@@ -103,3 +103,11 @@ At all four sizes the [keyboard walkthrough](../../tests/browser/keyboard.cjs) r
 U15. A zoomed inspection now stays in the same relative position as the window changes size. When the block is outside the view or nothing is inspected, the point at the center stays there. The second case surfaced in the follow-up screenshots. A quarter turn with Brush and a resize could move the whole build off the canvas.
 
 Both new [browser assertions](../../tests/browser/inspect.cjs) failed before the corresponding fixes. After a resize from 1,440 × 900 to 820 × 610 the pointer picked Stone Brick Stairs from below. In the editor, after a turn with Brush and the same resize, it found the stair at X 6 Y 3 Z 3. No edit was made. Reviewed the close-ups at the four widths. Eight browser scenarios, 213 Rust tests, formatting and both Clippy checks passed. Next, fit the editor controls in a narrow window.
+
+### M11.3 Toolbar and options, 2026-12-28
+
+U11 and U14. On narrow windows Terrain and the tool options now sit below the centered toolbar. On short windows the labels and fields share a row. At 125% zoom on the smallest desktop, the full Wand panel with a warning takes 245 of the 248 available pixels. [The Wand test](../../tests/browser/wand.cjs) checks the warning, Clear override and the hit areas with wider labels.
+
+Checked six arrangements at 25 widths from 656 to 1,920 CSS pixels. The extra widths exposed another overlap between Measure and View options with wider labels. Materials and the viewer controls now move together to a second row. All 150 checks passed after the change. Reviewed 35 editor, crop and viewer pictures including the four required windows and zoom. Ten browser scenarios with the local client, the eight hosted checks with private inputs unset, 213 Rust tests, formatting and both Clippy checks passed.
+
+A separate full run on `ea71b8d` found one failure in 65 browser scripts. In [Furniture](../../tests/browser/furniture.cjs) Escape after a click brought up the keyboard crosshair over a bell. Track this as U21, blocking on the map, editor and viewer at 1,280 × 840. Next, reproduce and fix the input switch.

@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-**Status** Version 1.0 is released. [M09 passed](milestones/09-minecraft-versions.md#final-review) with all 19 Java releases. [M10 passed](milestones/10-selection.md#final-review) with six corrections on the academy sections and no missed construction there. Review stone supports and crossings by hand. The [desktop review](milestones/11-interface.md#evidence) found 12 blocking defects and eight minor ones. The centered dots are gone. M11.3 fixed import, dialog focus, height entry, keyboard selection and resizing close-ups. Next is [fitting the tools in narrow windows](milestones/11-interface.md#tasks).
+**Status** Version 1.0 is released. [M09 passed](milestones/09-minecraft-versions.md#final-review) with all 19 Java releases. [M10 passed](milestones/10-selection.md#final-review) with six corrections on the academy sections and no missed construction there. Review stone supports and crossings by hand. The [desktop review](milestones/11-interface.md#evidence) found 12 blocking defects and eight minor ones. The centered dots are gone. M11.3 fixed import, dialog focus, height entry, keyboard selection, resizing close-ups and compact toolbars. Next is [switching between keyboard and pointer input](milestones/11-interface.md#tasks).
 
 Start with the [agent guide](README.md). Take the milestones in this order. The approved [interface](specifications/user-interface.md) and the [decisions](decisions/README.md) still apply unless a newer decision replaces them.
 
