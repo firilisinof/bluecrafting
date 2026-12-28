@@ -9,12 +9,22 @@ fn center(cell: impl Fn([i32; 3]) -> &'static str) -> Class {
 #[test]
 fn planting_strips_need_both_a_level_path_and_a_built_border() {
     // a dirt strip runs to the path, with paving or a wall along its edge
-    for border in ["none", "slab", "paving", "wall", "opposite walls"] {
+    for border in [
+        "none",
+        "slab",
+        "paving",
+        "fence",
+        "low wall",
+        "wall",
+        "opposite walls",
+    ] {
         for surface in ["dirt_path", "grass_block", "sand"] {
             let actual = center(|[x, y, z]| match (x, y, z) {
                 (_, ..=-1, _) => "stone",
                 (0, 1, 0) if border == "slab" => "stone_brick_slab",
                 (0, 1, 1) if border == "paving" => "stone_bricks",
+                (0, 1, 1) if border == "fence" => "oak_fence",
+                (0, 1, 1) if border == "low wall" => "cobblestone_wall",
                 (0, 0, 1) if border == "wall" => "bricks",
                 (0, 1, -3 | 3) if border == "opposite walls" => "bricks",
                 (3, 0, 0) => surface,

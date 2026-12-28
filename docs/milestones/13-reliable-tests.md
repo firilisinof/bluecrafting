@@ -409,11 +409,12 @@ All eight equivalent changes still count as missed.
 | The `k.natural()` guard in `detect` always matches | Outside, air and placed blocks have already been handled. Other cells above the ground return Uncertain immediately. Stone relabeled as an upright or support inside the ground reaches the protected fallback, also Uncertain. |
 | Count visits down in `anchor_ground`, `fragments` or `attached_stone` (`+=` to `-=`) | The signed counters are used only to poll on multiples of 32,768. A number and its negative reach those together. Each walk visits at most 64 million cells, well within the signed range. |
 
-### M13.5 / 2026-12-28 / Tree and cave materials
+### M13.5 / 2026-12-28 / Trees, caves and paving
 
 - Tried nine changes to [block classification](../../crates/extraction/src/terrain/kind.rs) from the interrupted extraction job. On `5da4669` (the same tree as `8750189`), two failed existing tests and seven passed. These local checks supply no score for the interrupted job.
 - The [new cases](../../crates/extraction/tests/terrain/continuity.rs) keep beams, stripped logs and persistent leaves in the build. A natural creaking heart connects both halves of a pale oak to the ground. A placed heart stays in the build and leaves the upper log uncertain. Diamond ore in deepslate and a bud on the exposed amethyst face follow the cave wall.
 - With these tests on `8750189`, all seven remaining changes failed a test. Three changed the natural heart check, three affected horizontal or stripped logs and persistent leaves, and one ignored ore. All 131 extraction tests and native Clippy passed on macOS.
+- Of ten further changes to the paving rules, seven failed existing checks on `06153c9`. Extended two tests on that revision. The [path end](../../crates/extraction/tests/terrain/fragments.rs) distinguishes ordinary colored terracotta from glazed decoration. The [planting strip](../../crates/extraction/tests/terrain/gardens.rs) follows the path beside a fence or a low wall. All three survivors failed the extended tests. All 135 extraction tests and native Clippy passed on macOS.
 
 ### M13.5 / 2026-12-28 / Rock below floors and bridge decks
 

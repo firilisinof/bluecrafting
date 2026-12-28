@@ -91,16 +91,18 @@ fn a_loose_interior_patch_stops_at_eight_and_paving_needs_a_path() {
 
 #[test]
 fn clipped_pavers_are_removed_only_when_the_whole_run_sits_on_soil() {
-    for (substrate, z, expected) in [
-        ("dirt", 0, Class::Terrain),
-        ("sand", 0, Class::Construction),
-        ("dirt", 2, Class::Construction),
+    for (block, substrate, z, expected) in [
+        ("stone_bricks", "dirt", 0, Class::Terrain),
+        ("stone_bricks", "sand", 0, Class::Construction),
+        ("stone_bricks", "dirt", 2, Class::Construction),
+        ("brown_terracotta", "dirt", 0, Class::Terrain),
+        ("brown_glazed_terracotta", "dirt", 0, Class::Construction),
     ] {
         let b = Bounds::from_corners([0, 0], [15, 11], 0, 1);
         let v = support::volume(b, |[x, y, row]| match (x, y, row) {
             (5, 0, r) if r == z => substrate,
             (_, 0, _) => "dirt",
-            (4..=6, 1, r) if r == z => "stone_bricks",
+            (4..=6, 1, r) if r == z => block,
             (_, 1, 8..=11) => "bricks",
             _ => "air",
         });
@@ -109,7 +111,7 @@ fn clipped_pavers_are_removed_only_when_the_whole_run_sits_on_soil() {
             assert_eq!(
                 s.class(b.offset([x, 1, z])),
                 expected,
-                "{substrate} at z={z}"
+                "{block} on {substrate} at z={z}"
             );
         }
     }
