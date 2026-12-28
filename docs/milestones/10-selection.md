@@ -173,6 +173,7 @@ Compared the 1.0.0 app and the [new wand](../specifications/extraction.md#select
 - The [preview test](../../tests/browser/refine.cjs) shrank a mixed wall from 12 to 2 blocks, grew it to 8, added a column to reach 11 and subtracted one block. The ten changes applied and reversed in one step. Missed clicks and limit errors kept the preview. Cancel left the original bytes intact. Verified keyboard activation and drag picks.
 - Reviewed the changed previews, options and errors against [D17](../specifications/user-interface.md#visual-review) at 820 × 610, 1280 × 840 and 1440 × 900. On smaller windows the adjustments move below the count and actions. Errors have a separate panel. Checked all 20 points, including focus, contrast and unobstructed controls. No exceptions.
 - Eight [geometry tests](../../crates/extraction/tests/parts.rs) cover corners, a spire, a narrow beam, a pitched roof, a field, mixed panels and edits. The four original traversals still match the independent search. All 157 workspace tests passed with five opt-in tests skipped. Formatting, both Clippy targets and shader diagnostics passed.
+- Checked the [spire limits](../specifications/extraction.md) against the search and reran both spire tests. Both kept the posts. The roof below and blocks touching only at a corner stayed out.
 
 Complex curves, large connected patches and flush adjoining walls can still need refinement. A named part is outside the scope of this tool.
 
