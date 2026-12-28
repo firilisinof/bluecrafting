@@ -460,6 +460,23 @@ Six equivalent changes and one tie still count as missed.
 | Divide the highest tile by the lowest in `level_square` | Roof heights are 2, 3 or 4 quarters. Integer division exceeds one only for 4 over 2, the only pair whose difference exceeds one. |
 | Add the rise in `Pitch::level` | On five stair rows at heights −1, −1, 0, 1, 1, a center pick took six tiles uphill instead of six downhill. Both slopes have the same score. The specification gives neither direction priority. |
 
+### M13.5 / 2026-12-28 / The remaining 14 extraction changes
+
+- The [terrain tests](../../crates/extraction/tests/terrain/continuity.rs) join a cave arch above a gap, follow two layers of earth over a basement in the first column and keep the bank beside a pool from claiming a lily pad or overhanging leaves. A leaf resting on the ground gets the same clearance around a building as a trunk.
+- The [Grow test](../../crates/extraction/tests/tools.rs) uses a free item frame with the first key after the block cells. Mistaking that key for a block would let Grow reach an unrelated brick in the top corner. This exercises the library directly. The [editor](../../apps/web/src/scene/edit/controls.rs) offers Grow and Shrink only for Wand picks, which exclude decorations.
+- All 14 changes passed on `9f0c968`. With these cases on `3988b62`, nine terrain changes and one change to Grow failed a test. None timed out. All 150 extraction tests and native Clippy passed without the changes.
+
+The four equivalent changes below still count as missed.
+
+| Change | Why it still passes |
+| --- | --- |
+| Multiply by the plane size in the depth check in `overburden` | A qualifying ceiling one or two blocks below already interrupts the column of natural ground. Both the real height and the product are above that depth. Each factor is at most 64 million, so the product fits on the [64-bit server](../../apps/server/src/worlds/crops/terrain.rs). |
+| Always try to strip `_pane` in `family` | Across all 19 supported client releases, the only pane IDs were `glass_pane` and 16 stained glass colors. Both groups already map to glass of the same color. Other IDs lose no suffix and other namespaces return earlier. |
+| Include the first decoration key in `shrink` | Its computed position is one block above the crop. No axis can have a selected block on both sides, so it never enters the result. |
+| Subtract the step in `shrink` | This swaps the two neighbors. A mismatch still removes the block. When the neighbors agree, either gives the same answer. |
+
+Of the 94 survivors from the three completed jobs, 75 now fail a test, 18 are equivalent on supported inputs and one changes a tie. These replays give no final score.
+
 ### M13.5 / 2026-12-28 / Trees, caves and paving
 
 - Tried nine changes to [block classification](../../crates/extraction/src/terrain/kind.rs) from the interrupted extraction job. On `5da4669` (the same tree as `8750189`), two failed existing tests and seven passed. These local checks supply no score for the interrupted job.

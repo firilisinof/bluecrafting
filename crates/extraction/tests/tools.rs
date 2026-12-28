@@ -201,6 +201,30 @@ fn box_and_brush_filter_the_same_blocks_and_free_decorations() {
 }
 
 #[test]
+fn grow_cannot_reach_the_top_corner_through_a_free_frame() {
+    let mut v = sample();
+    // the frame gets the first key after the block cells. fill the crop with
+    // bricks so even a stray visit to the top corner would change the preview
+    v.decorations.remove(0);
+    for section in &mut v.sections {
+        section.fill(3);
+    }
+    v.validate().unwrap();
+    let w = Work {
+        volume: &v,
+        cells: &v.expand(),
+        selection: &Selection::new(&v),
+        bounds: v.bounds,
+        revealed: false,
+        filter: "",
+    };
+    let mut seed = Targets::new(&v);
+    assert!(w.paint(&mut seed, v.decoration_key(0)));
+    assert_eq!(seed.keys().collect::<Vec<_>>(), [v.bounds.volume()]);
+    assert!(w.grow(&seed, Wand::default()).is_err());
+}
+
+#[test]
 fn preview_words_pack_blocks_and_the_free_frame_across_word_boundaries() {
     let v = sample();
     let mut targets = Targets::new(&v);
