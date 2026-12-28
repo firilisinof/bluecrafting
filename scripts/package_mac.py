@@ -19,6 +19,7 @@ FILES = {
     BINARY,
     INFO,
     "Contents/Resources/Bluecrafting.icns",
+    "Contents/Resources/Licenses/COPYRIGHT-library.html",
     "Contents/Resources/Licenses/DEEPSLATE-LICENSE",
     "Contents/Resources/Licenses/LICENSE",
     "Contents/Resources/Licenses/OFL.txt",

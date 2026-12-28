@@ -26,7 +26,7 @@ def bundle(binary, web, output):
     mac = Path("apps/mac")
     config = json.loads((mac / "tauri.conf.json").read_text(encoding="utf-8"))
     name = config["productName"]
-    version, credits = notices.collect()
+    version, credits, rust_notices = notices.collect()
     icon = next(mac / p for p in config["bundle"]["icon"] if p.endswith(".icns"))
     info = {
         "CFBundleName": name,
@@ -61,6 +61,7 @@ def bundle(binary, web, output):
         for file in ["LICENSE", "apps/web/theme/OFL.txt", "crates/minecraft/DEEPSLATE-LICENSE"]:
             shutil.copy(file, licenses)
         (licenses / "Third-Party.txt").write_text(credits, encoding="utf-8")
+        (licenses / "COPYRIGHT-library.html").write_bytes(rust_notices)
         check_paths(staging)
         previous = Path(temp) / "previous"
         if app.is_symlink():

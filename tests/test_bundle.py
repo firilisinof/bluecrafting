@@ -44,11 +44,19 @@ class MacBundle(unittest.TestCase):
         for path in ["LICENSE", "apps/web/theme/OFL.txt", "crates/minecraft/DEEPSLATE-LICENSE"]:
             self.assertEqual((licenses / Path(path).name).read_bytes(), (ROOT / path).read_bytes())
         notices = (licenses / "Third-Party.txt").read_text()
+        rust = Path(subprocess.check_output(["rustc", "--print", "sysroot"], text=True).strip())
+        docs = rust / "share/doc/rust"
+        report = "COPYRIGHT-library.html"
+        self.assertIn("Rust Standard Library", notices)
+        self.assertIn(report, notices)
+        self.assertEqual((licenses / report).read_bytes(), (docs / report).read_bytes())
+        for name in ("Apache-2.0", "MIT", "Unicode-3.0", "BSD-2-Clause"):
+            self.assertIn((docs / "licenses" / f"{name}.txt").read_text().strip(), notices)
         for crate in ("tauri", "wasm-bindgen", "leptos", "sqlx", "selectors"):
             self.assertIn(f"/crates/{crate}/", notices)
         bundle_mac.check_paths(contents)
 
-    @patch("bundle_mac.notices.collect", return_value=("1.0.0", "notices"))
+    @patch("bundle_mac.notices.collect", return_value=("1.0.0", "notices", b"report"))
     def test_rejects_embedded_paths_without_replacing_previous_app(self, collect):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder)
@@ -65,7 +73,10 @@ class MacBundle(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "Local build path"):
                         bundle_mac.bundle(binary, out, out)
                     path.write_bytes(b"ok")
-            collect.return_value = ("2.0.0", str(ROOT / "private"))
+            collect.return_value = ("2.0.0", "notices", os.fsencode(ROOT / "private"))
+            with self.assertRaisesRegex(ValueError, "COPYRIGHT-library"):
+                bundle_mac.bundle(binary, out, out)
+            collect.return_value = ("2.0.0", str(ROOT / "private"), b"report")
             with self.assertRaisesRegex(ValueError, "Third-Party"):
                 bundle_mac.bundle(binary, out, out)
             old = plistlib.loads((previous / "Contents/Info.plist").read_bytes())

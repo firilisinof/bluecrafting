@@ -62,10 +62,30 @@ def missing_text(package, packages):
     return f"MIT License\n\n{credit}\n\n{mit.strip()}"
 
 
+def standard_library(rust, blocks):
+    # cargo metadata does not include the standard library linked into both binaries
+    root = subprocess.check_output(["rustc", "--print", "sysroot"], text=True).strip()
+    docs = Path(root) / "share/doc/rust"
+    copyright_file = (docs / "COPYRIGHT-library.html").read_bytes()
+    if b"Rust Standard Library" not in copyright_file:
+        raise ValueError("Check the Rust standard library notices in the toolchain")
+    lines = [
+        f"Rust Standard Library {rust['release']}",
+        f"https://github.com/rust-lang/rust/tree/{rust['commit-hash']}/library",
+        "See COPYRIGHT-library.html for copyright holders, exceptions and dependency notices.",
+    ]
+    for name in ("Apache-2.0", "MIT", "Unicode-3.0", "BSD-2-Clause"):
+        text = (docs / "licenses" / f"{name}.txt").read_text(encoding="utf-8").strip()
+        if not text:
+            raise ValueError(f"Empty Rust license file for {name}")
+        lines.append(f"{name} [{blocks.setdefault(text, len(blocks) + 1)}]")
+    return lines, copyright_file
+
+
 def collect():
-    rust = subprocess.check_output(["rustc", "-vV"], text=True)
-    host = next(line[6:] for line in rust.splitlines() if line.startswith("host: "))
-    version, crates = graph(host, "bluecrafting-mac")
+    info = subprocess.check_output(["rustc", "-vV"], text=True)
+    rust = dict(line.split(": ", 1) for line in info.splitlines() if ": " in line)
+    version, crates = graph(rust["host"], "bluecrafting-mac")
     client, web = graph("wasm32-unknown-unknown", "bluecrafting-web")
     if version != client:
         raise ValueError("The Mac and web versions differ")
@@ -73,10 +93,13 @@ def collect():
     ordered = sorted(crates.values(), key=lambda p: (p["name"], p["version"]))
     packages = {p["name"]: p for p in ordered}
     blocks = {}
+    library, copyright_file = standard_library(rust, blocks)
     lines = [
         "Bluecrafting third-party notices",
         "The links below point to the source packages used for this build.",
         "The MPL-2.0 components are unmodified. Their source is available at the listed URLs.",
+        "",
+        *library,
         "",
     ]
     for p in ordered:
@@ -91,4 +114,4 @@ def collect():
         ])
     for text, number in blocks.items():
         lines.extend(["", f"[{number}]", text])
-    return version, "\n".join(lines) + "\n"
+    return version, "\n".join(lines) + "\n", copyright_file

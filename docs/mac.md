@@ -40,6 +40,8 @@ open target/release/bundle/macos/Bluecrafting.app
 
 The [build](../scripts/build-mac.sh) uses the Cargo lockfile offline. It runs Clippy, the window test and the bundle checks. The [packer](../scripts/package_mac.py) writes a ZIP with `Bluecrafting.app` at its root and a separate checksum next to the ZIP. It accepts just the expected files and omits machine metadata. The [archive tests](../tests/test_package.py) also check the cask inputs and cleanup.
 
+To read the licenses offline, choose **Show Package Contents** in Finder and open `Contents/Resources/Licenses`. The [notices](../scripts/notices.py) in `Third-Party.txt` identify the Rust version and exact source revision. The adjacent `COPYRIGHT-library.html` comes from that toolchain and lists the standard library’s copyright holders and dependencies.
+
 ## Test Homebrew locally
 
 Use Homebrew 7 and Python 3.9 or newer. Use only a ZIP and sidecar from a build you trust. A checksum next to a file detects changes, but cannot establish who built it.

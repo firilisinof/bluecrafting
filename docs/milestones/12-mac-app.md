@@ -183,6 +183,7 @@ M12.5, 2026-12-28. All 312 Rust tests, formatting and Clippy on the native and W
 M12.2, 2026-12-28. The independent review of `3109a12..9d211f2` approved the local packaging scope. It found two cases to check during recovery and quit, eight older screenshots of the library, and a gap in the bundled Rust notices.
 
 - Changing drawing modes could hide work from the Mac quit check. The [polygon test](../../tests/browser/polygon.cjs) failed with zero draft markers after placing a single point and switching back to rectangle mode. The check now covers both outlines. The test passed in both directions and confirmed that removing the last point or clearing the rectangle removes the warning. The keyboard walkthrough passed too.
+- In the native test window, **Keep Editing** retained the hidden polygon point on the first quit attempt and the hidden rectangle on the second. Clearing each outline removed the warning.
 
 M12.2, 2026-12-28. [Reopening during a copy](../architecture.md#library-import) previously returned a stale list when the request disconnected. The [server test](../../apps/server/src/library/import/tests.rs) reproduced this while holding the destination writer. The worker now refreshes the game cache before releasing the import. The [client test](../../tests/browser/library.cjs) checks the copying message and the return to a populated library.
 
@@ -190,4 +191,20 @@ M12.2, 2026-12-28. [Reopening during a copy](../architecture.md#library-import) 
 - Repeated with a damaged last file and an existing Harbor Gate card. Only the original build remained. The next import reported the bad folder and the original opened in 3D. Both source trees kept their file digests. Both destinations passed SQLite checks and had one file per card.
 - Reviewed 32 new Chrome captures of eight library states at the four desktop sizes. Replaced the outdated success message and populated library captures. The new status text has 6.48 to 1 contrast against the brightest paper. No clipped controls, page errors or off-device requests. Focus, cancellation, repeat import, search and reopening passed. All 328 Rust tests, formatting and both Clippy checks passed. Coverage reached 94.1% of 9,817 production lines and 93.1% of 2,025 server lines.
 
-Next, update the package notices, then repeat the review and the 12 private academy checks on the final build.
+M12.4, 2026-12-28. The [package notices](../mac.md#build-and-check-the-archive) now cover the Rust standard library linked into the native and Wasm builds. Bundled the compiler’s unmodified copyright report and the Apache 2.0, MIT, Unicode 3.0 and BSD 2-Clause texts for the licenses it lists on in-tree files. The [bundle test](../../tests/test_bundle.py) compared each with the active toolchain. A local path inserted into the report stopped the build without replacing the prior app.
+
+- The window test, both bundle tests and all five package tests passed. The archive had ten files and occupied 7,269,161 bytes. The SHA-256 sidecar matched. Nix and the local package produced identical third-party notices and standard library reports. Offline `nix flake check` passed. The new Nix package occupies 27.3 MiB in one store path.
+- Upgraded both isolated installations from the previous nine-file test package to the ten-file build. The Applications link still opened the updated Nix package. The Homebrew cask retained quarantine. The distribution and execution checks still rejected it with codes 70 and 1 respectively. The [owner’s release checks](../mac.md#future-distribution-by-the-owner) remain open.
+
+M12.5, 2026-12-28. Repeated the [walkthroughs](#installed-app-walkthroughs) with both sets of installed web files. All 20 launches and ten offline recovery checks passed. Both uninstalls kept the saved row, thumbnail, blueprint and game cache unchanged. SQLite reported no errors.
+
+Repeated the [startup and memory checks](#startup-and-memory) on the upgraded packages with the same method. Times are medians in milliseconds with minimum and maximum in parentheses.
+
+| Build | First page connection | Library with thumbnail | Click to first 3D frame | Launch to 3D | Peak RSS in MiB, library / 3D |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Nix | 485 (478 to 568) | 612 (553 to 855) | 84 (83 to 136) | 697 (637 to 991) | 260 / 281 |
+| Local build matching the cask | 483 (420 to 515) | 578 (548 to 647) | 86 (83 to 101) | 678 (632 to 730) | 254 / 283 |
+
+The [regression checks](#regression-checks) passed again after the recovery changes. All 52 Chrome scripts and 19 Java comparisons passed with the same inputs and counts. Harbor Gate supplied the 1.21 case. The private academy remains unavailable.
+
+Next, repeat the review, the 12 private academy scripts and the Java 1.21 check with that save.
