@@ -47,12 +47,13 @@ with zipfile.ZipFile(sys.argv[1]) as a, zipfile.ZipFile(sys.argv[2],"w") as b:
         await button(page,'Open a world').click()
         await ready(page)
         await outline(page,min,max)
-        const models=page.waitForResponse(r=>r.url().endsWith('/models'))
-        await button(page,'Continue').click()
-        await game(page)
+        const [models]=await Promise.all([
+            page.waitForResponse(r=>r.url().endsWith('/models')),
+            button(page,'Continue').click().then(()=>game(page)),
+        ])
         const canvas=page.locator('canvas[data-ready=true]')
         await canvas.waitFor()
-        const report=await (await post(page,(await models).url().replace(/models$/,'materials'),null)).json()
+        const report=await (await post(page,models.url().replace(/models$/,'materials'),null)).json()
         assert.equal(totals(report).chiseled_stone_bricks,1)
         const bytes=await (await models).body()
         const [states,extras]=JSON.parse(bytes.subarray(4,4+bytes.readUInt32LE(0)))

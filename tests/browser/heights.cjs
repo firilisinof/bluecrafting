@@ -94,10 +94,10 @@ async function map(page){
     await propose(page,west,[-3,8])
     await shot(page,'heights-suggested')
     await field(page,'Top').fill('11')
-    const data=page.waitForResponse('**/data')
-    await button(page,'Continue').click()
-    await game(page)
-    const reply=await data
+    const [reply]=await Promise.all([
+        page.waitForResponse('**/data'),
+        button(page,'Continue').click().then(()=>game(page)),
+    ])
     const bytes=await reply.body()
     assert.deepEqual(JSON.parse(bytes.subarray(4,4+bytes.readUInt32LE(0))).bounds,{min:[-13,-3,-5],max:[-3,11,5]})
     const path=reply.url().replace(/crops\/\d+\/data$/,'0/heights')
@@ -122,9 +122,10 @@ async function expectLayer(page,n,total){
     assert.equal(await button(page,'Next →').isDisabled(),n===total)
 }
 async function materials(page,select,offset,expected){
-    const reply=page.waitForResponse('**/materials')
-    await select()
-    const r=await reply
+    const [r]=await Promise.all([
+        page.waitForResponse('**/materials'),
+        select(),
+    ])
     assert.equal(r.request().postDataJSON().layer,offset)
     assert.deepEqual(totals(await r.json()),expected)
 }

@@ -47,9 +47,10 @@ if(require.main===module)test(async({dir,pageFor})=>{
         await held
         await blocks.click()
         await list(page,{...expected[0],'Chiseled Stone Bricks':1})
-        const late=page.waitForResponse(r=>r.url().endsWith('/game/icons'))
-        resume()
-        await late
+        await Promise.all([
+            page.waitForResponse(r=>r.url().endsWith('/game/icons')),
+            Promise.resolve().then(resume),
+        ])
         await frames(page)
         assert.ok(await button(page,'Retry').isHidden())
         await page.route('**/game/icons',r=>r.fulfill({status:503,body:'The pictures could not be read.'}),{times:1})

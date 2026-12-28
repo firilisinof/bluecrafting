@@ -162,9 +162,11 @@ if(require.main===module)test(async({dir,pageFor})=>{
         const job=await seen
         await shot(page,'opening-build')
         await button(page,'Cancel').click()
-        const closed=page.waitForResponse(r=>r.request().method()==='DELETE'&&r.url().endsWith(job))
-        resume()
-        assert.ok((await closed).ok())
+        const [closed]=await Promise.all([
+            page.waitForResponse(r=>r.request().method()==='DELETE'&&r.url().endsWith(job)),
+            Promise.resolve().then(resume),
+        ])
+        assert.ok(closed.ok())
         await search(page).waitFor()
         for(const action of ['Open Harbor Gate','Harbor Gate']){
             await button(page,action).click()

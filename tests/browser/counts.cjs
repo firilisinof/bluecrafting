@@ -32,11 +32,12 @@ async function enter(page){
     await button(page,'Open a world').click()
     await ready(page)
     await outline(page,min,max)
-    const result=page.waitForResponse(r=>r.url().endsWith('/models'))
-    await button(page,'Continue').click()
-    await game(page)
+    const [result]=await Promise.all([
+        page.waitForResponse(r=>r.url().endsWith('/models')),
+        button(page,'Continue').click().then(()=>game(page)),
+    ])
     await page.locator('canvas[data-ready=true]').waitFor()
-    return (await result).url().replace(/models$/,'materials')
+    return result.url().replace(/models$/,'materials')
 }
 const totals=report=>Object.fromEntries(report.items.map(r=>[r.id,r.total]))
 const post=(page,url,layer,after)=>page.request.post(url,{headers:{Origin:origin},data:{layer,after}})

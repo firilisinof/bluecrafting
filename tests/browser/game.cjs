@@ -43,12 +43,15 @@ with zipfile.ZipFile(sys.argv[1],'w') as f:f.writestr('version.json','{"id":"1.2
         if(process.env.QA)await page.screenshot({path:join(process.env.QA,'wrong-version.png')})
         assert.equal(existsSync(cache),false)
         copyFileSync(process.env.BLUECRAFTING_JAR,jar)
-        const posted=page.waitForResponse(r=>r.url().endsWith('/api/java/3953/game')&&r.request().method()==='POST')
-        await choose.click()
-        const path=await (await posted).text()
-        const cancel=page.waitForResponse(r=>r.url().endsWith('/api/java/3953/game/'+path)&&r.request().method()==='DELETE')
-        await button(page,'Cancel').click()
-        await cancel
+        const [posted]=await Promise.all([
+            page.waitForResponse(r=>r.url().endsWith('/api/java/3953/game')&&r.request().method()==='POST'),
+            choose.click(),
+        ])
+        const path=await posted.text()
+        await Promise.all([
+            page.waitForResponse(r=>r.url().endsWith('/api/java/3953/game/'+path)&&r.request().method()==='DELETE'),
+            button(page,'Cancel').click(),
+        ])
         await choose.waitFor()
         assert.equal(existsSync(cache),false)
         if(process.env.QA){

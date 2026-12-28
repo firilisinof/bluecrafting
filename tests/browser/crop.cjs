@@ -32,9 +32,11 @@ test(async ({dir,pageFor})=>{
         const header=JSON.parse(data.subarray(4,4+len))
         assert.deepEqual(header.bounds,{min:[-2,-1,-2],max:[2,1,2]})
         assert.ok(header.palette.some(s=>s.Name==='minecraft:gold_block'))
-        const deleted=page.waitForResponse(r=>r.url()===path.slice(0,-5)&&r.request().method()==='DELETE')
-        await button(page,'Cancel').click()
-        assert.equal((await deleted).status(),204)
+        const [deleted]=await Promise.all([
+            page.waitForResponse(r=>r.url()===path.slice(0,-5)&&r.request().method()==='DELETE'),
+            button(page,'Cancel').click(),
+        ])
+        assert.equal(deleted.status(),204)
         assert.equal((await page.request.get(path)).status(),409)
         release()
         await ready(page)

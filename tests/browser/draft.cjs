@@ -101,9 +101,10 @@ test(async({dir,pageFor})=>{
         await offline.click()
         await page.getByText(/disk space/).filter({visible:true}).waitFor()
         await shot(page,'lost-save-error')
-        const written=page.waitForResponse(r=>r.url().endsWith('/save')&&r.ok())
-        await offline.click()
-        const response=await written
+        const [response]=await Promise.all([
+            page.waitForResponse(r=>r.url().endsWith('/save')&&r.ok()),
+            offline.click(),
+        ])
         assert.equal(response.request().postDataJSON().thumbnail,null)
         assert.deepEqual((await response.json()).size,[6,3,3])
         await confirmed.waitFor()

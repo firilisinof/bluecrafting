@@ -50,12 +50,13 @@ test(async({dir,pageFor})=>{
         }
         for(const [z,name] of [[0,'furniture'],[2,'signs'],[4,'mechanisms']]){
             await outline(page,[0,0,z],[10,0,z===4?5:z])
-            const res=page.waitForResponse(r=>r.url().endsWith('/models'))
-            await button(page,'Continue').click()
-            await game(page)
+            const [res]=await Promise.all([
+                page.waitForResponse(r=>r.url().endsWith('/models')),
+                button(page,'Continue').click().then(()=>game(page)),
+            ])
             const canvas=page.locator('canvas[data-ready=true]')
             await canvas.waitFor()
-            const bytes=await (await res).body()
+            const bytes=await res.body()
             const [states,extras]=JSON.parse(bytes.subarray(4,4+bytes.readUInt32LE(0)))
             const report=await (await post(page,(await res).url().replace(/models$/,'materials'),null)).json()
             assert.equal(states.filter(s=>s.missing).length,z===4?1:0,name)

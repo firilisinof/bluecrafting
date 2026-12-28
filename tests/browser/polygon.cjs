@@ -70,11 +70,12 @@ test(async({dir,pageFor})=>{
         await shot(page,'polygon-wide')
         const pan=await path.getAttribute('d')
         async function open(){
-            const req=page.waitForResponse(r=>r.url().endsWith('/data'))
-            await next.click()
-            await game(page)
+            const [req]=await Promise.all([
+                page.waitForResponse(r=>r.url().endsWith('/data')),
+                next.click().then(()=>game(page)),
+            ])
             await ready3d(page)
-            return (await req).url().replace(/\/data$/,'')
+            return req.url().replace(/\/data$/,'')
         }
         const first=await open()
         const raw=await decisions(page,first)
@@ -118,10 +119,12 @@ test(async({dir,pageFor})=>{
     })
     await serve({BLUECRAFTING_WORLD:join(dir,'gone'),BLUECRAFTING_JAR:join(dir,'none'),BLUECRAFTING_DATA_DIR:db},async()=>{
         const page=await pageFor()
-        const opening=page.waitForResponse(r=>r.url().endsWith('/'+saved.id+'/open'))
-        await menu(page,name,'Edit')
+        const [opening]=await Promise.all([
+            page.waitForResponse(r=>r.url().endsWith('/'+saved.id+'/open')),
+            menu(page,name,'Edit'),
+        ])
         await ready3d(page)
-        const path=origin+'/api/worlds/'+(await (await opening).json()).job+'/crops/1'
+        const path=origin+'/api/worlds/'+(await opening.json()).job+'/crops/1'
         assert.deepEqual(await preview(page,path),final)
         await page.close()
         console.log('Polygon preserved all 84 crop positions, 22 included planks, both frames, an explicit outside addition and the original mask offline')

@@ -109,9 +109,10 @@ if(require.main===module)test(async({dir,pageFor})=>{
         await shot(page,'raw-counting')
         await layer(page,4)
         await verify(page,plans[4])
-        const late=page.waitForResponse(r=>r.url().endsWith('/materials'))
-        resume()
-        await late
+        await Promise.all([
+            page.waitForResponse(r=>r.url().endsWith('/materials')),
+            Promise.resolve().then(resume),
+        ])
         await frames(page)
         await verify(page,plans[4])
         await page.setViewportSize({width:820,height:610})

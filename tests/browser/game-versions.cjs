@@ -58,9 +58,11 @@ test(async({dir,pageFor})=>{
         await p.getByRole('button',{name:new RegExp(src.name)}).click()
         await ready(p)
         await outline(p,min,max)
-        const data=p.waitForResponse(r=>r.url().endsWith('/data'))
-        await button(p,'Continue').click()
-        const path=(await data).url().slice(0,-5)
+        const [data]=await Promise.all([
+            p.waitForResponse(r=>r.url().endsWith('/data')),
+            button(p,'Continue').click(),
+        ])
+        const path=data.url().slice(0,-5)
         await p.getByText(src.release+'.jar',{exact:false}).first().waitFor()
         return {p,path,choose:button(p,'Choose its file')}
     }

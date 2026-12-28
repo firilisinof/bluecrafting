@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const {mkdirSync,writeFileSync,rmSync} = require('node:fs')
 const {join} = require('node:path')
 const {gzipSync} = require('node:zlib')
-const {test, button, ready, serve} = require('./runtime.cjs')
+const {test, button, ready, serve, origin} = require('./runtime.cjs')
 
 // independent minimal gzip NBT for metadata and recovery, without any real save
 const str = text => Buffer.concat([Buffer.from([0,text.length]),Buffer.from(text)])
@@ -63,14 +63,16 @@ test(async ({dir,pageFor})=>{
         const old=await Promise.race([seen,page.waitForTimeout(10000).then(()=>null)])
         assert.ok(old,'expected a completed import in flight')
         await page.getByRole('progressbar').waitFor()
-        const deleted=page.waitForResponse(r=>r.url()===old&&r.request().method()==='DELETE')
-        await button(page,'Cancel').click()
+        const [deleted]=await Promise.all([
+            page.waitForResponse(r=>r.url()===old&&r.request().method()==='DELETE'),
+            button(page,'Cancel').click(),
+        ])
         await open.waitFor()
         save(folder,'New world')
         const distant=join(folder,'region','r.2.0.mca')
         writeFileSync(distant,Buffer.alloc(64))
         await open.click()
-        assert.equal((await deleted).status(),204)
+        assert.equal(deleted.status(),204)
         assert.equal((await page.request.get(old)).status(),404)
         await ready(page)
         resume()
@@ -115,7 +117,7 @@ test(async ({dir,pageFor})=>{
         await page.unroute(pattern,delay)
         assert.equal(await page.locator('main').getAttribute('data-world'),active)
         await page.getByText('X 12 · Z 9 · Unreadable',{exact:true}).waitFor()
-        assert.equal((await page.request.get('http://127.0.0.1:4317/api/worlds/'+active)).status(),200)
+        assert.equal((await page.request.get(origin+'/api/worlds/'+active)).status(),200)
         writeFileSync(region,stoneRegion())
         await button(page,'Retry').click()
         await broken.waitFor({state:'hidden'})

@@ -161,3 +161,9 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 
 - The [Linux and macOS jobs on 70977b9](https://github.com/firilisinof/bluecrafting/actions/runs/52300433360) passed. Both systems counted 9,146 production lines. The server measured 90.7% on both. Extraction measured 97.4% on Linux and 98.1% locally.
 - Set the minimum to the hosted result, 87.4% overall and 90.7% for the server. Checked the local report against both unrounded limits. The special model tests remain open.
+
+### M13.6 / 2026-12-28 / Remaining synthetic `waitForResponse` pairing
+
+- Audited every `waitForResponse` call across `tests/browser/` and paired all remaining unpaired calls in 16 synthetic browser scripts (`counts`, `crop`, `draft`, `furniture`, `game-versions`, `game`, `heights`, `import`, `library`, `manage`, `missing-recipe`, `models`, `notices`, `polygon`, `raw`, `terrain`) with `Promise.all`, plus replaced a hardcoded port 4317 URL in `import.cjs` with `origin`.
+- Verified all 16 scripts pass in a clean scratch run on port 4617 in 99 s. Task M13.6 stays open until the remaining private-world scripts (`java-world`, `roundtrip`, `walkthrough`) are checked and 20 full consecutive runs pass.
+- Ran the same 16 scripts on the merged build in Chrome 159. All passed, including cancellation during imports and terrain edits.

@@ -32,10 +32,11 @@ async function enter(page,lo=min,hi=max,detect='default',capture=false){
     await outline(page,lo,hi,{detect})
     await frames(page)
     if(capture)await shot(page,detect?'terrain-map':'terrain-manual')
-    const data=page.waitForResponse(r=>r.url().endsWith('/data'))
-    await button(page,'Continue').click()
-    await game(page)
-    return (await data).url().replace(/\/data$/,'')
+    const [data]=await Promise.all([
+        page.waitForResponse(r=>r.url().endsWith('/data')),
+        button(page,'Continue').click().then(()=>game(page)),
+    ])
+    return data.url().replace(/\/data$/,'')
 }
 async function preview(page,path){
     await ready3d(page)
@@ -129,15 +130,18 @@ if(require.main===module)test(async({dir,pageFor})=>{
         await seen
         await page.getByRole('progressbar',{name:'Detecting terrain'}).waitFor()
         await shot(page,'detect-cancel')
-        const cancel=page.waitForResponse(r=>r.url()===crop+'/terrain/3'&&r.request().method()==='DELETE')
-        await button(page,'Cancel').click()
-        assert.ok((await cancel).ok())
+        const [cancel]=await Promise.all([
+            page.waitForResponse(r=>r.url()===crop+'/terrain/3'&&r.request().method()==='DELETE'),
+            button(page,'Cancel').click(),
+        ])
+        assert.ok(cancel.ok())
         assert.deepEqual(await preview(page,crop),proposed)
         await button(page,'Terrain options').click()
         await button(page,'Clear suggestions').click()
-        const late=page.waitForResponse(r=>r.url().endsWith('/terrain/3/result'))
-        resume()
-        await late
+        await Promise.all([
+            page.waitForResponse(r=>r.url().endsWith('/terrain/3/result')),
+            Promise.resolve().then(resume),
+        ])
         await frames(page)
         assert.deepEqual(await preview(page,crop),manual)
         await page.route('**/terrain/4',async r=>r.request().method()==='POST'?r.fulfill({status:503,body:'Busy'}):r.continue(),{times:1})
@@ -179,12 +183,16 @@ if(require.main===module)test(async({dir,pageFor})=>{
         const skip=button(page,'Skip')
         await skip.waitFor()
         await shot(page,'detect-skip')
-        const cancelledEarly=page.waitForResponse(r=>r.url()===second+'/terrain/1'&&r.request().method()==='DELETE')
-        await skip.click()
-        assert.ok((await cancelledEarly).ok())
-        const obsolete=page.waitForResponse(r=>r.url()===second+'/terrain/1'&&r.request().method()==='POST')
-        release()
-        assert.equal((await obsolete).status(),409)
+        const [cancelledEarly]=await Promise.all([
+            page.waitForResponse(r=>r.url()===second+'/terrain/1'&&r.request().method()==='DELETE'),
+            skip.click(),
+        ])
+        assert.ok(cancelledEarly.ok())
+        const [obsolete]=await Promise.all([
+            page.waitForResponse(r=>r.url()===second+'/terrain/1'&&r.request().method()==='POST'),
+            Promise.resolve().then(release),
+        ])
+        assert.equal(obsolete.status(),409)
         assert.deepEqual(await preview(page,second),manual)
         await button(page,'← Back').click()
         await button(page,'Library').click()

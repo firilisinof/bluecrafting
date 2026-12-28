@@ -201,9 +201,11 @@ if(require.main===module)test(async({dir,pageFor})=>{
         await title(page,'Sunset Pier')
         await button(page,'Library').click()
         await menu(page,'Sunset Pier','Delete')
-        const gone=page.waitForResponse(r=>r.request().method()==='DELETE'&&r.url().includes('/api/builds/'))
-        await button(page,'Delete').click()
-        assert.equal((await gone).status(),204)
+        const [gone]=await Promise.all([
+            page.waitForResponse(r=>r.request().method()==='DELETE'&&r.url().includes('/api/builds/')),
+            button(page,'Delete').click(),
+        ])
+        assert.equal(gone.status(),204)
         await page.locator('.library').waitFor({state:'detached'})
         await button(page,'Open a world').waitFor()
         await frames(page)

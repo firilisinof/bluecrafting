@@ -71,9 +71,10 @@ test(async({dir,pageFor})=>{
         await notes.getByRole('alert').waitFor()
         await shot('locate-retry')
         for(const [after,target] of [[22,30],[30,22]]){
-            const reply=page.waitForResponse(r=>r.url().endsWith('/materials'))
-            await next.click()
-            const response=await reply
+            const [response]=await Promise.all([
+                page.waitForResponse(r=>r.url().endsWith('/materials')),
+                next.click(),
+            ])
             assert.deepEqual(response.request().postDataJSON(),{layer:null,after})
             assert.equal((await response.json()).notices[1].key,target)
             await page.locator('.placement-notes button:enabled').first().waitFor()
