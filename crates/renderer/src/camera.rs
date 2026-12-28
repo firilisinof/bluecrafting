@@ -7,7 +7,8 @@ pub struct Camera {
     pub yaw: f32,
     pub pitch: f32,
     pub zoom: f32,
-    pub shift: [f32; 2],
+    // pan in projected blocks so resizing never rounds a pixel offset back and forth
+    offset: Vec2,
 }
 
 impl Camera {
@@ -20,7 +21,7 @@ impl Camera {
             yaw: std::f32::consts::FRAC_PI_4,
             pitch: 0.54,
             zoom: 1.,
-            shift: [0., 0.],
+            offset: Vec2::ZERO,
         }
     }
 
@@ -38,10 +39,6 @@ impl Camera {
             let position = Vec2::from(previous.center_of(key)) / Vec2::from(previous.viewport);
             let target = position * Vec2::from(viewport);
             self.pan((target - Vec2::from(self.center_of(key))).to_array());
-        } else {
-            // pan is in pixels, so scale it to keep the same point at the center
-            let ratio = self.scale() / previous.scale();
-            self.shift = self.shift.map(|v| v * ratio);
         }
     }
 
@@ -56,18 +53,15 @@ impl Camera {
         }
     }
 
-    pub fn pan(&mut self, [x, y]: [f32; 2]) {
-        self.shift[0] += x;
-        self.shift[1] += y;
+    pub fn pan(&mut self, pixels: [f32; 2]) {
+        self.offset += Vec2::from(pixels) / self.scale();
     }
 
     pub fn zoom_at(&mut self, point: [f32; 2], factor: f32) {
-        let zoom = (self.zoom * factor).clamp(0.06, 4096.);
-        for (i, p) in point.into_iter().enumerate() {
-            let delta = p - self.viewport[i] * 0.5;
-            self.shift[i] = delta + (self.shift[i] - delta) * (zoom / self.zoom);
-        }
-        self.zoom = zoom;
+        let delta = Vec2::from(point) - Vec2::from(self.viewport) * 0.5;
+        let scale = self.scale();
+        self.zoom = (self.zoom * factor).clamp(0.06, 4096.);
+        self.offset += delta / self.scale() - delta / scale;
     }
 
     pub fn scale(self) -> f32 {
@@ -92,12 +86,13 @@ impl Camera {
         let scale = self.scale();
         let extent = Vec3::from(self.extent.map(|v| v as f32));
         let [width, height] = self.viewport;
+        let shift = self.offset * scale;
         [
             (right * scale * 2. / width)
-                .extend(2. * self.shift[0] / width)
+                .extend(2. * shift.x / width)
                 .to_array(),
             (up * scale * 2. / height)
-                .extend(-2. * self.shift[1] / height)
+                .extend(-2. * shift.y / height)
                 .to_array(),
             (-back / (extent.length() + 16.)).extend(0.5).to_array(),
             (extent * 0.5).extend(scale).to_array(),
@@ -108,8 +103,7 @@ impl Camera {
         let [right, up, _] = self.basis();
         let p = Vec3::from(point) - Vec3::from(self.extent.map(|v| v as f32)) * 0.5;
         (Vec2::from(self.viewport) * 0.5
-            + Vec2::from(self.shift)
-            + Vec2::new(right.dot(p), -up.dot(p)) * self.scale())
+            + (self.offset + Vec2::new(right.dot(p), -up.dot(p))) * self.scale())
         .to_array()
     }
 
@@ -172,7 +166,7 @@ impl Camera {
             let scale = (Vec2::from(viewport) / size).min_element() * 0.82;
             camera.zoom = scale / camera.scale();
             let center = project(Vec3::from(extent.map(|v| v as f32)) * 0.5);
-            camera.shift = ((center - (min + max) * 0.5) * scale).to_array();
+            camera.offset = center - (min + max) * 0.5;
         }
         camera
     }
@@ -217,6 +211,19 @@ mod tests {
             assert!(expected.distance(Vec2::from(camera.center_of(stair))) < 0.01);
             assert_eq!(camera.zoom, 5.);
         }
+    }
+
+    #[test]
+    fn returning_to_the_same_window_restores_the_exact_projection() {
+        let mut camera = Camera::new([121, 69, 55], [1280., 788.]);
+        for _ in 0..2 {
+            camera.zoom_at([589., 501.], (325f32 * 0.0025).exp());
+        }
+        let rows = camera.rows();
+        for size in [[820., 558.], [1440., 848.], [1920., 1028.], [1280., 788.]] {
+            camera.resize(size, None);
+        }
+        assert_eq!(camera.rows(), rows);
     }
 
     #[test]

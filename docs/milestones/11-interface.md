@@ -131,3 +131,9 @@ The mixed-input walkthrough now reverses the wheel step and asserts a 7 × 6 × 
 U18. The grid was drawn right to the edge of its surface. A small turn could cut away half a line. The surface now extends past the last line. The shader limits the ink to the original two-block margin. It smooths the edge between the light measurement stroke and the dark ink on either side.
 
 At 1,280 × 840 a scan of all four edges on Harbor Gate found 801 missing samples at 1× and 1,396 at 2×. The light measurement stroke was continuous before the change. [The regression test](../../tests/browser/grid.cjs) now checks the light center and both dark sides over stone as well as the grid edges. It found zero gaps at both densities. The shader compiler returned no diagnostics. Reviewed the overhead and rotated views at all four sizes. Ten local browser scenarios, ten hosted scenarios, 213 Rust tests, formatting and both Clippy checks passed. Next, repeat the full review.
+
+### M11.3 Returning to the original window size, 2026-12-28
+
+The second pass covered 1,039 desktop views. It found one more issue with U15. At close zoom, [Distance](../../tests/browser/distance.cjs) passed three times at a fixed size. Capturing the four windows between drawing and canceling a box left 40 of 524,300 pixels different in the same clip on both attempts. The camera rescaled and rounded its pan on every resize.
+
+The new [camera test](../../crates/renderer/src/camera.rs) reproduced the change in both axes. The camera now stores pan in projected blocks. Returning to the original size restores the exact projection. Distance passed with the four resizes and the original byte comparison. Reviewed all 16 captures. Six local and ten hosted browser scenarios passed, along with 214 Rust tests, formatting and both Clippy checks. Next, run the third and final review.
