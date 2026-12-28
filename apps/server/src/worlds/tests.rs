@@ -1004,11 +1004,49 @@ async fn crop_terrain_models_materials_save_rename_reopen_and_delete() {
     .await;
     assert_eq!(st, StatusCode::NO_CONTENT);
 
-    // cancel crop and delete world, remove original world + jar, then reopen saved build offline
+    // create revision 2, then verify stale revision 1 is rejected on data, models, materials and selection
+    let (st, _, _) = send(
+        &router,
+        Method::POST,
+        &format!("/api/worlds/{world_id}/crops/2"),
+        Body::from(serde_json::to_vec(&(0usize, bounds, Vec::<[i32; 2]>::new())).unwrap()),
+        Some("application/json"),
+    )
+    .await;
+    assert_eq!(st, StatusCode::ACCEPTED);
+    assert_eq!(poll_crop(&router, &world_id, 2).await, CropStatus::Ready);
+
+    for (method, suffix, body, ct) in [
+        (Method::GET, "data", Body::empty(), None),
+        (Method::GET, "models", Body::empty(), None),
+        (Method::GET, "selection", Body::empty(), None),
+        (
+            Method::POST,
+            "materials",
+            Body::from(serde_json::to_vec(&MaterialRequest::default()).unwrap()),
+            Some("application/json"),
+        ),
+    ] {
+        let (st, _, _) = send(
+            &router,
+            method,
+            &format!("/api/worlds/{world_id}/crops/1/{suffix}"),
+            body,
+            ct,
+        )
+        .await;
+        assert_eq!(
+            st,
+            StatusCode::CONFLICT,
+            "stale revision 1 accepted on /{suffix}"
+        );
+    }
+
+    // cancel crop 2 and delete world, remove original world + jar, then reopen saved build offline
     let (st, _, _) = send(
         &router,
         Method::DELETE,
-        &format!("/api/worlds/{world_id}/crops/1"),
+        &format!("/api/worlds/{world_id}/crops/2"),
         Body::empty(),
         None,
     )
@@ -1017,7 +1055,7 @@ async fn crop_terrain_models_materials_save_rename_reopen_and_delete() {
     let (st, _, _) = send(
         &router,
         Method::GET,
-        &format!("/api/worlds/{world_id}/crops/1/data"),
+        &format!("/api/worlds/{world_id}/crops/2/data"),
         Body::empty(),
         None,
     )

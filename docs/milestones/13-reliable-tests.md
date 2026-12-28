@@ -150,3 +150,9 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
 - Each router owns its launch paths. Tests can run concurrently without changing the environment of other threads. Moving the world or replacing a synthetic client exercises missing files and retries. The native picker still opens when no path was supplied.
 - The [library tests](../../apps/server/src/library/tests.rs) reject a mismatched build ID or occupied size and try to save the same revision from two library handles. Removing `AND token=?9` made that test fail.
 - All 21 server tests passed. Raised the [coverage minimum](../../.github/workflows/checks.yml) to 87.0% overall and 90.0% for the server. Next, check stale revisions across the crop routes and confirm coverage on the merged build.
+
+### M13.4 / 2026-12-28 / Stale crop requests
+
+- Once a second crop is ready, asking for data, models, the selection or materials from the first revision returns HTTP 409. Verified each response before closing the session.
+- Repeated all 21 server tests 20 times, using four test processes in parallel and eight threads per process. All 420 passed. In a clean build, [the coverage check](../../tests/coverage.py) reported 90.7% across 1,444 server lines and 87.6% across 9,146 lines overall.
+- Next, confirm the numbers on the hosted runner and check the special model assertions.
