@@ -1,0 +1,135 @@
+name: Draft Mac release
+
+on:
+  push:
+    tags: ["v[0-9]*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-draft-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    if: github.ref_type == 'tag' && github.event.created && !github.event.deleted
+    runs-on: macos-26
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      RUSTUP_TOOLCHAIN: 1.99.0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Rust, Clippy and the web target
+        run: rustup toolchain install 1.99.0 --profile minimal --component clippy --target wasm32-unknown-unknown
+
+      - name: Check the release tag and commit
+        id: revision
+        shell: bash
+        run: |
+          set -eu
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "Use a version tag such as v1.2.3." >&2
+            exit 1
+          }
+          commit="$(git rev-parse HEAD)"
+          test "$(git rev-parse --verify "refs/tags/$TAG^{commit}")" = "$commit"
+          git merge-base --is-ancestor "$commit" refs/remotes/origin/main || {
+            echo "The tagged commit must be on main." >&2
+            exit 1
+          }
+          version="$(cargo metadata --offline --locked --format-version 1 --no-deps | python3 -c '
+          import json, sys
+          app, = (p for p in json.load(sys.stdin)["packages"] if p["name"] == "bluecrafting-mac")
+          print(app["version"])')"
+          test "$TAG" = "v$version" || {
+            echo "The tag must match v$version from Cargo.toml." >&2
+            exit 1
+          }
+          # Keep the tag object itself so a branch with the same name cannot mask a moved tag.
+          object="$(git rev-parse --verify "refs/tags/$TAG")"
+          echo "object=$object" >> "$GITHUB_OUTPUT"
+
+      - uses: taiki-e/install-action@b36b4e6350e00acc48a8ae693c5e5a637a0b4786 # v2
+        with:
+          tool: wasm-bindgen-cli@0.2.131
+
+      - name: Build and check the Mac app and archive
+        shell: bash
+        run: |
+          cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')" --target wasm32-unknown-unknown
+          ./scripts/package-mac.sh
+
+      - name: Stage the checked ZIP and SHA-256 file
+        id: package
+        shell: bash
+        run: |
+          set -eu
+          app=target/release/bundle/macos/Bluecrafting.app
+          [[ "$(/usr/bin/lipo -archs "$app/Contents/MacOS/bluecrafting")" == arm64 ]] || {
+            echo "The draft requires an Apple silicon build." >&2
+            exit 1
+          }
+          directory="$(/usr/bin/mktemp -d "$RUNNER_TEMP/mac-release.XXXXXXXX")"
+          archive="target/release/Bluecrafting-$TAG-macOS.zip"
+          /bin/mv "$archive" "$archive.sha256" "$directory/"
+          echo "directory=$directory" >> "$GITHUB_OUTPUT"
+
+      - name: Create and verify a draft for review
+        id: create
+        shell: /bin/bash --noprofile --norc -eo pipefail {0}
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          GH_HOST: github.com
+          GH_NO_UPDATE_NOTIFIER: "1"
+          GH_NO_EXTENSION_UPDATE_NOTIFIER: "1"
+          BASH_ENV: /dev/null
+          ENV: /dev/null
+          PATH: /usr/bin:/bin:/usr/sbin:/sbin
+          EXPECTED: ${{ steps.revision.outputs.object }}
+          DIRECTORY: ${{ steps.package.outputs.directory }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -eu
+          export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+          gh=/opt/homebrew/bin/gh
+          if [[ ! -x "$gh" ]]; then gh=/usr/local/bin/gh; fi
+          test -x "$gh"
+          GH_CONFIG_DIR="$(/usr/bin/mktemp -d)"
+          export GH_CONFIG_DIR
+          cd "$DIRECTORY"
+          archive="Bluecrafting-$TAG-macOS.zip"
+          for file in "$archive" "$archive.sha256"; do
+            [[ -f "$file" && ! -L "$file" && -s "$file" ]]
+          done
+          test "$(/usr/bin/shasum -a 256 "$archive")" = "$(<"$archive.sha256")"
+          object="$("$gh" api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)"
+          [[ -n "$object" && "$object" == "$EXPECTED" ]] || {
+            echo "The tag changed while the app was building." >&2
+            exit 1
+          }
+          existing="$("$gh" api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name')"
+          if /usr/bin/grep -Fxq "$TAG" <<< "$existing"; then
+            echo "A release for $TAG already exists. Nothing was changed." >&2
+            exit 1
+          fi
+          "$gh" release create "$TAG" "$archive" "$archive.sha256" --draft --verify-tag \
+            --title "Bluecrafting $TAG" \
+            --notes "Bluecrafting requires macOS 26 or newer on Apple silicon. This build is not signed or notarized. Verify the SHA-256 checksum. Keep quarantine enabled."
+          saved="$("$gh" release view "$TAG" --json isDraft,tagName,assets --jq '
+            .isDraft, .tagName, (.assets | sort_by(.name)[] | [.name, .size] | @tsv)')"
+          expected="$(printf 'true\n%s\n%s\t%s\n%s.sha256\t%s' "$TAG" \
+            "$archive" "$(/usr/bin/stat -f %z "$archive")" \
+            "$archive" "$(/usr/bin/stat -f %z "$archive.sha256")")"
+          test "$saved" = "$expected" || {
+            echo "Could not confirm a draft with the ZIP and its checksum." >&2
+            exit 1
+          }
