@@ -252,7 +252,7 @@ Install `llvm-tools-preview`, `cargo-llvm-cov` 0.9.4 and `cargo-mutants` 27.1.0 
 
 ```sh
 cargo fetch --locked
-python3 tests/coverage.py --min-total 93.5 --min-server 91.1
+python3 tests/coverage.py --min-total 93.7 --min-server 92.9
 nice -n 15 env CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true python3 tests/mutations.py
 ```
 
@@ -286,7 +286,7 @@ The first build and the first shell may need network access to fill the Nix stor
 
 [Checks](../.github/workflows/checks.yml) runs on every push and pull request with read-only repository permissions and SHA-pinned actions.
 
-- The **Rust job** (`ubuntu-latest`) runs `cargo fmt --all -- --check`, both Clippy targets (native workspace except the Mac app and `wasm32-unknown-unknown`), `cargo test --locked --workspace --exclude bluecrafting-mac` and the Python tests for mutation scoring and coverage reports. It enforces both coverage limits with `python3 tests/coverage.py --min-total 93.5 --min-server 91.1`.
+- The **Rust job** (`ubuntu-latest`) runs `cargo fmt --all -- --check`, both Clippy targets (native workspace except the Mac app and `wasm32-unknown-unknown`), `cargo test --locked --workspace --exclude bluecrafting-mac` and the Python tests for mutation scoring and coverage reports. It enforces both coverage limits with `python3 tests/coverage.py --min-total 93.7 --min-server 92.9`.
 - The **Mac job** (`macos-26`) runs [the packaging script](../scripts/package-mac.sh). It builds the app from the lockfile, runs Clippy and the window tests, then checks the bundle, deployment target, linked libraries, notices and rejection of local build paths. It checks the ZIP, SHA-256 and [local cask](mac.md#test-homebrew-locally) inputs without installing or publishing anything.
 - The **browser job** (`macos-latest`) builds the release bundle with `./run.sh --build-only` and runs the ten scripts below. Its WebGPU probe loads a loopback page in Chromium twice. On the first green push, the default launch found no adapter and `--enable-unsafe-webgpu` exposed SwiftShader. Use software rendering for correctness checks only.
 - **Nightly property job (`schedule`, `workflow_dispatch`)**: runs all property test targets five times with fresh random `BLUECRAFTING_PROP_SEED` values.

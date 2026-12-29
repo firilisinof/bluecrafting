@@ -298,6 +298,23 @@ Review of all 15 job logs found no personal paths, names, email addresses, token
 - A synthetic server report covered 10 of 11 lines (90.91%). Repeating one covered line raised the old count to 11 of 12 (91.67%), enough to pass. The [coverage reader](../../tests/coverage.py) now counts a line once per source file and credits a hit in any record. The example stays at 10 of 11 until the last line runs. Rechecked seven saved macOS reports against their own revisions. All six components kept their original counts, even when each report was included twice.
 - [Linux on `3109a12`](https://github.com/firilisinof/bluecrafting/actions/runs/52343063428) covered 93.7% of 9,248 production lines. With the same Rust sources and tests, macOS on `bc505e5` covered 8,679 of 9,248 lines (93.85%). Both systems reported 91.2% for the server, with 1,333 of 1,462 lines covered on macOS. Raised the [total minimum](../../.github/workflows/checks.yml) to 93.5% and kept the server at 91.1% before rounding.
 
+### M13.4 / 2026-12-28 / Coverage on `856a8b4`
+
+The [push on Linux](https://github.com/firilisinof/bluecrafting/actions/runs/52378293954) and a clean export on macOS used [the same coverage script](../verification.md#coverage-and-deliberate-bugs). Both counted the same production lines. Coverage is shown to one decimal place.
+
+| Part | Lines | Linux | macOS |
+| --- | ---: | ---: | ---: |
+| `crates/blueprint` | 549 | 98.5% | 99.5% |
+| `crates/extraction` | 2,225 | 99.0% | 99.7% |
+| `crates/materials` | 881 | 99.7% | 99.7% |
+| `crates/minecraft` | 3,717 | 90.8% | 90.8% |
+| `crates/renderer` | 420 | 80.5% | 80.5% |
+| `apps/server` | 2,025 | 93.1% | 93.1% |
+| Total | 9,817 | 93.9% | 94.1% |
+
+- Raised the [push limits](../../.github/workflows/checks.yml) from 93.5% to 93.7% overall and from 91.1% to 92.9% on the server. Each limit is 0.2 percentage points below the lower displayed result.
+- Checked the new command with synthetic line reports. Exactly 9,370 of 10,000 lines overall and 2,787 of 3,000 on the server passed. Removing one hit from either count while keeping the other at its limit failed the corresponding check. Both checks failed when both counts fell by one. The displayed percentages stayed the same in all four cases.
+
 ### M13.5 / 2026-12-28 / Scheduled measurements
 
 - Added a [weekly and manual workflow](../../.github/workflows/mutations.yml) and a [single local command](../verification.md#coverage-and-deliberate-bugs). On a push only the small scoring tests run alongside the existing checks. The eight scheduled jobs each write one file containing the four counts. They keep no raw mutation files as artifacts.
