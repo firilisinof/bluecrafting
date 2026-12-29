@@ -1,8 +1,8 @@
 # M13 Reliable tests
 
-**Status** Blocked
+**Status** Done
 
-M13.1 through M13.6 passed [technical review](#technical-review). M13.7 awaits the product owner's approval to push a temporary public tag, check the unpublished draft and remove both.
+All four targets passed [technical review](#technical-review). The [draft trial](#m137--2026-12-29--draft-trial) passed and the temporary draft and tag were removed. Version 1.1.0 remains unpublished.
 
 **Depends on** Nothing for M13.1 to M13.6, which run alongside M10 to M12. M13.7 needs [M12](12-mac-app.md).
 
@@ -79,7 +79,7 @@ The [first green push](#m133--2026-12-28--push-and-nightly-workflow) established
 - [x] **M13.4** Raise coverage to the target. Start with the server, where crops, saves, worlds and game files are the least covered. Then cover the special models in `crates/minecraft`. Fail the check when coverage falls below the recorded value, and raise that value as coverage improves.
 - [x] **M13.5** Raise the share of deliberate bugs caught to the target. For each one that survives, add a test or record why it changes nothing a player could notice. Run this on a schedule, since it is too slow for every push.
 - [x] **M13.6** Remove flaky tests. Fix the `waitForResponse` calls that can fail outside their test, then run the full suite 20 times in a row. A retry can't count as a pass. Bring the checks for a push under 10 minutes.
-- [ ] **M13.7** Prepare releases. When a version tag is pushed, build the Mac app on GitHub, calculate checksums and create a draft release. The product owner reviews and publishes it. Signing and notarization stay out until the product owner sets them up.
+- [x] **M13.7** Prepare releases. When a version tag is pushed, build the Mac app on GitHub, calculate checksums and create a draft release. The product owner reviews and publishes it. Signing and notarization stay out until the product owner sets them up.
 
 ## Rules
 
@@ -695,6 +695,14 @@ On 2026-12-29 the independent reviewer approved M13.1 through M13.6 at `9cdb138`
 - After the [seed and polling changes](#m132-and-m136--2026-12-29--property-seeds-and-server-polling) in `8e942fd`, all eight groups rejected a mistyped, empty, negative or out-of-range seed. Replayed the five seeds from GitHub on the Mac. All 220 tests passed, as did 44 tests at each end of the valid range. All six components kept the same coverage counts, with 9,239 of 9,817 lines covered overall and 1,885 of 2,025 on the server.
 - On the same revision, all 332 regular Rust tests, formatting and both Clippy targets passed. The [Nix build](../verification.md#nix-on-apple-silicon) passed offline on Apple silicon. Compared with the Nix app from `856a8b4`, all nine resource and metadata files matched. The executables differed in linker stubs, with the same `__text` section, linked libraries, indirect symbols and minimum macOS 26.0.
 
-### Remaining check
+### M13.7 / 2026-12-29 / Draft trial
 
-With the owner's approval, run the [draft trial](../verification.md#review-a-mac-release). Verify the release stays hidden from the public, inspect both downloads, then remove the trial draft and tag and confirm both are gone.
+The product owner approved a temporary public tag, an unpublished draft and removal of both. The independent reviewer confirmed that `b60024e` was ready after the [push checks](https://github.com/firilisinof/bluecrafting/actions/runs/52488158603) passed in 203 seconds. The project reviewer then ran the [trial](../verification.md#review-a-mac-release). A mistyped command stopped locally before contacting GitHub. The lightweight tag `v1.1.0` reached GitHub once.
+
+- Both workflows passed on their first run. [Draft Mac release](https://github.com/firilisinof/bluecrafting/actions/runs/52602505102) took 9 minutes 55 seconds. [Checks](https://github.com/firilisinof/bluecrafting/actions/runs/52602505285) took 4 minutes 26 seconds. Neither uploaded a workflow artifact.
+- With write access the reviewer saw a draft with exactly two files. Without signing in, the public release list was empty. Requests for the release by tag, the latest release and the ZIP returned HTTP 404.
+- The 96-byte checksum file matched the 7,267,781-byte `Bluecrafting-v1.1.0-macOS.zip`. Its SHA-256 was `983ca9e12c9136b59eaabb16503e750ce8b6cf4819e89d7377b81bc2c34dfbb6`. This digest belongs to the trial archive only.
+- Independent checks found one app, all ten expected regular files with the right permissions and no links. The executable was arm64, version 1.1.0, minimum macOS 26.0, with an ad hoc signature and no team identifier. [Developer ID signing and notarization](../mac.md#future-distribution-by-the-owner) remain with the owner.
+- The native executable and Wasm file differed from the local build. The other eight files matched. The Wasm differences were confined to one generated marker name and the build tool metadata. All 6,190 function bodies and both data segments matched exactly.
+- Checks of all 3,158 log lines found no private paths, email addresses, credentials or world names. Four warnings reported that the runner used Node.js 24 for actions targeting Node.js 20. All four named checkout and three also named cache.
+- The reviewer deleted the draft by ID and removed the tag, then confirmed the release list was empty with write access. Independent public checks found no trial release, download or tag. Only `v1.0.0` remained, still pointing to `a543666`. The two workflow runs and their logs remain public.
