@@ -301,13 +301,44 @@ Review of all 15 job logs found no personal paths, names, email addresses, token
 ### M13.5 / 2026-12-28 / Scheduled measurements
 
 - Added a [weekly and manual workflow](../../.github/workflows/mutations.yml) and a [single local command](../verification.md#coverage-and-deliberate-bugs). On a push only the small scoring tests run alongside the existing checks. The eight scheduled jobs each write one file containing the four counts. They keep no raw mutation files as artifacts.
-- Compared `cargo mutants --list` with the combined job lists. Blueprint had 446 changes and materials had 376. The four extraction jobs covered 1,850 and the two model baking jobs covered 739. All 3,411 names appeared exactly once. These are counts of proposed changes. Full scores are pending.
+- Compared `cargo mutants --list` with the combined job lists. Blueprint had 446 changes and materials had 376. The four extraction jobs covered 1,850 and the two model baking jobs covered 739. All 3,411 names appeared exactly once. These are counts of proposed changes. See the [complete run](#m135--2026-12-29--complete-run-on-856a8b4) for scores.
 - The [scoring tests](../../tests/test_mutations.py) passed. The report accepted 80%, failed 79.99% and combined unequal counts before comparing. A missing result, a failed baseline and a build timeout all failed the measurement. Reading the original blueprint output reproduced 342 of 426 viable changes. Checked the workflow syntax and action pins locally.
 - In a damaged report, repeating one caught change in both the plan and the results turned 3/4 into a passing 4/5. The scorer now rejects repeated names within a job. The regression test failed before the fix and passed afterward. Rechecked 14 complete local reports with 294 results. Their counts stayed the same. On `1356ec2` the eight job lists matched the four full lists with 3,444 distinct names, including 1,879 for extraction.
 - In the [first hosted measurement](https://github.com/firilisinof/bluecrafting/actions/runs/52336865999), extraction part 2 lost its runner after a test replacing `has` with `true` timed out. That change lets the traversal revisit cleared columns indefinitely. The log shows a shutdown signal and leaves the cause unresolved. This run cannot supply a complete score.
 - The [mutation command](../../tests/mutations.py) now caps each Linux process at 8 GiB of address space and preserves stricter limits. The new Linux check asks a child to reserve 1 MiB and then 8 GiB without writing to the pages. Only the first request should succeed. On macOS all three scoring tests passed and the allocation test was skipped.
 - On the Ubuntu push run for `1054b7a`, all four [runner tests](../../tests/test_mutations.py) passed without skips. The child inherited the limit, reserved 1 MiB and got `ENOMEM` at 8 GiB. The parent recovered its previous limits.
 - The [height scan unit test](../../crates/extraction/src/terrain/heights.rs) checks an empty level and all 130 columns after marking four across three words. In a separate copy, replacing `has` with `true` failed the empty level check in the library tests, before the integration tests traverse a basement. Restoring it passed all seven library tests. The same test passed on the original helpers in isolation and failed on all 19 proposed changes to `mark` and `has`. All 121 extraction tests and native Clippy passed on macOS.
+
+### M13.5 / 2026-12-29 / Complete run on `856a8b4`
+
+All three crates cleared 80% in the [hosted run](https://github.com/firilisinof/bluecrafting/actions/runs/52379947364). The eight jobs started from clean checkouts and used Rust 1.99.0 and `cargo-mutants` 27.1.0. The eight plans matched `cargo mutants --list` on the same revision. All 3,444 names appeared once. Each survivor and timeout matched its planned job.
+
+The [score](../verification.md#coverage-and-deliberate-bugs) counts failed tests and test timeouts among changes that compile. A test failure means the suite detected the change. Every survivor counts as missed, including the equivalent ones.
+
+| Group | Proposed | Failed a test | Timed out | Passed | Failed to compile | Score |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `blueprint` | 450 | 424 | 0 | 10 | 16 | 424/434 (97.7%) |
+| `materials` | 376 | 363 | 1 | 2 | 10 | 364/366 (99.5%) |
+| `extraction` | 1,879 | 1,774 | 36 | 34 | 35 | 1,810/1,844 (98.2%) |
+| `bake` | 739 | 317 | 0 | 359 | 63 | 317/676 (46.9%) |
+
+- Excluding timeouts gives 424/434 (97.7%) for blueprint, 363/365 (99.5%) for materials and 1,774/1,808 (98.1%) for extraction. If every timeout counted as missed, test failures alone would still cover 97.7%, 99.2% and 96.2%.
+- The ten [blueprint survivors](#m135--2026-12-28--blueprint-at-the-world-border) and two [materials survivors](#m135--2026-12-28--material-counts-and-recipes) match the previously explained changes. None of the four boundary changes appeared among the survivors or timeouts. The materials timeout left the recipe scan at index zero.
+- All four extraction jobs finished. Parts 0 through 3 proposed 470, 470, 470 and 469 changes and missed 5, 4, 13 and 12. Among the 34 misses, 21 have equivalent results, one changes a tie and 12 expose gaps. Earlier checks explain [eight changes](#m135--2026-12-28--rechecking-the-first-183-extraction-survivors), [one visit counter](#m135--2026-12-28--soil-over-a-buried-ceiling), [two height checks](#m135--2026-12-28--height-suggestions-at-the-world-limits), [six selection changes and the tie](#m135--2026-12-28--faces-spires-and-short-roofs) and [four terrain and tool changes](#m135--2026-12-28--the-remaining-14-extraction-changes).
+- **Model baking is the weakest part at 46.9%.** This group has no threshold. It measures only `cargo test`. The [browser checks](../verification.md#browser-regression-checks) that draw the models run separately. The same 359 changes passed as in the [first run](#m135--2026-12-28--model-baking-on-97c414f). Of these, 153 affected decorations, 59 affected inventory icons and 147 affected special models.
+- The eight measurements and the score job passed in 205 minutes. The reviewer compared each of the eight count files with its job log. The counts agreed. A search of all nine logs and eight artifacts found no local home path, email address, token or private world name.
+
+The current [height, terrain and selection rules](../specifications/extraction.md) handle the cases below. The Rust suite missed 12 deliberate changes to those rules. The examples describe what those changes could break. They come from code review and still need regression tests.
+
+| Changed rule | Missed | What could go wrong |
+| --- | ---: | --- |
+| [`Level::follow`](../../crates/extraction/src/terrain/heights.rs), change `<` to `<=` or replace `+` with `-` in the bound | 2 | From column 56 of an 8 by 8 footprint, either guard allows a step to 64. That tries to read a second word from a one-word map. |
+| [`Survey::finish`](../../crates/extraction/src/terrain/heights.rs), seed one level below grade | 1 | If a distant build raises Top, a buried brick can start the descent by itself and lower Bottom. |
+| [`Ground::support`](../../crates/extraction/src/terrain/structure.rs), change either multiplication by the layer size to addition or division | 4 | Take a two-block stone pier on two clay layers under a one-block deck. The deck check or the descent can read clay and miss the pier. |
+| `Ground::support`, replace `start - 1` with `start + 1` or `start / 1` | 2 | With water beside the upper clay layer, checking the rock above or at the current position can include the clay in the pier. |
+| `Ground::support`, add the bottom level to the height | 1 | A one-block pier and its deck can pass the three-block minimum. |
+| [`select`](../../crates/extraction/src/tools/part.rs), change `!=` to `==` | 1 | Pick the middle of a long edge of a 3 by 7 plank terrace with two steps and Down off. The seed always matches, so all 21 planks can replace the seven on the edge. |
+| [`cap`](../../crates/extraction/src/tools/part/roof.rs), change `<=` to `>` | 1 | Pick the second plank on a long edge of a 17 by 3 top with four rings. Following the lower rings shifts the center by two. The crown falls from 51 to 45 of 187 tiles, below a quarter, so the slope wins. |
 
 ### M13.5 / 2026-12-28 / Model baking on `97c414f`
 
