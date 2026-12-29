@@ -39,6 +39,8 @@ jobs:
             echo "Use a version tag such as v1.2.3." >&2
             exit 1
           }
+          # Checkout can leave the commit in place of an annotated tag object.
+          git fetch --force --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
           commit="$(git rev-parse HEAD)"
           test "$(git rev-parse --verify "refs/tags/$TAG^{commit}")" = "$commit"
           git merge-base --is-ancestor "$commit" refs/remotes/origin/main || {
@@ -107,10 +109,12 @@ jobs:
           export GH_CONFIG_DIR
           cd "$DIRECTORY"
           archive="Bluecrafting-$TAG-macOS.zip"
+          # On macOS Bash 3.2, set -e alone can continue after a failed [[ ... ]].
           for file in "$archive" "$archive.sha256"; do
-            [[ -f "$file" && ! -L "$file" && -s "$file" ]]
+            [[ -f "$file" && ! -L "$file" && -s "$file" ]] || exit 1
           done
-          test "$(/usr/bin/shasum -a 256 "$archive")" = "$(<"$archive.sha256")"
+          digest="$(/usr/bin/shasum -a 256 "$archive")"
+          test "$digest" = "$(<"$archive.sha256")"
           object="$("$gh" api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)"
           [[ -n "$object" && "$object" == "$EXPECTED" ]] || {
             echo "The tag changed while the app was building." >&2

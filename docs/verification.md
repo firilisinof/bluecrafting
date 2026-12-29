@@ -314,7 +314,7 @@ done
 
 ## Review a Mac release
 
-The [draft release workflow](../.github/workflows/release.yml) starts on a newly pushed version tag such as `v1.1.0`. Use a new tag only with the product owner's approval. Its commit must be on `main` and the version must match [the Mac package](../apps/mac/Cargo.toml), which inherits the [workspace version](../Cargo.toml). Leave earlier tags in place.
+The [draft release workflow](../.github/workflows/release.yml) starts on a newly pushed version tag such as `v1.1.0`. Before tagging, get the product owner's approval and confirm that [Checks](../.github/workflows/checks.yml) passed for that exact commit on `main`. Use an unused tag that matches [the Mac package](../apps/mac/Cargo.toml), which inherits the [workspace version](../Cargo.toml). Leave earlier tags in place. The tag is public even while the release is a draft.
 
 The job runs [the same packaging checks as a local build](mac.md#build-and-check-the-archive) on macOS 26 without a build cache. It checks the ZIP against `FILES` in [the packager](../scripts/package_mac.py) and requires an arm64 executable. Only this job has write access. Its last step checks that the ZIP matches its checksum, the tag still points to the same object and no release already uses it. It creates a draft and checks the draft flag, tag, filenames and sizes. It never publishes or replaces a release. If a step fails, inspect the release list for an incomplete draft before doing anything else.
 
