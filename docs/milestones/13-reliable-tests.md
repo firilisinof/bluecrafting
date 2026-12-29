@@ -75,7 +75,7 @@ The [first green push](#m133--2026-12-28--push-and-nightly-workflow) established
 - [x] **M13.2** Add property-based tests for the rules that must always hold. Cover coordinates across zero and section seams, selection edits with undo and redo, saving and reopening, outlines, recipe totals, damaged input and the parts of the 3D model that must be redrawn. A failure must print what is needed to repeat it. Keep each failure that was found as a regular test.
 - [x] **M13.3** Check every push on GitHub. Run formatting, Clippy for both targets, the Rust tests, coverage, and the browser tests that work there. Find out early whether the hosted machines can run WebGPU. List each test that stays local because it needs a private world, the official game files or a real GPU, and keep those in the local suite. Run the property tests with new random cases every night.
 - [x] **M13.4** Raise coverage to the target. Start with the server, where crops, saves, worlds and game files are the least covered. Then cover the special models in `crates/minecraft`. Fail the check when coverage falls below the recorded value, and raise that value as coverage improves.
-- [ ] **M13.5** Raise the share of deliberate bugs caught to the target. For each one that survives, add a test or record why it changes nothing a player could notice. Run this on a schedule, since it is too slow for every push.
+- [x] **M13.5** Raise the share of deliberate bugs caught to the target. For each one that survives, add a test or record why it changes nothing a player could notice. Run this on a schedule, since it is too slow for every push.
 - [ ] **M13.6** Remove flaky tests. Fix the `waitForResponse` calls that can fail outside their test, then run the full suite 20 times in a row. A retry can't count as a pass. Bring the checks for a push under 10 minutes.
 - [ ] **M13.7** Prepare releases. When a version tag is pushed, build the Mac app on GitHub, calculate checksums and create a draft release. The product owner reviews and publishes it. Signing and notarization stay out until the product owner sets them up.
 
@@ -328,7 +328,7 @@ The [score](../verification.md#coverage-and-deliberate-bugs) counts failed tests
 - **Model baking is the weakest part at 46.9%.** This group has no threshold. It measures only `cargo test`. The [browser checks](../verification.md#browser-regression-checks) that draw the models run separately. The same 359 changes passed as in the [first run](#m135--2026-12-28--model-baking-on-97c414f). Of these, 153 affected decorations, 59 affected inventory icons and 147 affected special models.
 - The eight measurements and the score job passed in 205 minutes. The reviewer compared each of the eight count files with its job log. The counts agreed. A search of all nine logs and eight artifacts found no local home path, email address, token or private world name.
 
-The current [height, terrain and selection rules](../specifications/extraction.md) handle the cases below. The Rust suite missed 12 deliberate changes to those rules. The examples describe what those changes could break. They come from code review and still need regression tests.
+The current [height, terrain and selection rules](../specifications/extraction.md) handle the cases below. The Rust suite missed 12 deliberate changes to those rules. The examples describe what those changes could break. The [regression tests](#m135--2026-12-29--regression-tests-for-the-12-extraction-changes) below detect all 12 changes.
 
 | Changed rule | Missed | What could go wrong |
 | --- | ---: | --- |
@@ -339,6 +339,15 @@ The current [height, terrain and selection rules](../specifications/extraction.m
 | `Ground::support`, add the bottom level to the height | 1 | A one-block pier and its deck can pass the three-block minimum. |
 | [`select`](../../crates/extraction/src/tools/part.rs), change `!=` to `==` | 1 | Pick the middle of a long edge of a 3 by 7 plank terrace with two steps and Down off. The seed always matches, so all 21 planks can replace the seven on the edge. |
 | [`cap`](../../crates/extraction/src/tools/part/roof.rs), change `<=` to `>` | 1 | Pick the second plank on a long edge of a 17 by 3 top with four rings. Following the lower rings shifts the center by two. The crown falls from 51 to 45 of 187 tiles, below a quarter, so the slope wins. |
+
+### M13.5 / 2026-12-29 / Regression tests for the 12 extraction changes
+
+Four new tests and two more shapes in an existing test cover the 12 gaps above. On macOS, all five tests passed against the extraction code from `856a8b4`. A local script applied each change at its recorded line and column in a separate copy. It rebuilt with overflow checks, ran the affected test and restored the source before the next change. **All 12 changes failed a test.** The hosted score above still counts all 34 original misses.
+
+- The [height tests](../../crates/extraction/tests/heights.rs) put the basement at both ends of an 8 by 8 footprint. One change caused subtraction to overflow and another read past the last word. Seeding below grade let a buried wall lower Bottom from 0 to -2 without a connection to the surface.
+- The [pier test](../../crates/extraction/tests/terrain/piers.rs) varies the water depth and the height of the pier over clay. Four changes lost a two-block pier, two kept the clay beneath it and one kept a one-block pier under a single layer of decking. The [terrain rules](../specifications/extraction.md) now give the three-block minimum for the pier and deck together.
+- The [terrace tests](../../crates/extraction/tests/parts/platforms.rs) check every selected position. With Down off, one change selected a plank outside the seven along the edge. The other included part of the slope when all 51 tiles of a 17 by 3 top should stay together. The test also checks the rotated shape.
+- All 154 extraction tests passed on macOS with `cargo test --locked --offline -p extraction`. Formatting and Clippy passed.
 
 ### M13.5 / 2026-12-28 / Model baking on `97c414f`
 

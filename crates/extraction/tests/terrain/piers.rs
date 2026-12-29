@@ -131,3 +131,32 @@ fn keep_a_two_block_pier_and_its_deck_when_the_bed_is_cropped_off() {
         }
     }
 }
+
+#[test]
+fn a_stone_pier_stops_at_the_clay_bed_even_when_the_water_is_deeper() {
+    let b = Bounds::from_corners([-6, -6], [6, 6], 0, 5);
+    // a one-block deck needs at least two blocks of stone below it
+    for (deck, expected) in [(3, Class::Terrain), (4, Class::Uncertain)] {
+        for water in [1, 2] {
+            let v = support::volume(b, |[x, y, z]| {
+                if y > deck {
+                    "air"
+                } else if (water..deck).contains(&y) && x.abs().max(z.abs()) > 3 {
+                    "water"
+                } else if y < 2 {
+                    "clay"
+                } else {
+                    "stone"
+                }
+            });
+            let s = detect(&v, &Selection::default(), |_| Ok::<_, ()>(())).unwrap();
+            let at = |y| s.class(b.offset([0, y, 0]));
+            for y in 0..2 {
+                assert_eq!(at(y), Class::Terrain, "deck {deck}, water {water}, y {y}");
+            }
+            for y in 2..=deck {
+                assert_eq!(at(y), expected, "deck {deck}, water {water}, y {y}");
+            }
+        }
+    }
+}

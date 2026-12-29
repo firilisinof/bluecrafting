@@ -326,3 +326,36 @@ fn a_polygon_never_reads_a_tile_wholly_outside_the_outline() {
     assert_eq!(reads, tiles);
     assert_eq!(range, Ok([2, 7]));
 }
+
+#[test]
+fn a_basement_can_reach_either_end_of_an_eight_by_eight_footprint() {
+    // one row beyond the southwest corner would start a second word of columns
+    let area = Bounds::from_corners([0, 0], [7, 7], 0, 0);
+    for edge in [0, 7] {
+        let range = suggest_heights(area, &[], |b| {
+            Ok(volume(b, |[x, y, z]| match (x, y) {
+                (0, -2..=0) if z == edge => "bricks",
+                (0, -3) if z == edge => "stone",
+                (_, ..=0) => "dirt",
+                _ => "air",
+            }))
+        });
+        assert_eq!(range, Ok([-3, 0]), "row {edge}");
+    }
+}
+
+#[test]
+fn a_distant_building_cannot_connect_a_buried_wall_to_grade() {
+    let area = Bounds::from_corners([0, 0], [6, 6], 0, 0);
+    for (entrance, bottom) in [(false, 0), (true, -2)] {
+        let range = suggest_heights(area, &[], |b| {
+            Ok(volume(b, |p| match p {
+                [0, 0 | 1, 0] | [3..=4, -2..=-1, 3] => "bricks",
+                [3, 0, 3] if entrance => "bricks",
+                [_, ..=0, _] => "dirt",
+                _ => "air",
+            }))
+        });
+        assert_eq!(range, Ok([bottom, 1]), "entrance {entrance}");
+    }
+}

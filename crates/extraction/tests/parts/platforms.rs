@@ -238,6 +238,9 @@ fn the_middle_and_every_edge_use_the_same_quarter_of_the_roof() {
         // 60 of 13x17, even though the full 13x20 would be too large
         (5, 12, 4, true),
         (12, 5, 4, true),
+        // keeping all 17 columns in view gives 51 top tiles out of 187
+        (17, 3, 4, true),
+        (3, 17, 4, true),
     ] {
         let v = terrace(width, length, steps, "spruce_planks", |_, _| false);
         let b = v.bounds;
@@ -262,6 +265,24 @@ fn the_middle_and_every_edge_use_the_same_quarter_of_the_roof() {
                 });
             }
         }
+    }
+}
+
+#[test]
+fn disabling_down_keeps_the_level_edge_of_a_terrace() {
+    let v = terrace(3, 7, 2, "spruce_planks", |_, _| false);
+    let cells = v.expand();
+    let s = Selection::new(&v);
+    let w = work(&v, &cells, &s);
+    let mut options = Wand::default();
+    options.directions[2] = false;
+    for edge in [0, 2] {
+        // the slope cannot descend, so keep its seven level planks
+        let seed = v.bounds.offset([edge, 2, 3]);
+        let picked = w.wand_face(seed, options, Some([0, 1, 0])).unwrap();
+        check(&w, &picked, |[x, y, z]| {
+            x == edge && y == 2 && (0..7).contains(&z)
+        });
     }
 }
 
