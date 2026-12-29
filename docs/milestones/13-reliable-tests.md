@@ -76,7 +76,7 @@ The [first green push](#m133--2026-12-28--push-and-nightly-workflow) established
 - [x] **M13.3** Check every push on GitHub. Run formatting, Clippy for both targets, the Rust tests, coverage, and the browser tests that work there. Find out early whether the hosted machines can run WebGPU. List each test that stays local because it needs a private world, the official game files or a real GPU, and keep those in the local suite. Run the property tests with new random cases every night.
 - [x] **M13.4** Raise coverage to the target. Start with the server, where crops, saves, worlds and game files are the least covered. Then cover the special models in `crates/minecraft`. Fail the check when coverage falls below the recorded value, and raise that value as coverage improves.
 - [x] **M13.5** Raise the share of deliberate bugs caught to the target. For each one that survives, add a test or record why it changes nothing a player could notice. Run this on a schedule, since it is too slow for every push.
-- [ ] **M13.6** Remove flaky tests. Fix the `waitForResponse` calls that can fail outside their test, then run the full suite 20 times in a row. A retry can't count as a pass. Bring the checks for a push under 10 minutes.
+- [x] **M13.6** Remove flaky tests. Fix the `waitForResponse` calls that can fail outside their test, then run the full suite 20 times in a row. A retry can't count as a pass. Bring the checks for a push under 10 minutes.
 - [ ] **M13.7** Prepare releases. When a version tag is pushed, build the Mac app on GitHub, calculate checksums and create a draft release. The product owner reviews and publishes it. Signing and notarization stay out until the product owner sets them up.
 
 ## Rules
@@ -405,7 +405,7 @@ The other ten changes still count as missed. The three [encoder](../../crates/bl
 
 - Ran `cargo test --locked --offline --workspace` 20 times on macOS at `2c66f69`, with two build jobs and the default property-test seeds. The checkout stayed clean at the same revision before and after each run.
 - Checked all 20 logs by test name and status. Each run passed the same 215 tests across 33 groups and skipped the same five [local client audits](../verification.md#local-java-client-audits). All 4,300 results passed on the first attempt. The series took 155 s.
-- On the same revision, the first 17 full browser runs passed all 65 scripts each, or 1,105 passes. On run 18, Harvest failed and the other 64 passed. The series stopped there. Both suites need a fresh run of 20 on the same revision.
+- On the same revision, the first 17 full browser runs passed all 65 scripts each, or 1,105 passes. On run 18, Harvest failed and the other 64 passed. The series stopped there. Both suites needed 20 new runs on one build.
 - The [browser runtime](../../tests/browser/runtime.cjs) reported `browserType.launch: Timeout 180000ms exceeded`. Chrome started and registered with macOS but never opened its debugging pipe. The server and page had yet to start. There was no crash report. In a separate diagnostic check, all 150 starts in groups of six finished within 1.3 s. The cause remains unknown.
 - A launch now times out after 30 s. The error names the script and preserves the original error. A local stub simulated a launch timeout, a missing executable, success and a subsequent page timeout. Each made exactly one launch attempt. Only the launch timeout gained a new message.
 - As a second check, a process accepted the launch and never opened a debugging connection. Harvest reported its name and the original timeout after 30 s. The process exited after 60 s including cleanup. Confirmed one start and no remaining process. A separate run with Chrome passed. All 69 scripts passed syntax checks. The 74 response waits and page time limits stayed unchanged.
@@ -414,7 +414,7 @@ The other ten changes still count as missed. The three [encoder](../../crates/bl
 
 - On a clean `97c414f`, the same workspace command passed 20 times in 204 s on macOS with two build jobs. Checked all logs by name and status. Each ran the same 278 regular tests across 33 groups and skipped the same five client audits. All 5,560 results passed on the first attempt.
 - In a separate local check of the nightly workflow, ran all eight property commands with five fresh seeds. All 44 tests passed for each seed. The macOS coverage run counted 8,672 of 9,242 production lines (93.83%) and 1,333 of 1,462 server lines (91.18%).
-- The full check passed formatting, both Clippy targets, 64 browser scripts and Java World on each of the 19 releases. Roundtrip and Walkthrough passed. The browser scripts lacked a mixed-material floor, which exposed a Wand regression in a separate check. The counted series of both suites will run on the final build after [M12](12-mac-app.md).
+- The full check passed formatting, both Clippy targets, 64 browser scripts and Java World on each of the 19 releases. Roundtrip and Walkthrough passed. The browser scripts lacked a mixed-material floor, which exposed a Wand regression in a separate check. These checks were a rehearsal for the final [M12](12-mac-app.md) build.
 
 ### M13.6 / 2026-12-28 / Rust series and push on `856a8b4`
 
@@ -422,7 +422,15 @@ The other ten changes still count as missed. The three [encoder](../../crates/bl
 - Checked every log by group, test name and status. Each of the 20 runs passed the same 119 unit tests and 209 integration tests across 36 groups. The same five [local client audits](../verification.md#local-java-client-audits) stayed ignored. All 6,560 results passed on the first attempt. No test was filtered out. The first run took 200.84 s including compilation. The next 19 took 7.52 to 7.92 s each. The full series took 346.6 s.
 - The [push checks](https://github.com/firilisinof/bluecrafting/actions/runs/52378293954) finished in 170 s. Rust took 161 s, Mac packaging 120 s and the ten browser scripts with their build 166 s. The nightly job stayed idle. The three jobs uploaded no artifacts.
 - The reviewer searched all three job logs and the seven count files from the [first mutation run](https://github.com/firilisinof/bluecrafting/actions/runs/52336865999). No local home path, email address, token or private world name appeared. Each count file held only four numbers.
-- Checked all 65 [browser scripts](../verification.md#automated-github-checks) against the inventory and the 74 response waits against their actions. The 20 full browser runs still need access to the private world.
+- Checked all 65 [browser scripts](../verification.md#automated-github-checks) against the inventory and the 74 response waits against their actions. The [browser series](#m136--2026-12-29--browser-series-on-856a8b4) followed on the same build.
+
+### M13.6 / 2026-12-29 / Browser series on `856a8b4`
+
+**Both suites passed 20 times in a row on the same revision.** The 328 regular Rust tests and 65 browser scripts ran in separate series, giving 6,560 Rust passes and 1,300 browser passes. The [earlier series](#m136--2026-12-28--consecutive-runs) that stopped on run 18 contributed no passes to this result.
+
+- Before the series, the 12 private scripts and Java World on 1.21 all passed on the original academy. The import loaded 279 states with no missing models. After an offline restart the volume, selection, 98 item rows and 52 raw rows matched. Those preliminary checks are separate from the 20 runs.
+- The reviewer used Chrome 159 on macOS 27.3 and one unchanged server binary. Each run covered the 64 scripts in its plan plus Java World on 1.21. All 20 result files matched the [inventory of 65 scripts](../verification.md#automated-github-checks). Each script passed once per run with a nonempty log. All 1,300 logs, the plans, the result files and the summary matched the archived copies byte for byte. There were no retries, timeouts or hang reports.
+- The browser suite took 112 to 129 seconds per run, with a median of 113 seconds and 2,287 seconds in all. Up to four scripts ran at once, so Performance checked that the flow worked under load. Use a quiet machine for speed comparisons.
 
 ### M13.5 / 2026-12-28 / Platforms and domes
 
