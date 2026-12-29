@@ -147,6 +147,12 @@ All four targets hold on the final build. A deliberate mistake pushed to a test 
   - `minecraft` (0.50 s + 0.03 s): caught `nbt::limited` exact cap and nested sign `translate` slot mutations.
   - `apps/server` (2.17 s): caught both `library::format` checksum removal and leaked revision-file cleanup (3/3 + default).
 
+### M13.2 and M13.6 / 2026-12-29 / Property seeds and server polling
+
+- On `8624db7`, all eight property suites passed with a mistyped `BLUECRAFTING_PROP_SEED`. The [shared configuration](../../tests/property.rs) now names the invalid variable and the allowed range. On macOS all eight suites rejected each of 17 invalid inputs or combinations, including empty, out-of-range and non-UTF-8 values. Across 17 groups and seven valid configurations, the effective seeds and case counts matched the previous rules.
+- The [server route tests](../../apps/server/src/worlds/tests.rs) now allow ten seconds for polling a world, game, crop or terrain operation on a busy runner. The old limit was 200 polls. The 10 ms interval, status checks and expected results are unchanged.
+- Ran the eight property suites and the five in-process world tests 20 times without retries, including the default seeds, both ends of the valid range, direct overrides and 15 fresh seeds. All 980 results passed. The local recipe audit stayed ignored. This targeted check is separate from the [full series](#m136--2026-12-29--browser-series-on-856a8b4). Formatting and native Clippy passed. All 3,444 names in the four mutation plans still matched `856a8b4`.
+
 ### M13.4 / 2026-12-28 / Server HTTP route coverage
 
 - Sent requests through the [server router](../../apps/server/src/worlds/tests.rs) with synthetic worlds and client archives. Covered world import, tiles, region refresh, rectangle and polygon height suggestions, the four-world limit, client mismatch recovery, cold cache reload, corruption, icons, crops, models, materials, terrain, footprint validation and saving. Checked thumbnails, renames, copies, deletions and reopening without the original world or client.

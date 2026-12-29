@@ -426,28 +426,12 @@ fn expanded_choices_and_recipe_count_have_independent_budgets() {
 }
 
 use proptest::prelude::*;
-use proptest::test_runner::{FileFailurePersistence, RngSeed};
+
+#[path = "../../../../../tests/property.rs"]
+mod property;
 
 fn read_prop_config() -> ProptestConfig {
-    let default = ProptestConfig::default();
-    let rng_seed = if std::env::var_os("PROPTEST_RNG_SEED").is_some() {
-        default.rng_seed
-    } else {
-        let seed = std::env::var("BLUECRAFTING_PROP_SEED")
-            .ok()
-            .and_then(|s| s.parse::<u64>().ok())
-            .unwrap_or(0x883b_194d_2e7a_01c5);
-        RngSeed::Fixed(seed)
-    };
-    ProptestConfig {
-        cases: 256,
-        max_shrink_iters: 10_000,
-        rng_seed,
-        failure_persistence: Some(Box::new(FileFailurePersistence::WithSource(
-            "proptest-regressions",
-        ))),
-        ..default
-    }
+    property::config(256, 0x883b_194d_2e7a_01c5, 0)
 }
 
 #[derive(Clone, Debug)]

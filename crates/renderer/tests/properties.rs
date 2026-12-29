@@ -5,32 +5,15 @@ use blueprint::{
     Volume, WORLD_LIMIT,
 };
 use proptest::prelude::*;
-use proptest::test_runner::{FileFailurePersistence, RngSeed};
 use renderer::{Camera, Cut, Grid, Lower, MapView, parse_location};
 
 const CHUNK: [u32; 3] = [64, 32, 64];
 
+#[path = "../../../tests/property.rs"]
+mod property;
+
 fn prop_config(cases: u32, salt: u64) -> ProptestConfig {
-    let default = ProptestConfig::default();
-    let rng_seed = if std::env::var_os("PROPTEST_RNG_SEED").is_some() {
-        default.rng_seed
-    } else {
-        let seed = std::env::var("BLUECRAFTING_PROP_SEED")
-            .ok()
-            .and_then(|s| s.parse::<u64>().ok())
-            .unwrap_or(0x9b31_e84a_205c_f713)
-            ^ salt;
-        RngSeed::Fixed(seed)
-    };
-    ProptestConfig {
-        cases,
-        max_shrink_iters: 10_000,
-        rng_seed,
-        failure_persistence: Some(Box::new(FileFailurePersistence::WithSource(
-            "proptest-regressions",
-        ))),
-        ..default
-    }
+    property::config(cases, 0x9b31_e84a_205c_f713, salt)
 }
 
 fn cube_models(volume: &Volume) -> Models {

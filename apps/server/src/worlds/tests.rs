@@ -1,4 +1,9 @@
-use std::{fs, io::Write, path::Path, time::Duration};
+use std::{
+    fs,
+    io::Write,
+    path::Path,
+    time::{Duration, Instant},
+};
 
 use axum::{
     Router,
@@ -358,8 +363,11 @@ async fn get_json<T: DeserializeOwned>(router: &Router, uri: &str) -> (StatusCod
     }
 }
 
+const POLL_TIMEOUT: Duration = Duration::from_secs(10);
+
 async fn poll_world(router: &Router, id: &str) -> Opening {
-    for _ in 0..200 {
+    let deadline = Instant::now() + POLL_TIMEOUT;
+    while Instant::now() < deadline {
         let (status, body) = get_json::<Opening>(router, &format!("/api/worlds/{id}")).await;
         assert_eq!(status, StatusCode::OK);
         let state = body.unwrap();
@@ -372,7 +380,8 @@ async fn poll_world(router: &Router, id: &str) -> Opening {
 }
 
 async fn poll_game(router: &Router, version: i32) -> GameStatus {
-    for _ in 0..200 {
+    let deadline = Instant::now() + POLL_TIMEOUT;
+    while Instant::now() < deadline {
         let (status, body) =
             get_json::<GameStatus>(router, &format!("/api/java/{version}/game")).await;
         assert_eq!(status, StatusCode::OK);
@@ -386,7 +395,8 @@ async fn poll_game(router: &Router, version: i32) -> GameStatus {
 }
 
 async fn poll_crop(router: &Router, world: &str, rev: u32) -> CropStatus {
-    for _ in 0..200 {
+    let deadline = Instant::now() + POLL_TIMEOUT;
+    while Instant::now() < deadline {
         let (status, body) =
             get_json::<CropStatus>(router, &format!("/api/worlds/{world}/crops/{rev}")).await;
         assert_eq!(status, StatusCode::OK);
@@ -400,7 +410,8 @@ async fn poll_crop(router: &Router, world: &str, rev: u32) -> CropStatus {
 }
 
 async fn poll_terrain(router: &Router, world: &str, rev: u32, pass: u32) -> DetectionStatus {
-    for _ in 0..200 {
+    let deadline = Instant::now() + POLL_TIMEOUT;
+    while Instant::now() < deadline {
         let (status, body) = get_json::<DetectionStatus>(
             router,
             &format!("/api/worlds/{world}/crops/{rev}/terrain/{pass}"),

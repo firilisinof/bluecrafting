@@ -9,30 +9,13 @@ use blueprint::{Bounds, Decoration, MaterialRequest, Selection, State, Volume};
 use materials::recipe::{Batch, Book, Graph, Source};
 use minecraft::assets::GameData;
 use proptest::prelude::*;
-use proptest::test_runner::{FileFailurePersistence, RngSeed};
 use zip::{ZipWriter, write::SimpleFileOptions};
 
+#[path = "../../../tests/property.rs"]
+mod property;
+
 fn prop_config(cases: u32, salt: u64) -> ProptestConfig {
-    let default = ProptestConfig::default();
-    let rng_seed = if std::env::var_os("PROPTEST_RNG_SEED").is_some() {
-        default.rng_seed
-    } else {
-        let seed = std::env::var("BLUECRAFTING_PROP_SEED")
-            .ok()
-            .and_then(|s| s.parse::<u64>().ok())
-            .unwrap_or(0x7c92_14e8_b5a3_06df)
-            ^ salt;
-        RngSeed::Fixed(seed)
-    };
-    ProptestConfig {
-        cases,
-        max_shrink_iters: 10_000,
-        rng_seed,
-        failure_persistence: Some(Box::new(FileFailurePersistence::WithSource(
-            "proptest-regressions",
-        ))),
-        ..default
-    }
+    property::config(cases, 0x7c92_14e8_b5a3_06df, salt)
 }
 
 fn synthetic_game() -> &'static (GameData, Graph) {
