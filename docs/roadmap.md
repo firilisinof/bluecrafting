@@ -1,6 +1,8 @@
 # Implementation roadmap
 
-**Status** Version 1.0 is released. [M09 passed](milestones/09-minecraft-versions.md#final-review) with all 19 Java releases. [M10 passed](milestones/10-selection.md#final-review) with six corrections on the academy sections and no missed construction there. Review stone supports and crossings by hand. [M11 passed](milestones/11-interface.md#follow-up-review) with 41 desktop scenarios and corrections for mixed floors and keyboard focus. [M12 passed](milestones/12-mac-app.md#final-review) on Apple silicon. Nix launches the Mac app. The local cask installs and upgrades, but opening the quarantined copy needs a future signed release. Next, finish the [M13 test and packaging checks](milestones/13-reliable-tests.md#tasks).
+**Status** Version 1.0 is released. [M09 passed](milestones/09-minecraft-versions.md#final-review) with all 19 Java releases. [M10 passed](milestones/10-selection.md#final-review) with six corrections on the academy sections and no missed construction there. Review stone supports and crossings by hand. [M11 passed](milestones/11-interface.md#follow-up-review) with 41 desktop scenarios and corrections for mixed floors and keyboard focus. [M12 passed](milestones/12-mac-app.md#final-review) on Apple silicon. Nix launches the Mac app. The local cask installs and upgrades, but opening the quarantined copy needs a future signed release.
+
+[M13 passed technical review](milestones/13-reliable-tests.md#technical-review). The remaining check needs the product owner's approval for a temporary public tag. Verify the draft stays private, check the Mac archive and remove both the draft and the tag.
 
 Start with the [agent guide](README.md). Take the milestones in this order. The approved [interface](specifications/user-interface.md) and the [decisions](decisions/README.md) still apply unless a newer decision replaces them.
 
@@ -10,7 +12,7 @@ Start with the [agent guide](README.md). Take the milestones in this order. The 
 | [M10 Precise selection](milestones/10-selection.md) | Done | M09 | A crop that starts at the building, better terrain detection and a wand that selects the part you meant |
 | [M11 Interface polish](milestones/11-interface.md) | Done | M10 | Every screen reviewed in a real browser and its defects fixed |
 | [M12 Mac app](milestones/12-mac-app.md) | Done | M11 | A Mac app with locally tested Homebrew and Nix packages |
-| [M13 Reliable tests](milestones/13-reliable-tests.md) | In progress | M12 for releases only | Checks on every push and tests measured by the bugs they catch |
+| [M13 Reliable tests](milestones/13-reliable-tests.md) | Blocked | M12 for releases only | Checks on every push and tests measured by the bugs they catch |
 
 M09 comes first because detection, wand families, map colors and recipes all depend on the list of blocks. M11 follows the tool changes in M10. M12 packages the result. M13 runs alongside the others on its own branch. Only its release task waits for M12.
 

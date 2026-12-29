@@ -1,6 +1,8 @@
 # M13 Reliable tests
 
-**Status** In progress
+**Status** Blocked
+
+M13.1 through M13.6 passed [technical review](#technical-review). M13.7 awaits the product owner's approval to push a temporary public tag, check the unpublished draft and remove both.
 
 **Depends on** Nothing for M13.1 to M13.6, which run alongside M10 to M12. M13.7 needs [M12](12-mac-app.md).
 
@@ -670,3 +672,22 @@ Every originally level selection stayed identical. The last three columns partit
 - Ran the [workflow](../../.github/workflows/release.yml) revision step with Bash 3.2.57 in a disposable checkout of a local bare repository. When checkout left the commit under an annotated tag name, the original step recorded the commit. Fetching just that tag now restores the annotation. Both lightweight and annotated tags gave the expected object. A deleted tag, a tag moved to a different commit, a commit outside `main` and a version mismatch stopped the step.
 - On the same shell, `set -e` stopped after a failed `test` but continued after a failed `[[ ... ]]`. The original file checks reached the API step with a symlink to either valid file, both files missing or an empty ZIP with a matching digest. The loop now exits explicitly. Of ten cases, only the valid pair passed. The other nine stopped before the API call, including both links and a wrong digest.
 - Repeated the simulated draft checks with the real local package. No invalid file reached the simulated client. The [review instructions](../verification.md#review-a-mac-release) require a green push check on the exact commit before tagging. These offline checks used no public tag or release.
+
+## Technical review
+
+On 2026-12-29 the independent reviewer approved M13.1 through M13.6 at `9cdb138` and found the draft workflow ready for an authorized trial. The review covered the production changes, workflows, property tests, browser waits and both scoring scripts. All four targets passed.
+
+- [Checks on `9cdb138`](https://github.com/firilisinof/bluecrafting/actions/runs/52483852510) passed on the first attempt in 248 seconds. Linux covered 93.9% of 9,817 production lines and 93.1% of 2,025 server lines. A clean offline Mac build covered 94.1% and 93.1% over the same lines. The three jobs uploaded no artifacts.
+- The [20 runs](#m136--2026-12-29--browser-series-on-856a8b4) and [mutation scores](#m135--2026-12-29--complete-run-on-856a8b4) apply to `856a8b4`. Application code stayed the same. Four later tests for the 12 selection gaps brought the Mac suite to 332 passing tests. The five client audits run separately.
+- The [manual GitHub run](https://github.com/firilisinof/bluecrafting/actions/runs/52485509841) passed all four jobs. Its nightly property job ran 44 tests under each of five fresh seeds. The automatic schedule had no recorded run at the time of review.
+
+### Follow-up checks
+
+- [Tag and file checks](#m137--2026-12-29--tag-and-file-checks-on-macos) in [`8624db7`](https://github.com/firilisinof/bluecrafting/actions/runs/52486976716) addressed two findings. On macOS Bash 3.2.57 only the valid ZIP and checksum reached the simulated API in ten cases. Replayed 14 cases with a simulated GitHub client. A changed or missing tag, a failed release lookup and an existing release prevented creation. Only a draft with the expected tag, files and sizes passed the final check.
+- Kept the archive in one job to avoid uploading it as a public workflow artifact. The last step alone receives the token as an environment variable. The [release instructions](../verification.md#review-a-mac-release) require owner approval and passing checks on the exact commit before tagging.
+- After the [seed and polling changes](#m132-and-m136--2026-12-29--property-seeds-and-server-polling) in `8e942fd`, all eight groups rejected a mistyped, empty, negative or out-of-range seed. Replayed the five seeds from GitHub on the Mac. All 220 tests passed, as did 44 tests at each end of the valid range. All six components kept the same coverage counts, with 9,239 of 9,817 lines covered overall and 1,885 of 2,025 on the server.
+- On the same revision, all 332 regular Rust tests, formatting and both Clippy targets passed. The [Nix build](../verification.md#nix-on-apple-silicon) passed offline on Apple silicon. Compared with the Nix app from `856a8b4`, all nine resource and metadata files matched. The executables differed in linker stubs, with the same `__text` section, linked libraries, indirect symbols and minimum macOS 26.0.
+
+### Remaining check
+
+With the owner's approval, run the [draft trial](../verification.md#review-a-mac-release). Verify the release stays hidden from the public, inspect both downloads, then remove the trial draft and tag and confirm both are gone.
