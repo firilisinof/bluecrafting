@@ -1,6 +1,6 @@
 # M12 Mac app
 
-**Status** In progress
+**Status** Done
 
 **Depends on** [M11](11-interface.md)
 
@@ -215,4 +215,32 @@ M12.5, 2026-12-28. The second independent review covered `9d211f2..856a8b4`. It 
 
 The original import page can cancel a copy. After WebKit loses the page, the replacement window shows a copying message and waits for the worker. It cannot cancel that copy. If the worker fails after the request disconnects, the previous library survives but the request handler can miss the failure log. Retrying from the library shows the error.
 
-The private academy was unavailable for this repeat. Before closing M12, run the 12 remaining [browser scripts](../verification.md) and [Java 1.21 comparison](../../tests/browser/java-world.cjs) on that save. Harbor Gate checks the 1.21 workflow on a small scene and cannot establish the result on the academy.
+The private academy was unavailable for this repeat. The reviewer left two checks open on that save.
+
+### Final review
+
+M12.5, 2026-12-29. The independent review of `856a8b4` required two final checks on the original academy. Both passed on the first attempt. The ZIP matched its recorded SHA-256. The project reviewer ran Chrome 159 on Apple silicon and macOS 27.3 using the [approved build](#technical-review).
+
+- All 12 remaining [browser scripts](../verification.md#browser-regression-checks) passed. This brings the total to 64. The automatic crops retained 885 blocks in the lodge, 690 in the round tower and 302,045 in the academy. The wand matched all 11 labeled picks on the smaller buildings. On the [ruined causeway](10-selection.md#m103--2026-12-28--second-reserved-evaluation) the detector still missed seven blocks and retained 114 extras.
+- On the academy sections, six terrain corrections in three groups preserved every labeled building block. The corrected guide reopened offline with all 9,527,516 decisions and 251 material totals intact. The walkthrough checked the 251 item and 93 resource rows, both scopes, a layer cut, measuring, renaming and deletion. Repeated use covered 36 visits from the map and 96 cycles with the saved guide.
+- The [Java 1.21 comparison](../../tests/browser/java-world.cjs) returned identical crop bytes from the folder and ZIP. All 279 sampled states had models. With both inputs disconnected, the volume, selection, 98 item rows, 52 raw resource rows and one notice matched. Across the 19 original saves the total was 3,414 sampled states and 805 decorations with no missing models.
+- The reviewer then ran all 64 scripts and the academy Java 1.21 check 20 times on the same build. All 1,300 passed without a retry. Four scripts ran at once. Across those 20 academy runs the median preview took 375.5 ms in Chrome and 433 ms including automation and polling.
+
+#### Comparison with 1.0
+
+Repeated the [1.0 protocol](archive/08-performance.md#measurements-after-review) on the quiet Mac. Checked layer picks first. Used the same optimized build as the browser checks, Chrome 159.0.8154.113, Metal 3 and an M1 Max with 32 GiB. Three fresh starts per row. Preview times run from Continue to the frame after GPU completion. Each row pools 525 orbit intervals and 420 loaded layer changes.
+
+| Scene | Median preview ms, 1.0 / current | Current orbit FPS | Longest layer change | Peak MiB, server / renderers / GPU |
+| --- | ---: | ---: | ---: | ---: |
+| Academy 1280 × 840 at 1× | 299 / 299 | 60.003 | 35.3 ms | 92 / 425 / 118 |
+| Solid 1280 × 840 at 1× | 215 / 231 | 60.008 | 35.3 ms | 37 / 396 / 122 |
+| Academy 1280 × 840 at 2× | 298 / 314 | 59.993 | 35.7 ms | 92 / 426 / 116 |
+| Academy 1920 × 1200 at 2× | 297 / 314 | 59.976 | 36.0 ms | 92 / 432 / 121 |
+
+- The first academy preview during the private checks took 446 ms with four scripts running at once. Alone at 1× it took 313, 298 and 299 ms. The two Retina medians rose by about one frame since [M10](10-selection.md#speed-and-memory).
+- At 1× the academy map went from 198 to 213 ms and the solid preview from 215 to 231 ms. Both changes were already present in M10. Since 1.0, the client grew from 7.03 to 7.97 MB of Wasm. On the standard academy crop the time between receiving the crop and requesting models rose from 36 to 43 ms. Three starts cannot isolate the cause.
+- All 1,680 layer changes showed the correct layer within 36 ms without allocating another vertex buffer. Five of 12 orbits averaged below the strict 60 FPS target, the same count as in 1.0. They ranged from 59.971 to 60.012 FPS across all 12. The longest of 2,100 frame intervals took 22.9 ms.
+
+The independent reviewer checked the results against the scripts and the [1.0 measurements](archive/08-performance.md#measurements-after-review), confirmed both conditions and approved closing M12.
+
+The [local packaging scope](#release-scope) is complete. The [owner’s release checks](../mac.md#future-distribution-by-the-owner) still include testing on macOS 26.0, signing with Developer ID, notarizing and opening a quarantined copy on a clean Mac.
