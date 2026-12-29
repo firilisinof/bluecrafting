@@ -316,7 +316,7 @@ done
 
 ## Review a Mac release
 
-The [draft release workflow](../.github/workflows/release.yml) starts on a newly pushed version tag such as `v1.1.0`. Before tagging, get the product owner's approval and confirm that [Checks](../.github/workflows/checks.yml) passed for that exact commit on `main`. Use an unused tag that matches [the Mac package](../apps/mac/Cargo.toml), which inherits the [workspace version](../Cargo.toml). Leave earlier tags in place. The tag is public even while the release is a draft.
+The [draft release workflow](../.github/workflows/release.yml) starts on a newly pushed version tag such as `v1.1.0`. Before tagging, get the product owner's approval and confirm that [Checks](../.github/workflows/checks.yml) passed for that exact commit on `main`. Use an unused tag that matches [the Mac package](../apps/mac/Cargo.toml), which inherits the [workspace version](../Cargo.toml). Leave earlier tags in place. The tag is public even while the release is a draft. Pushing it starts both the draft workflow and a new Checks run. Removing the draft and tag leaves both runs and their logs public.
 
 The job runs [the same packaging checks as a local build](mac.md#build-and-check-the-archive) on macOS 26 without a build cache. It checks the ZIP against `FILES` in [the packager](../scripts/package_mac.py) and requires an arm64 executable. Only this job has write access. Its last step checks that the ZIP matches its checksum, the tag still points to the same object and no release already uses it. It creates a draft and checks the draft flag, tag, filenames and sizes. It never publishes or replaces a release. If a step fails, inspect the release list for an incomplete draft before doing anything else.
 
@@ -324,6 +324,7 @@ The job runs [the same packaging checks as a local build](mac.md#build-and-check
 2. Download both files into one directory. For `v1.1.0`, run `shasum -a 256 -c Bluecrafting-v1.1.0-macOS.zip.sha256` there and check for `OK`.
 3. Extract the ZIP and check for one `Bluecrafting.app` at its root. Verify the app version, architecture and minimum macOS version. This build is not signed or notarized. Keep quarantine enabled. Follow the [distribution checks](mac.md#future-distribution-by-the-owner) before a public release.
 4. Only the product owner publishes a release. For a trial, remove the draft and its test tag with the owner's approval and verify both are gone.
+5. After the trial, inspect the logs of both workflows for credentials, personal paths or email addresses, private world names and game data.
 
 ## Check a running server
 
