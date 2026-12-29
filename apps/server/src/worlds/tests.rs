@@ -363,16 +363,21 @@ async fn get_json<T: DeserializeOwned>(router: &Router, uri: &str) -> (StatusCod
     }
 }
 
+// Always read the status once after the deadline if the runner paused between polls.
 const POLL_TIMEOUT: Duration = Duration::from_secs(10);
 
 async fn poll_world(router: &Router, id: &str) -> Opening {
     let deadline = Instant::now() + POLL_TIMEOUT;
-    while Instant::now() < deadline {
+    loop {
+        let last_poll = Instant::now() >= deadline;
         let (status, body) = get_json::<Opening>(router, &format!("/api/worlds/{id}")).await;
         assert_eq!(status, StatusCode::OK);
         let state = body.unwrap();
         if !matches!(state, Opening::Picking | Opening::Indexing(_)) {
             return state;
+        }
+        if last_poll {
+            break;
         }
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
@@ -381,13 +386,17 @@ async fn poll_world(router: &Router, id: &str) -> Opening {
 
 async fn poll_game(router: &Router, version: i32) -> GameStatus {
     let deadline = Instant::now() + POLL_TIMEOUT;
-    while Instant::now() < deadline {
+    loop {
+        let last_poll = Instant::now() >= deadline;
         let (status, body) =
             get_json::<GameStatus>(router, &format!("/api/java/{version}/game")).await;
         assert_eq!(status, StatusCode::OK);
         let state = body.unwrap();
         if !matches!(state, GameStatus::Choosing | GameStatus::Reading(_)) {
             return state;
+        }
+        if last_poll {
+            break;
         }
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
@@ -396,13 +405,17 @@ async fn poll_game(router: &Router, version: i32) -> GameStatus {
 
 async fn poll_crop(router: &Router, world: &str, rev: u32) -> CropStatus {
     let deadline = Instant::now() + POLL_TIMEOUT;
-    while Instant::now() < deadline {
+    loop {
+        let last_poll = Instant::now() >= deadline;
         let (status, body) =
             get_json::<CropStatus>(router, &format!("/api/worlds/{world}/crops/{rev}")).await;
         assert_eq!(status, StatusCode::OK);
         let state = body.unwrap();
         if !matches!(state, CropStatus::Reading(_)) {
             return state;
+        }
+        if last_poll {
+            break;
         }
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
@@ -411,7 +424,8 @@ async fn poll_crop(router: &Router, world: &str, rev: u32) -> CropStatus {
 
 async fn poll_terrain(router: &Router, world: &str, rev: u32, pass: u32) -> DetectionStatus {
     let deadline = Instant::now() + POLL_TIMEOUT;
-    while Instant::now() < deadline {
+    loop {
+        let last_poll = Instant::now() >= deadline;
         let (status, body) = get_json::<DetectionStatus>(
             router,
             &format!("/api/worlds/{world}/crops/{rev}/terrain/{pass}"),
@@ -421,6 +435,9 @@ async fn poll_terrain(router: &Router, world: &str, rev: u32, pass: u32) -> Dete
         let state = body.unwrap();
         if !matches!(state, DetectionStatus::Running(_)) {
             return state;
+        }
+        if last_poll {
+            break;
         }
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
